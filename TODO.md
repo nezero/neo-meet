@@ -1,6 +1,8 @@
 # Neo Meet — Feature Roadmap
 
 This is the feature backlog for a lightweight, fast, intuitive alternative to Hy-Tek Meet Manager.
+**Neo Meet is a desktop app first**: it must install and run on any Windows, macOS or Linux laptop,
+fully offline. Mobile is out of scope for now (see section 13).
 It covers the work of running a swim meet end to end: setup, entries, seeding, running the meet,
 scoring, reports and data exchange.
 
@@ -11,20 +13,42 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 ---
 
 ## 0. Foundations
-- [x] Kotlin Multiplatform project (`:core` for JVM / wasm / iOS, `:composeApp` desktop)
+- [x] Kotlin Multiplatform project (`:core` for JVM / wasm, `:composeApp` desktop)
 - [x] CI: `./gradlew check` on every push and PR
 - [ ] **P0** Persistence: local embedded database (SQLDelight + SQLite) with schema migrations
+- [ ] **P0** One SQLite file per meet (`.neomeet`) is the meet: open, save as, recent meets, copy it to another laptop to continue
 - [ ] **P0** Undo/redo for every edit (command pattern over the meet store)
 - [ ] **P0** Automatic backups (rolling snapshots while the meet runs) and one-click restore
-- [ ] **P1** Meet file format (`.neomeet` single file, zipped SQLite + manifest) for moving a meet between machines
 - [ ] **P1** Data integrity check (orphaned entries, duplicate athletes, swimmers in two lanes)
 - [ ] **P1** Preferences: name format (Last, First / First Last), time display, default lanes, colour theme
-- [ ] **P1** Keyboard-first navigation, command palette (Ctrl+K), shortcuts for every screen
-- [ ] **P1** Android tablet target (deck-side entry); needs the Android SDK in CI
-- [ ] **P2** iOS / iPadOS app
-- [ ] **P2** Web (wasm) read-only viewer for live results
-- [ ] **P2** Multi-user / networked mode (several computers editing one meet, e.g. a separate check-in desk)
+- [ ] **P0** Keyboard-first operation: every action reachable without a mouse, command palette (Ctrl+K / Cmd+K), shortcut cheat sheet
+- [ ] **P1** Multi-user / networked mode over the local network (e.g. a check-in desk laptop next to the timing laptop)
 - [ ] **P2** Localisation (i18n of UI strings, date/number formats)
+
+## 0b. Desktop distribution
+- [x] Native installers configured: `.msi` / `.exe` (Windows), `.dmg` (macOS), `.deb` / `.rpm` (Linux), each with a bundled Java runtime
+- [x] Trimmed runtime (only the JDK modules the app needs)
+- [x] Windows per-user install (no admin rights needed on club/school laptops), stable upgrade UUID
+- [x] CI builds installers on Windows x64, macOS arm64 + x64 and Linux x64
+- [ ] **P0** Release workflow: on a `v*` tag, attach installers to a GitHub Release
+- [ ] **P0** App version from git tag (single source of truth) shown in an About dialog
+- [ ] **P1** Windows code signing (no SmartScreen "unknown publisher" warning)
+- [ ] **P1** macOS signing + notarization (no Gatekeeper block)
+- [ ] **P1** Automatic update check with one-click download of the new installer
+- [ ] **P1** ProGuard release build to shrink the app further; measure installer size in CI
+- [ ] **P1** App icon and branding for all three platforms
+- [ ] **P1** Portable mode: a zip that runs from a USB stick, with no install and data stored next to the app
+- [ ] **P1** Linux AppImage or Flatpak for distributions other than Debian/Fedora
+- [ ] **P1** Windows on ARM and Linux arm64 builds
+- [ ] **P1** Crash reporting to a local log file, plus a "copy diagnostics" button for support
+- [ ] **P2** HiDPI / small-screen QA: usable at 1366×768 and on 4K displays at 200 %
+
+## 0c. Laptop / deck workflow
+- [ ] **P0** Printing: heat sheets, lane timer sheets, results and labels straight to any system printer, plus PDF export
+- [ ] **P1** Second window on another screen: announcer view, scoreboard or results display for a projector/TV
+- [ ] **P1** Resilience: autosave every change, so a crash or lost power loses nothing; reopen the last meet on start
+- [ ] **P1** Serial (USB-to-RS232) and network connections to timing consoles, with port auto-detection
+- [ ] **P2** Battery-friendly: no background CPU use when idle
 
 ## 1. Meet setup
 - [x] Meet model: name, dates, course, pool, age-up date, individual entry limit
@@ -158,10 +182,17 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P2** Audit log of every change (who, when, before/after) for meet referee review
 
 ## 12. Quality and UX goals (non-functional)
-- [ ] Cold start under 1 s; every screen interaction under 50 ms with 2,000 athletes and 10,000 entries (benchmark suite)
+- [ ] Cold start under 2 s on a five-year-old laptop; every screen interaction under 50 ms with 2,000 athletes and 10,000 entries (benchmark suite)
+- [ ] Installer under 80 MB; memory use under 400 MB for a large meet
 - [ ] Works fully offline; network features are optional
 - [ ] Accessible: full keyboard operation, screen-reader labels, high-contrast theme
 - [ ] Onboarding: a sample meet, inline help, sensible defaults for every meet type
 - [ ] Property-based / fuzz tests for seeding, ranking and file parsers
 - [ ] Golden-file tests for every importer/exporter and report
 - [ ] UI tests for critical flows (enter time → place → score)
+
+## 13. Later: other platforms
+`:core` stays multiplatform (JVM + wasm), so these remain possible without a rewrite.
+- [ ] Web (wasm) read-only viewer for live results / heat sheets on spectators' phones
+- [ ] Android tablet app for deck-side entry and check-in; needs the Android SDK in CI
+- [ ] iOS / iPadOS app; needs the iOS targets back in `:core` and a macOS CI runner
