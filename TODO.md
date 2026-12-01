@@ -14,7 +14,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 
 ## 0. Foundations
 - [x] Kotlin Multiplatform project (`:core` for JVM / wasm, `:composeApp` desktop)
-- [x] CI: `./gradlew check` on every push and PR
+- [x] CI workflow (`./gradlew check` + installers); **currently manual-only**. Builds and tests run locally for now
+- [ ] **P1** Re-enable automatic CI on push/PR
 - [x] **P0** Persistence: SQLDelight + SQLite (`:data`), every core model incl. relay legs, results and splits
 - [x] Schema versioning: `user_version` + committed schema snapshots, migrations verified in `check`, backup copy before upgrading, refuses files from newer versions
 - [x] Integrity in the database: foreign keys, CHECK constraints, unique athlete-per-event / relay-letter / event number+round
@@ -36,7 +37,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Native installers configured: `.msi` / `.exe` (Windows), `.dmg` (macOS), `.deb` / `.rpm` (Linux), each with a bundled Java runtime
 - [x] Trimmed runtime (only the JDK modules the app needs)
 - [x] Windows per-user install (no admin rights needed on club/school laptops), stable upgrade UUID
-- [x] CI builds installers on Windows x64, macOS arm64 + x64 and Linux x64
+- [x] CI job that builds installers on Windows x64, macOS arm64 + x64 and Linux x64 (manual-only for now)
 - [x] `.neomeet` file association: double-click opens the meet (Windows/Linux arguments, macOS open-file event)
 - [ ] **P0** Release workflow: on a `v*` tag, attach installers to a GitHub Release
 - [ ] **P0** App version from git tag (single source of truth) shown in an About dialog

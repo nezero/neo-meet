@@ -1,10 +1,11 @@
 name: CI
 
+# Disabled for now: builds and tests are run locally with ./gradlew check.
+# To re-enable automatic runs, restore the triggers below:
+#   push: { branches: [main], tags: ["v*"] }
+#   pull_request:
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  pull_request:
+  workflow_dispatch: # manual runs only (Actions tab → CI → Run workflow)
 
 jobs:
   check:

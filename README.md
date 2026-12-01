@@ -37,7 +37,7 @@ Design rules:
 ## Requirements
 
 - JDK 17 or newer (JDK 21 recommended) to build. End users need nothing: the installer includes its own runtime.
-- Each installer must be built on its own OS. CI builds all of them (see `.github/workflows/ci.yml`) and uploads them as workflow artifacts.
+- Each installer must be built on its own OS. Run `./gradlew check` and `packageDistributionForCurrentOS` locally on each OS you ship. The GitHub Actions workflow (`.github/workflows/ci.yml`) can build all of them, but it is currently manual-only.
 
 ## Common tasks
 
