@@ -1,0 +1,250 @@
+package dev.neomeet.app
+
+import dev.neomeet.app.edit.MeetEditor
+import dev.neomeet.core.model.AgeGroup
+import dev.neomeet.core.model.Athlete
+import dev.neomeet.core.model.AthleteId
+import dev.neomeet.core.model.Course
+import dev.neomeet.core.model.Entry
+import dev.neomeet.core.model.EntryId
+import dev.neomeet.core.model.Event
+import dev.neomeet.core.model.EventGender
+import dev.neomeet.core.model.EventId
+import dev.neomeet.core.model.Gender
+import dev.neomeet.core.model.Meet
+import dev.neomeet.core.model.MeetSnapshot
+import dev.neomeet.core.model.PoolConfig
+import dev.neomeet.core.model.Round
+import dev.neomeet.core.model.Stroke
+import dev.neomeet.core.model.Swimmer
+import dev.neomeet.core.model.Team
+import dev.neomeet.core.model.TeamId
+import dev.neomeet.core.time.SwimTime
+import dev.neomeet.data.MeetFile
+import kotlinx.datetime.LocalDate
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Edits go through the real repository of an in-memory meet file, so constraints and cascades are real. */
+class MeetEditorTest {
+    private val aq = Team(TeamId("AQ"), "AQ", "Aqua Comets")
+    private val bs = Team(TeamId("BS"), "BS", "Bay Sharks")
+    private val ava = Athlete(AthleteId("ava"), "Ava", "Adams", Gender.FEMALE, LocalDate(2014, 5, 1), aq.id)
+    private val mia = Athlete(AthleteId("mia"), "Mia", "Baker", Gender.FEMALE, LocalDate(2014, 6, 1), aq.id)
+    private val free = Event(EventId("free"), 1, EventGender.FEMALE, AgeGroup(11, 12), 100, Stroke.FREESTYLE)
+    private val relay = Event(EventId("relay"), 2, EventGender.FEMALE, AgeGroup(11, 12), 200, Stroke.FREESTYLE, isRelay = true)
+    private val avaFree = Entry(EntryId("x1"), free.id, Swimmer.Individual(ava.id, aq.id), SwimTime.of(1, 5))
+    private val aqRelay = Entry(EntryId("x2"), relay.id, Swimmer.Relay(aq.id, 'A', listOf(ava.id, mia.id)))
+    private val meet = Meet("Test", LocalDate(2026, 12, 12), course = Course.SCY, pool = PoolConfig(6))
+
+    private val file = MeetFile.inMemory(MeetSnapshot(meet, listOf(aq, bs), listOf(ava, mia), listOf(free, relay), listOf(avaFree, aqRelay)))
+    private var ids = 0
+    private val editor = MeetEditor(RepositoryStore(file.repository)) { "new${++ids}" }
+    private val session get() = editor.session
+
+    @AfterTest fun close() = file.close()
+
+    /** The view must always equal what is in the file. */
+    private fun assertViewMatchesFile() {
+        val disk = file.repository.snapshot()
+        assertEquals(disk.teams, session.teams)
+        assertEquals(disk.athletes, session.athletes)
+        assertEquals(disk.events, session.events)
+        assertEquals(disk.entries.toSet(), session.entries.toSet())
+        assertEquals(disk.meet, session.meet)
+    }
+
+    @Test fun newIdsComeFromTheGenerator() {
+        assertEquals(TeamId("new1"), editor.newTeamId())
+        assertEquals(EntryId("new2"), editor.newEntryId())
+    }
+
+    @Test fun savingAMeetWritesAndRefreshes() {
+        assertNull(editor.saveMeet(meet.copy(name = "Renamed", pool = PoolConfig(8, excludedLanes = setOf(1)))))
+        assertEquals("Renamed", session.meet.name)
+        assertEquals(7, session.meet.pool.usableLanes.size)
+        assertViewMatchesFile()
+    }
+
+    @Test fun changingCoursePinsSeedTimesToTheOldCourse() {
+        assertNull(editor.saveMeet(meet.copy(course = Course.LCM)))
+        assertEquals(Course.SCY, session.entries.single { it.id == avaFree.id }.seedCourse)
+        assertNull(session.entries.single { it.id == aqRelay.id }.seedCourse, "entries without a time are left alone")
+        assertViewMatchesFile()
+    }
+
+    @Test fun addAndEditTeam() {
+        val team = Team(editor.newTeamId(), "RT", "Riptide", "SI")
+        assertNull(editor.saveTeam(team))
+        assertEquals(team, session.team(team.id))
+        assertNull(editor.saveTeam(team.copy(name = "Riptide Swim Club")))
+        assertEquals("Riptide Swim Club", session.team(team.id)!!.name)
+        assertViewMatchesFile()
+    }
+
+    @Test fun teamCodesAreUniqueIgnoringCase() {
+        val message = editor.saveTeam(Team(TeamId("t"), "aq", "Another"))
+        assertTrue(message!!.contains("Aqua Comets"))
+        assertNull(session.team(TeamId("t")))
+        assertNull(editor.saveTeam(aq.copy(name = "Same code, same team")), "a team keeps its own code")
+    }
+
+    @Test fun teamWithAthletesCannotBeDeleted() {
+        assertTrue(editor.teamDeleteBlocker(aq.id)!!.contains("2 athletes"))
+        assertTrue(editor.deleteTeam(aq.id)!!.contains("2 athletes"))
+        assertNotNull(session.team(aq.id))
+    }
+
+    @Test fun deletingATeamDeletesItsRelayEntries() {
+        val bsRelay = Entry(EntryId("r"), relay.id, Swimmer.Relay(bs.id, 'A'))
+        assertNull(editor.saveEntry(bsRelay))
+        assertNull(editor.teamDeleteBlocker(bs.id))
+        assertNull(editor.deleteTeam(bs.id))
+        assertNull(session.team(bs.id))
+        assertTrue(session.entries.none { it.teamId == bs.id })
+        assertViewMatchesFile()
+    }
+
+    @Test fun addAthlete() {
+        val zoe = Athlete(editor.newAthleteId(), "Zoe", "Chen", Gender.FEMALE, LocalDate(2013, 1, 1), bs.id)
+        assertNull(editor.saveAthlete(zoe))
+        assertEquals(zoe, session.athlete(zoe.id))
+        assertEquals(listOf(zoe), session.athletesOf(bs.id))
+    }
+
+    @Test fun athleteNeedsAnExistingTeam() {
+        val ghost = ava.copy(id = AthleteId("g"), teamId = TeamId("nope"))
+        assertNotNull(editor.saveAthlete(ghost))
+        assertNull(session.athlete(ghost.id))
+    }
+
+    @Test fun movingAnAthleteMovesTheirIndividualEntries() {
+        val bsOnly = mia.copy(id = AthleteId("solo"))
+        assertNull(editor.saveAthlete(bsOnly))
+        val entry = Entry(EntryId("s"), free.id, Swimmer.Individual(bsOnly.id, aq.id))
+        assertNull(editor.saveEntry(entry))
+        assertNull(editor.saveAthlete(bsOnly.copy(teamId = bs.id)))
+        assertEquals(bs.id, session.entries.single { it.id == entry.id }.teamId)
+        assertViewMatchesFile()
+    }
+
+    @Test fun athleteOnARelayCannotChangeTeam() {
+        val message = editor.saveAthlete(ava.copy(teamId = bs.id))
+        assertTrue(message!!.contains("relay"))
+        assertEquals(aq.id, session.athlete(ava.id)!!.teamId)
+    }
+
+    @Test fun deletingAnAthleteRemovesEntriesAndRelayLegs() {
+        assertNull(editor.deleteAthlete(ava.id))
+        assertNull(session.athlete(ava.id))
+        assertTrue(session.entries.none { it.id == avaFree.id })
+        assertEquals(listOf(mia.id), (session.entries.single { it.id == aqRelay.id }.swimmer as Swimmer.Relay).legs)
+        assertViewMatchesFile()
+    }
+
+    @Test fun addEditAndDeleteEvent() {
+        val back = Event(editor.newEventId(), 3, EventGender.MALE, AgeGroup.OPEN, 50, Stroke.BACKSTROKE)
+        assertNull(editor.saveEvent(back))
+        assertEquals(back, session.event(back.id))
+        assertNull(editor.saveEvent(back.copy(distance = 100)))
+        assertEquals(100, session.event(back.id)!!.distance)
+        assertNull(editor.deleteEvent(back.id))
+        assertNull(session.event(back.id))
+        assertViewMatchesFile()
+    }
+
+    @Test fun eventNumberAndRoundAreUnique() {
+        assertTrue(editor.saveEvent(free.copy(id = EventId("dup")))!!.contains("already exists"))
+        assertNull(editor.saveEvent(free.copy(id = EventId("final"), round = Round.FINAL)), "finals share the prelim number")
+    }
+
+    @Test fun eventWithEntriesCannotSwitchRelayType() {
+        assertTrue(editor.saveEvent(free.copy(distance = 200, isRelay = true))!!.contains("1 entry"))
+        assertEquals(false, session.event(free.id)!!.isRelay)
+    }
+
+    @Test fun deletingAnEventDeletesItsEntries() {
+        assertNull(editor.deleteEvent(free.id))
+        assertTrue(session.entriesFor(free.id).isEmpty())
+        assertTrue(session.entries.none { it.id == avaFree.id })
+    }
+
+    @Test fun addEditAndDeleteEntry() {
+        val miaFree = Entry(editor.newEntryId(), free.id, Swimmer.Individual(mia.id, aq.id), null)
+        assertNull(editor.saveEntry(miaFree))
+        assertEquals(2, session.entriesFor(free.id).size)
+        assertNull(editor.saveEntry(miaFree.copy(seedTime = SwimTime.of(1, 2, 3), seedCourse = Course.LCM)))
+        assertEquals(SwimTime.of(1, 2, 3), session.entries.single { it.id == miaFree.id }.seedTime)
+        assertNull(editor.deleteEntry(miaFree.id))
+        assertEquals(listOf(avaFree), session.entriesFor(free.id))
+        assertViewMatchesFile()
+    }
+
+    @Test fun entryRulesAcrossRecords() {
+        assertTrue(editor.saveEntry(avaFree.copy(id = EntryId("again")))!!.contains("already entered"))
+        assertTrue(editor.saveEntry(Entry(EntryId("r"), free.id, Swimmer.Relay(aq.id)))!!.contains("individual event"))
+        assertTrue(editor.saveEntry(Entry(EntryId("i"), relay.id, Swimmer.Individual(mia.id, aq.id)))!!.contains("relay"))
+        assertTrue(editor.saveEntry(aqRelay.copy(id = EntryId("r2")))!!.contains("AQ 'A' is already entered"))
+        assertNull(editor.saveEntry(Entry(EntryId("r3"), relay.id, Swimmer.Relay(aq.id, session.nextRelayLetter(relay.id, aq.id)))))
+        assertEquals('C', session.nextRelayLetter(relay.id, aq.id))
+        assertNotNull(editor.saveEntry(avaFree.copy(id = EntryId("e"), eventId = EventId("gone"))))
+        assertEquals(3, session.entries.size)
+    }
+
+    @Test fun editingAnEntryDoesNotCountItAsADuplicate() {
+        assertNull(editor.saveEntry(avaFree.copy(exhibition = true)))
+        assertTrue(session.entries.single { it.id == avaFree.id }.exhibition)
+    }
+
+    @Test fun entryWarningsComeFromTheValidator() {
+        val boy = Athlete(AthleteId("b"), "Max", "Moe", Gender.MALE, LocalDate(2005, 1, 1), bs.id)
+        assertNull(editor.saveAthlete(boy))
+        val warnings = session.entryWarnings(boy.id, free.id, null, null)
+        assertEquals(2, warnings.size, warnings.toString())
+        assertTrue(warnings.any { "age group" in it } && warnings.any { "gender" in it })
+        assertEquals(emptyList(), session.entryWarnings(ava.id, free.id, SwimTime.of(1, 0), null, ignoring = avaFree.id))
+    }
+
+    @Test fun storeFailuresAreReportedAndTheViewStaysInSync() {
+        // Bypass the editor's own check so the database constraint fires (and the transaction rolls back).
+        val store = object : dev.neomeet.app.edit.MeetStore by RepositoryStore(file.repository) {
+            override fun saveTeam(team: Team) = throw IllegalStateException("disk full")
+        }
+        val failing = MeetEditor(store)
+        assertEquals("disk full", failing.saveTeam(Team(TeamId("z"), "ZZ", "Zed")))
+        assertNull(failing.session.team(TeamId("z")))
+        // A multi-record edit rolls back as a whole.
+        val half = object : dev.neomeet.app.edit.MeetStore by RepositoryStore(file.repository) {
+            override fun deleteAthlete(id: AthleteId) = throw IllegalStateException("boom")
+        }
+        val rolling = MeetEditor(half)
+        assertEquals("boom", rolling.deleteAthlete(ava.id))
+        assertTrue(rolling.session.entries.any { it.id == avaFree.id }, "entry deletion was rolled back")
+        assertEquals(file.repository.snapshot().entries.toSet(), rolling.session.entries.toSet())
+    }
+}
+
+class EntryCandidatesTest {
+    private val session = MeetSession(SampleMeet.create())
+
+    @Test fun onlyEligibleAndNotYetEnteredByDefault() {
+        val event = session.events.first { session.entryCandidates(it).isNotEmpty() }
+        val candidates = session.entryCandidates(event)
+        val entered = session.entriesFor(event.id).map { (it.swimmer as Swimmer.Individual).athleteId }.toSet()
+        assertTrue(candidates.all { session.isEligible(it, event) && it.id !in entered })
+        assertEquals(candidates.sortedBy { it.sortName }, candidates)
+        assertEquals(session.athletes.size - entered.size, session.entryCandidates(event, includeIneligible = true).size)
+    }
+
+    @Test fun theEntryBeingEditedKeepsItsAthlete() {
+        val entry = session.entries.first()
+        val athleteId = (entry.swimmer as Swimmer.Individual).athleteId
+        val event = session.event(entry.eventId)!!
+        assertTrue(session.entryCandidates(event).none { it.id == athleteId })
+        assertTrue(session.entryCandidates(event, editing = entry.id).any { it.id == athleteId })
+    }
+}

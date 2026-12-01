@@ -19,7 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
+import dev.neomeet.app.edit.MeetEditor
 import dev.neomeet.app.ui.AthletesScreen
 import dev.neomeet.app.ui.EventsScreen
 import dev.neomeet.app.ui.MeetScreen
@@ -33,11 +35,13 @@ enum class Screen(val label: String, val icon: ImageVector) {
     TEAMS("Teams", Icons.Filled.Face),
 }
 
+/** The main window for an open meet. [startWithSetup] opens meet setup first, for a meet that was just created. */
 @Composable
-fun App(session: MeetSession) {
+fun App(editor: MeetEditor, startWithSetup: Boolean = false) {
     NeoMeetTheme {
         Surface(Modifier.fillMaxSize()) {
-            var screen by remember { mutableStateOf(Screen.EVENTS) }
+            var screen by remember { mutableStateOf(if (startWithSetup) Screen.MEET else Screen.EVENTS) }
+            var editingMeet by remember { mutableStateOf(startWithSetup) }
             Row(Modifier.fillMaxSize()) {
                 NavigationRail {
                     Screen.entries.forEach { s ->
@@ -46,15 +50,16 @@ fun App(session: MeetSession) {
                             onClick = { screen = s },
                             icon = { Icon(s.icon, contentDescription = s.label) },
                             label = { Text(s.label) },
+                            modifier = Modifier.testTag("nav ${s.label}"),
                         )
                     }
                 }
                 VerticalDivider()
                 when (screen) {
-                    Screen.MEET -> MeetScreen(session)
-                    Screen.EVENTS -> EventsScreen(session)
-                    Screen.ATHLETES -> AthletesScreen(session)
-                    Screen.TEAMS -> TeamsScreen(session)
+                    Screen.MEET -> MeetScreen(editor, editingMeet) { editingMeet = it }
+                    Screen.EVENTS -> EventsScreen(editor)
+                    Screen.ATHLETES -> AthletesScreen(editor)
+                    Screen.TEAMS -> TeamsScreen(editor)
                 }
             }
         }

@@ -6,13 +6,19 @@ When a meet is open, the bar on the left switches between the four main screens:
 
 When no meet is open, the welcome screen offers:
 
+![The welcome screen](images/app/welcome.png)
+
+
+- **New meet…** to create an empty meet (see [Setting up a meet](meet-setup.md)),
 - **Open meet…** to choose a `.neomeet` file,
-- **New meet from sample data…** to create a practice meet (see [Your first meet](first-meet.md)),
+- **Try Neo Meet with sample data…** to create a practice meet (see [Your first meet](first-meet.md)),
 - **Recent meets**, your last eight meets with the folder each one is in.
 
 ## Meet
 
-An overview of the open meet:
+An overview of the open meet. Click **Edit meet** to change its settings (see [Meet setup](meet-setup.md#meet-setup)).
+
+![The Meet screen](images/app/meet.png)
 
 | Item | Meaning |
 |---|---|
@@ -20,6 +26,9 @@ An overview of the open meet:
 | Course | `SCY` short course yards, `SCM` short course meters, or `LCM` long course meters |
 | Lanes | Number of lanes used for seeding |
 | Teams, Athletes, Events, Entries | How many of each the meet contains |
+| Age-up date | The date competition ages are worked out on |
+| Lanes used | The lanes swimmers are seeded into |
+| Individual events per athlete | The entry limit, if there is one |
 
 ## Events
 
@@ -29,7 +38,12 @@ The list on the left shows every event in order. For example:
 
 That's the event number, the event name, and the number of swimmers entered.
 
-Select an event to see its heat sheet on the right. See [Heat sheets and seeding](heat-sheets.md).
+Select an event to see it on the right:
+
+- **Entries** lists everyone entered. Add, change and remove entries here (see [Entries](entries.md)).
+- **Heat sheet** shows the heats and lanes (see [Heat sheets and seeding](heat-sheets.md)).
+
+**Add event**, **Edit event** and **Delete event** are described in [Setting up a meet](meet-setup.md#events).
 
 ### How event names are built
 
@@ -41,7 +55,9 @@ Event names follow the usual convention: gender, age group, distance, unit, then
 
 ## Athletes
 
-Lists every athlete in the meet, sorted by last name.
+Lists every athlete in the meet, sorted by last name. Use **Add athlete**, or click an athlete to edit them (see [Athletes](meet-setup.md#athletes)).
+
+![The Athletes screen](images/app/athletes.png)
 
 | Column | Meaning |
 |---|---|
@@ -49,6 +65,7 @@ Lists every athlete in the meet, sorted by last name.
 | Gender | `F` or `M` |
 | Age | The athlete's age on the meet's **age-up date** (see below) |
 | Team | Team code |
+| Events | Number of individual events the athlete is entered in |
 
 Type in **Search name or team** to filter the list. The search matches first, last and preferred names, and team codes and names. Capital letters don't matter. The count above the list shows how many athletes match.
 
@@ -60,4 +77,6 @@ An athlete born on 29 February becomes a year older on 1 March in years that are
 
 ## Teams
 
-Lists each team with its code, full name, region (LSC) and number of athletes.
+Lists each team with its code, full name, region (LSC) and number of athletes. Use **Add team**, or click a team to edit it (see [Teams](meet-setup.md#teams)).
+
+![The Teams screen](images/app/teams.png)

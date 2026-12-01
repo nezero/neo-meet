@@ -9,6 +9,8 @@ first-meet.md
 # Using Neo Meet
 meet-files.md
 main-window.md
+meet-setup.md
+entries.md
 heat-sheets.md
 
 # Reference

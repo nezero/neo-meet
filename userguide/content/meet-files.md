@@ -4,13 +4,13 @@ Each meet is stored in **one file** ending in `.neomeet`. The file holds everyth
 
 ## Saving happens automatically
 
-There's no Save button. Every change is written to the meet file straight away. If the laptop loses power or Neo Meet closes unexpectedly, everything up to the last change is kept.
+There's no Save command for the meet. Every change is written to the meet file as soon as you click **Save** in an editing window. If the laptop loses power or Neo Meet closes unexpectedly, everything up to the last change is kept.
 
 ## Creating a meet
 
-Choose **File → New Meet from Sample Data…**, then pick a folder and a file name. Neo Meet adds the `.neomeet` extension for you.
+Choose **File → New Meet…**, then pick a folder and a file name. Neo Meet adds the `.neomeet` extension for you, creates an empty meet and opens **Meet setup**. See [Setting up a meet](meet-setup.md).
 
-> **Note:** For now, new meets start with sample data. Creating an empty meet and editing its setup are coming in a later version.
+To practise, choose **File → New Meet from Sample Data…** instead. It creates a meet with made-up teams, athletes, events and entries.
 
 Neo Meet won't overwrite an existing file. If you pick a name that's already taken, you'll see a message. Choose a different name.
 

@@ -22,6 +22,38 @@ Neo Meet never overwrites an existing file when creating a meet or saving a copy
 
 The meet has been moved, renamed or deleted since you last opened it, or it's on a USB stick or network drive that isn't connected. Neo Meet removes it from **Open Recent**. Use **File → Open…** to find it in its new location.
 
+## A box is outlined in red when I click Save
+
+Something in that box is missing or not in the expected form. The message underneath says what's wrong, and nothing has been saved yet. Common ones:
+
+- **"Use the form YYYY-MM-DD"**: type dates as year-month-day, for example `2026-12-12`.
+- **"… must be a whole number of … lengths"**: an event's distance must fit the pool. See [Events](meet-setup.md#events).
+- **"Not a valid time"**: type times like `1:05.39`, `65.39` or `10539`. See [Typing seed times](entries.md#typing-seed-times).
+
+## "Team code … is already used by …"
+
+Each team needs its own code. Choose a different code, or edit the existing team instead.
+
+## "Event … already exists"
+
+Another event already has that number in the same round. Choose another number, or a different round if this is the final of an event with prelims.
+
+## "… still has … athletes" when deleting a team
+
+A team can only be deleted once it has no athletes. Move them to another team (edit each athlete and choose the new team) or delete them, then delete the team.
+
+## "… swims on a relay for their current team"
+
+An athlete who's on a relay can't change team, because the relay belongs to the old team. Take them off the relay first.
+
+## A warning appears when adding an entry
+
+Warnings point out entries that break the meet's usual rules, such as the wrong age group or a seed time slower than the qualifying time. You can still save the entry. See [Warnings](entries.md#warnings).
+
+## The swimmer I want isn't in the Add entry list
+
+The list leaves out athletes already entered in the event, and those outside the event's age group or gender. Tick **Show all athletes** to see everyone not yet entered. If the athlete isn't there either, add them on the **Athletes** screen first.
+
 ## The user guide doesn't open
 
 <kbd>F1</kbd> opens the guide in your web browser. If nothing happens:

@@ -33,7 +33,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 |---|---|---|
 | `:core` | JVM, wasm | Pure domain logic: `model/`, `time/`, `seeding/`, `results/`, `scoring/`, `validation/`. No I/O, no UI. |
 | `:data` | JVM | SQLDelight schema (`src/commonMain/sqldelight`), `MeetRepository` (row ↔ domain mapping), `MeetFile` (open/create/copy `.neomeet` files, `jvmMain`). |
-| `:composeApp` | JVM (`desktop`) | `commonMain`: screens, theme, `MeetSession`, `SampleMeet`. `desktopMain`: `Main.kt` (window, File/Help menus), `MeetController`, `RecentMeets`, `UserGuide`. |
+| `:composeApp` | JVM (`desktop`) | `commonMain`: `ui/` (screens, edit dialogs, form components, theme), `edit/` (`MeetEditor`, `MeetStore`, `Forms`), `MeetSession`, `SampleMeet`. `desktopMain`: `Main.kt` (window, File/Help menus), `MeetController`, `RepositoryStore`, `RecentMeets`, `UserGuide`. |
 | `:userguide` | JVM | Markdown → static HTML user guide generator. Content in `userguide/content/`, theme in `userguide/theme/`. |
 
 `:core` keeps its wasm target so that a web results viewer can be added later without a rewrite.
@@ -51,10 +51,12 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 ./gradlew :composeApp:suggestRuntimeModules      # after adding any JVM dependency (see below)
 ./gradlew :data:generateCommonMainMeetDbSchema   # after adding a schema migration
 ./gradlew :userguide:buildUserGuide              # user guide → userguide/build/site (fails on broken links)
+# Re-render the app screenshots used by the guide (headless; absolute path required):
+./gradlew :composeApp:desktopTest --tests '*Screenshots*' -Pscreenshots=$PWD/userguide/content/images/app
 ```
 
 - A JDK 17+ is required. If `java` isn't found, point `JAVA_HOME` at a JDK. There may be no system JDK on the dev machine.
-- The dev machine may have no display (`DISPLAY` unset), so the GUI can't be launched there. Keep logic in plain classes (e.g. `MeetController`) so it can be unit-tested headless. Say clearly when a UI change was not checked visually.
+- The dev machine may have no display (`DISPLAY` unset), so `:composeApp:run` can't be used there. Compose UI tests and screenshots **do** work headless (see "Editing and UI tests" below), so check UI changes that way. Native things (menus, file dialogs, the window itself) can't be checked headless; say so when they change.
 - GitHub Actions is **manual-only** (`workflow_dispatch`). Builds and tests are run locally. Run `./gradlew check` before every commit.
 
 ## Conventions
@@ -67,6 +69,18 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 - Package root: `dev.neomeet`.
 - The product version lives in `gradle.properties` (`neomeet.version`). It's used for the installers and the guide footer. MSI/DMG require MAJOR ≥ 1.
 - Commits: the repo has a repo-local git identity. Work so far has been committed straight to `main` and pushed to `origin` (`git@github.com:nezero/neo-meet.git`).
+
+## Editing and UI tests (`:composeApp`)
+
+- **Every change goes through `MeetEditor`** (`edit/MeetEditor.kt`). It checks rules that span records (unique team code, unique event number per round, duplicate entries, relay vs individual), writes in **one** `MeetStore` transaction, then rebuilds `session` from the store, so the view always equals the file. Edits return `null` on success or a user-facing message; they never throw. Screens must not call the repository directly.
+- `MeetStore` is an interface in `commonMain` because `commonMain` can't see `:data`. `RepositoryStore` (`desktopMain`) adapts `MeetRepository` to it.
+- **Text-input validation lives in form classes** (`edit/Forms.kt`: `MeetForm`, `TeamForm`, `AthleteForm`, `EventForm`, `EntryForm`). They hold raw text and return `FormResult.Valid` or `Invalid(field → message)`. Unit-test them in `commonTest`. Dialogs (`ui/EditDialogs.kt`) only wire fields to forms.
+- Eligibility problems on entries are **warnings, not errors** (the referee can allow exceptions). Hard rules (duplicates, wrong entry type) are refused by `MeetEditor`.
+- Deletes: deleting an athlete deletes their individual entries and removes them from relay legs; a team can only be deleted once it has no athletes (`teamDeleteBlocker`); deleting an event cascades. Confirm dialogs state the impact.
+- Screens remember **ids**, not records, for selection (records are replaced on every reload). `Main.kt` wraps `App` in `key(editor)` so a different meet starts with fresh screen state.
+- **UI tests** (`desktopTest/.../ui/EditingUiTest.kt`) run headless with `runComposeUiTest` and check the result in the meet file. Find nodes by test tag: nav rail `nav Events`; text fields use their label (`Team name`); chips `Label=Option` (`Gender=F`); dialog buttons `save`, `confirm`; inline error `formError`; row buttons `edit AQ` / `delete AQ`. Rows of a `LazyColumn` that are off-screen aren't in the tree: search or scroll first.
+- Material 3 `AlertDialog` doesn't close on Escape on desktop. `FormDialog` handles Escape itself. Enter in a field saves via `KeyboardActions(onDone)`.
+- **Screenshots** (`Screenshots.kt`) render the app headless at 1280×800 and crop dialogs. They only run with `-Pscreenshots=<dir>`. The guide's images in `userguide/content/images/app/` come from it: regenerate them when a screen the guide shows changes, and look at them (Read the PNGs) to check layout.
 
 ## Persistence rules (`:data`)
 
@@ -97,10 +111,13 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 - **Output:** relative-linked static HTML with offline search (`assets/search-index.js`, loaded with a `<script>` tag rather than fetched, so it works over `file://`), light/dark theme, and a mobile layout.
 - **In the app:** `:composeApp` bundles the built site via the `userGuideSite` configuration → `syncUserGuide` → `appResources/common/userguide`. `UserGuide.open()` opens `index.html` in the browser: Help → User Guide (<kbd>F1</kbd>), and the link on the welcome screen.
 - **Visual checks without a display:** use headless Chrome, e.g. `google-chrome --headless=new --no-sandbox --window-size=1400,1000 --screenshot=out.png file://$PWD/userguide/build/site/index.html`. Add `--force-dark-mode` for dark mode and `--window-size=390,844` for phones. Write screenshots to the scratchpad, not the repo.
-- Screenshots of the app itself still need a machine with a display (tracked in TODO.md).
+- App screenshots: generate them with the `Screenshots` test (see Commands) into `content/images/app/`, and reference them as `images/app/<name>.png`.
 
 ## Known approximations / open decisions
 
 - `CourseConverter` uses approximate factors, not an official conversion table (tracked in TODO.md).
-- The UI is read-only. Editing screens should write through `MeetRepository` and then rebuild `MeetSession`.
+- There's no undo yet; every Save is final (backups via Save Copy As). Undo should wrap `MeetEditor` operations.
+- Dates are typed as `YYYY-MM-DD` only (no locale formats or date picker yet).
+- Relay legs (who swims each leg) can't be edited in the UI yet; relay entries are team + letter.
+- New meets default to today, SCY, 8 lanes, named after the file (`MeetController.emptyMeet`).
 - "New meet" and "Save Copy As" refuse to overwrite an existing file, even after the OS dialog confirmed the replace.

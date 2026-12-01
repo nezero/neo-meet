@@ -1,0 +1,199 @@
+package dev.neomeet.app.ui
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.runComposeUiTest
+import dev.neomeet.app.App
+import dev.neomeet.app.RepositoryStore
+import dev.neomeet.app.SampleMeet
+import dev.neomeet.app.edit.MeetEditor
+import dev.neomeet.core.model.Swimmer
+import dev.neomeet.data.MeetFile
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Drives the real screens and dialogs headless, and checks what ends up in the meet file. */
+@OptIn(ExperimentalTestApi::class)
+class EditingUiTest {
+
+    private fun withApp(test: ComposeUiTest.(MeetFile, MeetEditor) -> Unit) = runComposeUiTest {
+        MeetFile.inMemory(SampleMeet.create()).use { file ->
+            val editor = MeetEditor(RepositoryStore(file.repository))
+            setContent { App(editor) }
+            test(file, editor)
+        }
+    }
+
+    private fun ComposeUiTest.type(field: String, text: String) {
+        onNodeWithTag(field).performTextClearance()
+        onNodeWithTag(field).performTextInput(text)
+    }
+
+    @Test fun addTeam() = withApp { file, _ ->
+        onNodeWithTag("nav Teams").performClick()
+        onNodeWithTag("Add team").performClick()
+        type("Code", "NM")
+        type("Team name", "Neo Mariners")
+        onNodeWithTag("save").performClick()
+        onNodeWithText("Neo Mariners").assertExists()
+        assertEquals("Neo Mariners", file.repository.teams().single { it.code == "NM" }.name)
+    }
+
+    @Test fun invalidFormStaysOpenAndSavesNothing() = withApp { file, _ ->
+        val before = file.repository.athletes().size
+        onNodeWithTag("nav Athletes").performClick()
+        onNodeWithTag("Add athlete").performClick()
+        type("First name", "Ava")
+        onNodeWithTag("save").performClick()
+        onNodeWithTag("formError").assertExists()
+        onNodeWithText("Last name is required").assertExists()
+        onNodeWithText("Choose a team").assertExists()
+        assertEquals(before, file.repository.athletes().size)
+    }
+
+    @Test fun addAthlete() = withApp { file, _ ->
+        onNodeWithTag("nav Athletes").performClick()
+        onNodeWithTag("Add athlete").performClick()
+        type("First name", "Neo")
+        type("Last name", "Zwemmer")
+        onNodeWithTag("Gender=F").performClick()
+        type("Birth date", "2014-03-01")
+        onNodeWithText("Age 12 on the age-up date (2026-12-12)").assertExists()
+        onNodeWithText("BS — Bay Sharks").performClick()
+        onNodeWithTag("save").performClick()
+        onNodeWithTag("athleteSearch").performTextInput("zwem")
+        onNodeWithText("Zwemmer, Neo").assertExists()
+        assertEquals("BS", file.repository.athletes().single { it.lastName == "Zwemmer" }.teamId.value)
+    }
+
+    @Test fun editMeet() = withApp { file, editor ->
+        onNodeWithTag("nav Meet").performClick()
+        onNodeWithTag("Edit meet").performClick()
+        type("Meet name", "Spring Sprint")
+        type("Lanes not used", "1, 8")
+        onNodeWithTag("save").performClick()
+        onNodeWithText("Spring Sprint").assertExists()
+        assertEquals("Spring Sprint", file.repository.meet()!!.name)
+        assertEquals(6, editor.session.meet.pool.usableLanes.size)
+    }
+
+    @Test fun addEventShowsLiveTitleAndSelectsIt() = withApp { file, _ ->
+        onNodeWithTag("Add event").performClick()
+        onNodeWithTag("Event number").assertExists()
+        type("Distance", "200")
+        onNodeWithTag("Type=Relay").performClick()
+        onNodeWithTag("Stroke=Medley Relay").performClick()
+        onNodeWithTag("Gender=Mixed").performClick()
+        onNodeWithText("Shown as: Mixed 200 Yard Medley Relay").assertExists()
+        onNodeWithTag("save").performClick()
+        onNodeWithText("Event 25").assertExists()
+        assertTrue(file.repository.events().any { it.number == 25 && it.isRelay })
+    }
+
+    @Test fun duplicateEventNumberIsExplainedInTheDialog() = withApp { file, _ ->
+        onNodeWithTag("Add event").performClick()
+        type("Event number", "1")
+        type("Distance", "50")
+        onNodeWithTag("save").performClick()
+        onNodeWithTag("formError").assertExists()
+        assertEquals(24, file.repository.events().size)
+    }
+
+    @Test fun addEntryWarnsAboutIneligibleAthleteButAllowsIt() = withApp { file, editor ->
+        val event = editor.session.events.first() // Girls 10 & Under
+        val boy = editor.session.athletes.first { !editor.session.isEligible(it, event) && it.gender.code == 'M' }
+        onNodeWithTag("Add entry").performClick()
+        onAllNodesWithText(boy.sortName).fetchSemanticsNodes().let { assertTrue(it.isEmpty(), "ineligible athletes hidden by default") }
+        onNodeWithTag("showAllAthletes").performClick()
+        onAllNodesWithText(boy.sortName).onFirst().performClick()
+        type("Seed time", "10234")
+        onNodeWithTag("entryWarning", useUnmergedTree = true).assertExists()
+        onNodeWithTag("save").performClick()
+        waitForIdle()
+        val saved = file.repository.entries().single { (it.swimmer as? Swimmer.Individual)?.athleteId == boy.id && it.eventId == event.id }
+        assertEquals("1:02.34", saved.seedTime!!.format())
+    }
+
+    @Test fun removeEntryAfterConfirming() = withApp { file, editor ->
+        val event = editor.session.events.first()
+        val entry = editor.session.entriesFor(event.id).minBy { editor.session.swimmerName(it.swimmer) }
+        val name = editor.session.swimmerName(entry.swimmer)
+        onNodeWithTag("delete $name").performClick()
+        onNodeWithTag("confirm").performClick()
+        waitForIdle()
+        assertTrue(file.repository.entries().none { it.id == entry.id })
+        onNodeWithText("Entries (${editor.session.entriesFor(event.id).size})").assertExists()
+    }
+
+    @Test fun enterSavesAndEscapeCancels() = withApp { file, _ ->
+        onNodeWithTag("nav Teams").performClick()
+        onNodeWithTag("Add team").performClick()
+        type("Code", "KB")
+        type("Team name", "Keyboard Club")
+        onNodeWithTag("Team name").performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertTrue(file.repository.teams().any { it.code == "KB" }, "Enter saved the dialog")
+        onAllNodesWithText("Add team").fetchSemanticsNodes().let { assertTrue(it.size == 1, "dialog closed") }
+
+        onNodeWithTag("edit KB").performClick()
+        type("Team name", "Not saved")
+        onNodeWithTag("Team name").performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        onAllNodesWithText("Edit team").fetchSemanticsNodes().let { assertTrue(it.isEmpty(), "Escape closed the dialog") }
+        assertEquals("Keyboard Club", file.repository.teams().single { it.code == "KB" }.name)
+    }
+
+    @Test fun cancelLeavesTheMeetUnchanged() = withApp { file, _ ->
+        val before = file.repository.snapshot()
+        onNodeWithTag("nav Teams").performClick()
+        onNodeWithTag("edit AQ").performClick()
+        type("Team name", "Changed")
+        onNodeWithText("Cancel").performClick()
+        assertEquals(before, file.repository.snapshot())
+    }
+
+    @Test fun teamWithAthletesExplainsWhyItCannotBeDeleted() = withApp { file, _ ->
+        onNodeWithTag("nav Teams").performClick()
+        onNodeWithTag("delete AQ").performClick()
+        onNode(hasText("Move them to another team", substring = true)).assertExists()
+        onNodeWithText("OK").performClick()
+        assertTrue(file.repository.teams().any { it.code == "AQ" })
+    }
+
+    @Test fun deleteEventSelectsTheNextOne() = withApp { file, editor ->
+        onNodeWithTag("Delete event").performClick()
+        onNodeWithTag("confirm").performClick()
+        onNodeWithText("Event 2").assertExists()
+        assertNull(file.repository.events().firstOrNull { it.number == 1 })
+        assertEquals(23, editor.session.events.size)
+    }
+}
+
+@OptIn(ExperimentalTestApi::class)
+class NewMeetUiTest {
+    @Test fun newMeetOpensSetupOnceAndStartsEmpty() = runComposeUiTest {
+        val meet = dev.neomeet.app.MeetController.emptyMeet(java.nio.file.Path.of("Spring Open.neomeet"), kotlinx.datetime.LocalDate(2027, 3, 6))
+        MeetFile.inMemory(dev.neomeet.core.model.MeetSnapshot(meet)).use { file ->
+            setContent { App(MeetEditor(RepositoryStore(file.repository)), startWithSetup = true) }
+            onNodeWithText("Meet setup").assertExists()
+            onNodeWithText("Cancel").performClick()
+            onNodeWithTag("nav Events").performClick()
+            onNodeWithText("No events yet. Click Add event to create one.").assertExists()
+            onNodeWithTag("nav Meet").performClick()
+            onAllNodesWithText("Meet setup").fetchSemanticsNodes().let { assertTrue(it.isEmpty(), "setup opens only once") }
+        }
+    }
+}

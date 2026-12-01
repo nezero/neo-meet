@@ -6,10 +6,17 @@ On a Mac, use <kbd>⌘</kbd> (Command) wherever this page says <kbd>Ctrl</kbd>.
 
 | Action | Windows and Linux | macOS |
 |---|---|---|
-| New meet from sample data | <kbd>Ctrl</kbd>+<kbd>N</kbd> | <kbd>⌘</kbd>+<kbd>N</kbd> |
+| New meet | <kbd>Ctrl</kbd>+<kbd>N</kbd> | <kbd>⌘</kbd>+<kbd>N</kbd> |
 | Open a meet | <kbd>Ctrl</kbd>+<kbd>O</kbd> | <kbd>⌘</kbd>+<kbd>O</kbd> |
 | Save a copy of the meet | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
 | Close the meet | <kbd>Ctrl</kbd>+<kbd>W</kbd> | <kbd>⌘</kbd>+<kbd>W</kbd> |
+
+## Editing windows
+
+| Action | Key |
+|---|---|
+| Save and close | <kbd>Enter</kbd> (in any text box) |
+| Close without saving | <kbd>Esc</kbd> |
 
 ## Help
 

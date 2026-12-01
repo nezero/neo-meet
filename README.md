@@ -26,15 +26,15 @@ neo-meet/
 ├── userguide/                # Web user guide: content/*.md + theme → static HTML (bundled into the app)
 ├── composeApp/               # Compose Desktop UI
 │   └── src/
-│       ├── commonMain/       # Screens, theme, MeetSession, sample data
-│       └── desktopMain/      # Desktop entry point, File menu, MeetController
+│       ├── commonMain/       # Screens and edit dialogs (ui/), MeetEditor and forms (edit/), MeetSession, sample data
+│       └── desktopMain/      # Desktop entry point, File menu, MeetController, RepositoryStore
 └── gradle/libs.versions.toml # Dependency versions
 ```
 
 Design rules:
 - **All meet logic lives in `:core`** as pure, deterministic functions over immutable data. Randomness, such as breaking seeding ties by lot, comes in through a `Random` parameter so tests can pin it.
 - **Every `:core` feature ships with tests in `commonTest`**. Those tests run on the JVM and wasm targets.
-- The UI stays thin: screens show what `:core` computes and don't add rules of their own.
+- The UI stays thin: screens show what `:core` computes and don't add rules of their own. Every edit goes through `MeetEditor`, which writes to the meet file and refreshes the view.
 
 ## Requirements
 

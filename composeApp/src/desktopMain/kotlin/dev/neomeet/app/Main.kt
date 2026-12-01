@@ -3,6 +3,7 @@ package dev.neomeet.app
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyShortcut
@@ -50,11 +51,14 @@ fun main(args: Array<String>) = application {
         fun openDialog() = chooseMeetFile(window, "Open Meet", save = false)?.let(controller::open)
         fun openUserGuide() = UserGuide.open()?.let(controller::reportError)
         fun newSampleDialog() =
-            chooseMeetFile(window, "New Meet", save = true, suggestedName = "Sample Meet.neomeet")?.let(controller::createFromSample)
+            chooseMeetFile(window, "New Meet from Sample Data", save = true, suggestedName = "Sample Meet.neomeet")?.let(controller::createFromSample)
+        fun newMeetDialog() =
+            chooseMeetFile(window, "New Meet", save = true, suggestedName = "New Meet.neomeet")?.let { controller.createEmpty(it) }
 
         MenuBar {
             Menu("File", mnemonic = 'F') {
-                Item("New Meet from Sample Data…", shortcut = shortcut(Key.N), onClick = ::newSampleDialog)
+                Item("New Meet…", shortcut = shortcut(Key.N), onClick = ::newMeetDialog)
+                Item("New Meet from Sample Data…", onClick = ::newSampleDialog)
                 Item("Open…", shortcut = shortcut(Key.O), onClick = ::openDialog)
                 Menu("Open Recent", enabled = controller.recent.isNotEmpty()) {
                     controller.recent.forEach { path -> Item(path.name, onClick = { controller.open(path) }) }
@@ -71,17 +75,19 @@ fun main(args: Array<String>) = application {
             }
         }
 
-        val session = controller.session
-        if (session == null) {
+        val editor = controller.editor
+        if (editor == null) {
             WelcomeScreen(
                 recent = controller.recent.map { RecentMeet(it.name, it.parent?.toString() ?: "") },
+                onNew = ::newMeetDialog,
                 onNewSample = ::newSampleDialog,
                 onOpen = ::openDialog,
                 onOpenRecent = { controller.open(controller.recent[it]) },
                 onOpenGuide = ::openUserGuide,
             )
         } else {
-            App(session)
+            // A new editor (another meet) starts with fresh screen state.
+            key(editor) { App(editor, startWithSetup = controller.isNewMeet) }
         }
 
         controller.error?.let { message ->

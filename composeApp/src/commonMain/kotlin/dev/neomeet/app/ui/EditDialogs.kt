@@ -1,0 +1,245 @@
+package dev.neomeet.app.ui
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import dev.neomeet.app.edit.AthleteForm
+import dev.neomeet.app.edit.EntryForm
+import dev.neomeet.app.edit.EventForm
+import dev.neomeet.app.edit.FormResult
+import dev.neomeet.app.edit.GENERAL_FIELD
+import dev.neomeet.app.edit.MeetEditor
+import dev.neomeet.app.edit.MeetForm
+import dev.neomeet.app.edit.TeamForm
+import dev.neomeet.core.model.Athlete
+import dev.neomeet.core.model.Course
+import dev.neomeet.core.model.Entry
+import dev.neomeet.core.model.Event
+import dev.neomeet.core.model.EventGender
+import dev.neomeet.core.model.Gender
+import dev.neomeet.core.model.Round
+import dev.neomeet.core.model.Stroke
+import dev.neomeet.core.model.Team
+import dev.neomeet.core.time.AgeCalculator
+import dev.neomeet.core.time.SwimTime
+import kotlinx.datetime.LocalDate
+
+/** Field errors and the save message of one open dialog. */
+private class FormState {
+    var errors by mutableStateOf(emptyMap<String, String>())
+    var message by mutableStateOf<String?>(null)
+
+    /** Shows the form's problems, or saves the value and calls [onSaved] if the editor accepts it. */
+    fun <T> submit(result: FormResult<T>, save: (T) -> String?, onSaved: (T) -> Unit) {
+        when (result) {
+            is FormResult.Invalid -> {
+                errors = result.errors
+                message = result.errors[GENERAL_FIELD] ?: "Please correct the highlighted fields"
+            }
+            is FormResult.Valid -> {
+                errors = emptyMap()
+                message = save(result.value)
+                if (message == null) onSaved(result.value)
+            }
+        }
+    }
+
+    operator fun get(field: String): String? = errors[field]
+}
+
+// --- Meet --------------------------------------------------------------------------------------
+
+@Composable
+fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
+    val meet = editor.session.meet
+    var form by remember { mutableStateOf(MeetForm.of(meet)) }
+    val state = remember { FormState() }
+    fun save() = state.submit(form.validate(), editor::saveMeet) { onClose() }
+
+    FormDialog("Meet setup", onClose, ::save, state.message) {
+        FormField("Meet name", form.name, { form = form.copy(name = it) }, state[MeetForm.NAME_FIELD], ::save)
+        FieldRow { m ->
+            FormField("Start date", form.startDate, { form = form.copy(startDate = it) }, state[MeetForm.START_FIELD], ::save, m, "YYYY-MM-DD")
+            FormField("End date", form.endDate, { form = form.copy(endDate = it) }, state[MeetForm.END_FIELD], ::save, m, "Same as start")
+        }
+        FormField("Age-up date", form.ageUpDate, { form = form.copy(ageUpDate = it) }, state[MeetForm.AGE_UP_FIELD], ::save, hint = "Same as start date")
+        ChoiceChips("Course", Course.entries, form.course, ::courseLabel, { form = form.copy(course = it) })
+        if (form.course != meet.course && editor.session.entries.isNotEmpty()) {
+            Hint("Existing seed times stay in the course they were swum in (${meet.course.name}) and are converted for seeding.")
+        }
+        FieldRow { m ->
+            FormField("Lanes", form.laneCount, { form = form.copy(laneCount = it) }, state[MeetForm.LANES_FIELD], ::save, m)
+            FormField("Lanes not used", form.excludedLanes, { form = form.copy(excludedLanes = it) }, state[MeetForm.EXCLUDED_FIELD], ::save, m, "e.g. 1, 8")
+        }
+        ChoiceChips("Lane numbering", listOf(1, 0), form.firstLane, { if (it == 1) "Starts at 1" else "Starts at 0" }, { form = form.copy(firstLane = it) })
+        FormField(
+            "Individual events per athlete", form.maxIndividualEntries, { form = form.copy(maxIndividualEntries = it) },
+            state[MeetForm.MAX_ENTRIES_FIELD], ::save, hint = "No limit",
+        )
+    }
+}
+
+fun courseLabel(course: Course): String = when (course) {
+    Course.SCY -> "SCY (25 yd)"
+    Course.SCM -> "SCM (25 m)"
+    Course.LCM -> "LCM (50 m)"
+}
+
+// --- Team --------------------------------------------------------------------------------------
+
+/** Adds a team when [team] is `null`, otherwise edits it. */
+@Composable
+fun TeamDialog(editor: MeetEditor, team: Team?, onClose: () -> Unit) {
+    var form by remember { mutableStateOf(team?.let(TeamForm::of) ?: TeamForm()) }
+    val state = remember { FormState() }
+    fun save() = state.submit(form.validate(team?.id ?: editor.newTeamId()), editor::saveTeam) { onClose() }
+
+    FormDialog(if (team == null) "Add team" else "Edit team", onClose, ::save, state.message) {
+        FieldRow { m ->
+            FormField("Code", form.code, { form = form.copy(code = it) }, state[TeamForm.CODE_FIELD], ::save, m, "e.g. AQ")
+            FormField("Region (LSC)", form.lsc, { form = form.copy(lsc = it) }, null, ::save, m, "Optional")
+        }
+        FormField("Team name", form.name, { form = form.copy(name = it) }, state[TeamForm.NAME_FIELD], ::save)
+    }
+}
+
+// --- Athlete -----------------------------------------------------------------------------------
+
+/** Adds an athlete when [athlete] is `null`, otherwise edits them. */
+@Composable
+fun AthleteDialog(editor: MeetEditor, athlete: Athlete?, onClose: () -> Unit) {
+    val session = editor.session
+    var form by remember { mutableStateOf(athlete?.let(AthleteForm::of) ?: AthleteForm()) }
+    val state = remember { FormState() }
+    fun save() = state.submit(form.validate(athlete?.id ?: editor.newAthleteId(), session.meet), editor::saveAthlete) { onClose() }
+
+    FormDialog(if (athlete == null) "Add athlete" else "Edit athlete", onClose, ::save, state.message) {
+        FieldRow { m ->
+            FormField("First name", form.firstName, { form = form.copy(firstName = it) }, state[AthleteForm.FIRST_FIELD], ::save, m)
+            FormField("Last name", form.lastName, { form = form.copy(lastName = it) }, state[AthleteForm.LAST_FIELD], ::save, m)
+        }
+        FieldRow { m ->
+            FormField("Preferred name", form.preferredName, { form = form.copy(preferredName = it) }, null, ::save, m, "Optional")
+            FormField("Registration ID", form.registrationId, { form = form.copy(registrationId = it) }, null, ::save, m, "Optional")
+        }
+        ChoiceChips("Gender", Gender.entries, form.gender, { it.code.toString() }, { form = form.copy(gender = it) }, state[AthleteForm.GENDER_FIELD])
+        FormField("Birth date", form.birthDate, { form = form.copy(birthDate = it) }, state[AthleteForm.BIRTH_FIELD], ::save, hint = "YYYY-MM-DD")
+        runCatching { LocalDate.parse(form.birthDate.trim()) }.getOrNull()?.takeIf { it <= session.meet.ageUpDate }?.let {
+            Hint("Age ${AgeCalculator.ageOn(it, session.meet.ageUpDate)} on the age-up date (${session.meet.ageUpDate})")
+        }
+        SearchPicker(
+            "Team", session.teams.sortedBy { it.code }, session.teams.firstOrNull { it.id == form.teamId },
+            { "${it.code} — ${it.name}" }, { form = form.copy(teamId = it.id) }, state[AthleteForm.TEAM_FIELD],
+        )
+    }
+}
+
+// --- Event -------------------------------------------------------------------------------------
+
+/** Adds an event when [event] is `null`, otherwise edits it. [onSaved] gets the saved event. */
+@Composable
+fun EventDialog(editor: MeetEditor, event: Event?, onClose: () -> Unit, onSaved: (Event) -> Unit = {}) {
+    val course = editor.session.meet.course
+    var form by remember { mutableStateOf(event?.let(EventForm::of) ?: EventForm.next(editor.session.events)) }
+    val state = remember { FormState() }
+    val id = remember { event?.id ?: editor.newEventId() }
+    fun save() = state.submit(form.validate(id, course), editor::saveEvent) { onSaved(it); onClose() }
+
+    FormDialog(if (event == null) "Add event" else "Edit event ${event.number}", onClose, ::save, state.message) {
+        FieldRow { m ->
+            FormField("Event number", form.number, { form = form.copy(number = it) }, state[EventForm.NUMBER_FIELD], ::save, m)
+            FormField("Distance", form.distance, { form = form.copy(distance = it) }, state[EventForm.DISTANCE_FIELD], ::save, m, course.unitLabel + "s")
+        }
+        ChoiceChips("Type", listOf(false, true), form.isRelay, { if (it) "Relay" else "Individual" }, { form = form.copy(isRelay = it) })
+        ChoiceChips("Stroke", Stroke.entries, form.stroke, { it.label(form.isRelay) }, { form = form.copy(stroke = it) })
+        ChoiceChips("Gender", EventGender.entries, form.gender, ::eventGenderLabel, { form = form.copy(gender = it) })
+        FieldRow { m ->
+            FormField("Minimum age", form.minAge, { form = form.copy(minAge = it) }, state[EventForm.MIN_AGE_FIELD], ::save, m, "None")
+            FormField("Maximum age", form.maxAge, { form = form.copy(maxAge = it) }, state[EventForm.MAX_AGE_FIELD], ::save, m, "None")
+        }
+        ChoiceChips("Round", Round.entries, form.round, { it.label }, { form = form.copy(round = it) })
+        FormField("Qualifying time", form.qualifyingTime, { form = form.copy(qualifyingTime = it) }, state[EventForm.QUALIFYING_FIELD], ::save, hint = "None")
+        (form.validate(id, course) as? FormResult.Valid)?.let { Hint("Shown as: ${it.value.title(course)}", Modifier.testTag("eventPreview")) }
+    }
+}
+
+private fun eventGenderLabel(gender: EventGender) = when (gender) {
+    EventGender.FEMALE -> "Girls / Women"
+    EventGender.MALE -> "Boys / Men"
+    EventGender.MIXED -> "Mixed"
+}
+
+// --- Entry -------------------------------------------------------------------------------------
+
+/** Adds an entry to [event] when [entry] is `null`, otherwise edits it. */
+@Composable
+fun EntryDialog(editor: MeetEditor, event: Event, entry: Entry?, onClose: () -> Unit) {
+    val session = editor.session
+    val meetCourse = session.meet.course
+    var form by remember { mutableStateOf(entry?.let(EntryForm::of) ?: EntryForm()) }
+    val state = remember { FormState() }
+    val id = remember { entry?.id ?: editor.newEntryId() }
+    fun save() = state.submit(form.validate(id, event, meetCourse) { session.athlete(it)?.teamId }, editor::saveEntry) { onClose() }
+
+    val title = (if (entry == null) "Add entry" else "Edit entry") + " — Event ${event.number}"
+    FormDialog(title, onClose, ::save, state.message) {
+        Text(event.title(meetCourse), style = MaterialTheme.typography.bodyMedium)
+        if (event.isRelay) {
+            SearchPicker(
+                "Team", session.teams.sortedBy { it.code }, session.teams.firstOrNull { it.id == form.teamId },
+                { "${it.code} — ${it.name}" },
+                { team ->
+                    val letter = if (entry == null) session.nextRelayLetter(event.id, team.id).toString() else form.relayLetter
+                    form = form.copy(teamId = team.id, relayLetter = letter)
+                },
+                state[EntryForm.TEAM_FIELD],
+            )
+            FormField("Relay letter", form.relayLetter, { form = form.copy(relayLetter = it) }, state[EntryForm.LETTER_FIELD], ::save)
+        } else {
+            // Ineligible athletes are hidden unless asked for; one already chosen stays visible.
+            var showAll by remember { mutableStateOf(false) }
+            val chosen = form.athleteId?.let(session::athlete)
+            val candidates = session.entryCandidates(event, showAll, entry?.id).let { list -> if (chosen == null || chosen in list) list else listOf(chosen) + list }
+            SearchPicker(
+                "Athlete", candidates, chosen,
+                { it.sortName }, { form = form.copy(athleteId = it.id) }, state[EntryForm.ATHLETE_FIELD],
+                itemDetail = { "${session.team(it.teamId)?.code ?: ""}  ${it.gender.code}  ${session.ageOf(it)}" },
+                emptyText = if (showAll) "No matches. Athletes already in this event aren't listed."
+                else "No matches. Athletes already in this event, or outside its age group or gender, aren't listed.",
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(showAll, { showAll = it }, Modifier.testTag("showAllAthletes"))
+                Text("Show all athletes, including those outside this event's age group or gender")
+            }
+        }
+        FormField("Seed time", form.seedTime, { form = form.copy(seedTime = it) }, state[EntryForm.SEED_FIELD], ::save, hint = "NT")
+        ChoiceChips(
+            "Seed time course", listOf(meetCourse) + Course.entries.filter { it != meetCourse }, form.seedCourse ?: meetCourse,
+            { it.name }, { form = form.copy(seedCourse = it) },
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(form.exhibition, { form = form.copy(exhibition = it) })
+            Text("Exhibition (swims, but isn't placed or scored)")
+        }
+        form.athleteId?.takeIf { !event.isRelay }?.let { athleteId ->
+            val seed = SwimTime.parseSeed(form.seedTime).getOrNull()
+            session.entryWarnings(athleteId, event.id, seed, form.seedCourse, ignoring = entry?.id).forEach {
+                Text("Warning: $it", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("entryWarning"))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Hint(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}

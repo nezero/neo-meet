@@ -1,0 +1,354 @@
+package dev.neomeet.app.edit
+
+import dev.neomeet.core.model.AgeGroup
+import dev.neomeet.core.model.Athlete
+import dev.neomeet.core.model.AthleteId
+import dev.neomeet.core.model.Course
+import dev.neomeet.core.model.Entry
+import dev.neomeet.core.model.EntryId
+import dev.neomeet.core.model.Event
+import dev.neomeet.core.model.EventGender
+import dev.neomeet.core.model.EventId
+import dev.neomeet.core.model.Gender
+import dev.neomeet.core.model.Meet
+import dev.neomeet.core.model.PoolConfig
+import dev.neomeet.core.model.Round
+import dev.neomeet.core.model.Stroke
+import dev.neomeet.core.model.Swimmer
+import dev.neomeet.core.model.Team
+import dev.neomeet.core.model.TeamId
+import dev.neomeet.core.time.SwimTime
+import kotlinx.datetime.LocalDate
+import kotlin.random.Random
+
+/**
+ * Editing forms. Each form holds exactly what the user typed (as text) and turns it into a domain
+ * object with [FormResult.Valid], or explains every problem per field with [FormResult.Invalid].
+ * They are plain classes, so all validation is unit-tested without a UI.
+ */
+sealed interface FormResult<out T> {
+    data class Valid<T>(val value: T) : FormResult<T>
+
+    /** Field name → message. Field names are the `*_FIELD` constants of each form. */
+    data class Invalid(val errors: Map<String, String>) : FormResult<Nothing>
+}
+
+/** A new random record id (16 hex digits). */
+fun randomId(random: Random = Random.Default): String =
+    buildString { repeat(16) { append("0123456789abcdef"[random.nextInt(16)]) } }
+
+private class Problems {
+    val errors = linkedMapOf<String, String>()
+    fun add(field: String, message: String) {
+        errors.getOrPut(field) { message }
+    }
+
+    fun <T> result(build: () -> T): FormResult<T> {
+        if (errors.isNotEmpty()) return FormResult.Invalid(errors)
+        // Domain constructors still check their own invariants; report any we didn't anticipate.
+        return try {
+            FormResult.Valid(build())
+        } catch (e: IllegalArgumentException) {
+            FormResult.Invalid(mapOf(GENERAL_FIELD to (e.message ?: "Invalid value")))
+        }
+    }
+}
+
+/** Errors that don't belong to a single field. */
+const val GENERAL_FIELD = "general"
+
+private fun String.blankToNull(): String? = trim().ifEmpty { null }
+
+private fun Problems.date(field: String, text: String, label: String): LocalDate? {
+    val t = text.trim()
+    if (t.isEmpty()) {
+        add(field, "$label is required")
+        return null
+    }
+    return runCatching { LocalDate.parse(t) }.getOrNull() ?: run {
+        add(field, "Use the form YYYY-MM-DD, e.g. 2026-12-12")
+        null
+    }
+}
+
+/** Parses a whole number. Blank gives `null` when [required] is false. */
+private fun Problems.int(field: String, text: String, label: String, range: IntRange, required: Boolean = true): Int? {
+    val t = text.trim()
+    if (t.isEmpty()) {
+        if (required) add(field, "$label is required")
+        return null
+    }
+    val n = t.toIntOrNull()
+    if (n == null || n !in range) {
+        add(field, "$label must be a whole number from ${range.first} to ${range.last}")
+        return null
+    }
+    return n
+}
+
+// --- Meet --------------------------------------------------------------------------------------
+
+data class MeetForm(
+    val name: String = "",
+    val startDate: String = "",
+    val endDate: String = "",
+    /** Blank means the start date. */
+    val ageUpDate: String = "",
+    val course: Course = Course.SCY,
+    val laneCount: String = "8",
+    val firstLane: Int = 1,
+    /** Comma- or space-separated lane numbers, e.g. "1, 8". */
+    val excludedLanes: String = "",
+    /** Blank means no limit. */
+    val maxIndividualEntries: String = "",
+) {
+    fun validate(): FormResult<Meet> {
+        val p = Problems()
+        if (name.isBlank()) p.add(NAME_FIELD, "Meet name is required")
+        val start = p.date(START_FIELD, startDate, "Start date")
+        val end = if (endDate.isBlank()) start else p.date(END_FIELD, endDate, "End date")
+        if (start != null && end != null && end < start) p.add(END_FIELD, "The meet can't end before it starts")
+        val ageUp = if (ageUpDate.isBlank()) start else p.date(AGE_UP_FIELD, ageUpDate, "Age-up date")
+        val lanes = p.int(LANES_FIELD, laneCount, "Lanes", 1..12)
+        val excluded = excludedLanes.split(',', ' ', ';').filter { it.isNotBlank() }.mapNotNull { token ->
+            token.trim().toIntOrNull().also { if (it == null) p.add(EXCLUDED_FIELD, "'${token.trim()}' isn't a lane number") }
+        }.toSet()
+        if (lanes != null) {
+            val valid = firstLane until firstLane + lanes
+            excluded.firstOrNull { it !in valid }?.let { p.add(EXCLUDED_FIELD, "Lane $it isn't in this pool (lanes ${valid.first}–${valid.last})") }
+            if (excluded.containsAll(valid.toList())) p.add(EXCLUDED_FIELD, "At least one lane must stay in use")
+        }
+        val max = p.int(MAX_ENTRIES_FIELD, maxIndividualEntries, "Entry limit", 1..99, required = false)
+        return p.result {
+            Meet(
+                name = name.trim(),
+                startDate = start!!,
+                endDate = end!!,
+                course = course,
+                pool = PoolConfig(lanes!!, firstLane, excluded),
+                ageUpDate = ageUp!!,
+                maxIndividualEntriesPerAthlete = max,
+            )
+        }
+    }
+
+    companion object {
+        const val NAME_FIELD = "name"
+        const val START_FIELD = "startDate"
+        const val END_FIELD = "endDate"
+        const val AGE_UP_FIELD = "ageUpDate"
+        const val LANES_FIELD = "laneCount"
+        const val EXCLUDED_FIELD = "excludedLanes"
+        const val MAX_ENTRIES_FIELD = "maxIndividualEntries"
+
+        fun of(meet: Meet) = MeetForm(
+            name = meet.name,
+            startDate = meet.startDate.toString(),
+            endDate = meet.endDate.toString(),
+            ageUpDate = meet.ageUpDate.toString(),
+            course = meet.course,
+            laneCount = meet.pool.laneCount.toString(),
+            firstLane = meet.pool.firstLaneNumber,
+            excludedLanes = meet.pool.excludedLanes.sorted().joinToString(", "),
+            maxIndividualEntries = meet.maxIndividualEntriesPerAthlete?.toString() ?: "",
+        )
+    }
+}
+
+// --- Team --------------------------------------------------------------------------------------
+
+data class TeamForm(val code: String = "", val name: String = "", val lsc: String = "") {
+    fun validate(id: TeamId): FormResult<Team> {
+        val p = Problems()
+        val c = code.trim()
+        when {
+            c.isEmpty() -> p.add(CODE_FIELD, "Team code is required")
+            c.length > MAX_CODE_LENGTH -> p.add(CODE_FIELD, "Team code can be at most $MAX_CODE_LENGTH characters")
+            c.any { it.isWhitespace() } -> p.add(CODE_FIELD, "Team code can't contain spaces")
+        }
+        if (name.isBlank()) p.add(NAME_FIELD, "Team name is required")
+        return p.result { Team(id, c, name.trim(), lsc.blankToNull()) }
+    }
+
+    companion object {
+        const val CODE_FIELD = "code"
+        const val NAME_FIELD = "name"
+        const val MAX_CODE_LENGTH = 6
+
+        fun of(team: Team) = TeamForm(team.code, team.name, team.lsc ?: "")
+    }
+}
+
+// --- Athlete -----------------------------------------------------------------------------------
+
+data class AthleteForm(
+    val firstName: String = "",
+    val lastName: String = "",
+    val preferredName: String = "",
+    val gender: Gender? = null,
+    val birthDate: String = "",
+    val teamId: TeamId? = null,
+    val registrationId: String = "",
+) {
+    /** @param meet used to reject birth dates after the meet starts. */
+    fun validate(id: AthleteId, meet: Meet): FormResult<Athlete> {
+        val p = Problems()
+        if (firstName.isBlank()) p.add(FIRST_FIELD, "First name is required")
+        if (lastName.isBlank()) p.add(LAST_FIELD, "Last name is required")
+        if (gender == null) p.add(GENDER_FIELD, "Choose F or M")
+        val born = p.date(BIRTH_FIELD, birthDate, "Birth date")
+        if (born != null && born > meet.startDate) p.add(BIRTH_FIELD, "Birth date is after the meet starts")
+        if (teamId == null) p.add(TEAM_FIELD, "Choose a team")
+        return p.result {
+            Athlete(
+                id = id,
+                firstName = firstName.trim(),
+                lastName = lastName.trim(),
+                gender = gender!!,
+                birthDate = born!!,
+                teamId = teamId!!,
+                preferredName = preferredName.blankToNull(),
+                registrationId = registrationId.blankToNull(),
+            )
+        }
+    }
+
+    companion object {
+        const val FIRST_FIELD = "firstName"
+        const val LAST_FIELD = "lastName"
+        const val GENDER_FIELD = "gender"
+        const val BIRTH_FIELD = "birthDate"
+        const val TEAM_FIELD = "team"
+
+        fun of(athlete: Athlete) = AthleteForm(
+            firstName = athlete.firstName,
+            lastName = athlete.lastName,
+            preferredName = athlete.preferredName ?: "",
+            gender = athlete.gender,
+            birthDate = athlete.birthDate.toString(),
+            teamId = athlete.teamId,
+            registrationId = athlete.registrationId ?: "",
+        )
+    }
+}
+
+// --- Event -------------------------------------------------------------------------------------
+
+data class EventForm(
+    val number: String = "",
+    val gender: EventGender = EventGender.FEMALE,
+    /** Blank means no lower limit ("& Under"). */
+    val minAge: String = "",
+    /** Blank means no upper limit ("& Over"). */
+    val maxAge: String = "",
+    val distance: String = "",
+    val stroke: Stroke = Stroke.FREESTYLE,
+    val isRelay: Boolean = false,
+    val round: Round = Round.TIMED_FINAL,
+    /** Blank or NT means no qualifying time. */
+    val qualifyingTime: String = "",
+) {
+    /** @param course the meet's course; distances must be whole lengths of that pool. */
+    fun validate(id: EventId, course: Course): FormResult<Event> {
+        val p = Problems()
+        val num = p.int(NUMBER_FIELD, number, "Event number", 1..9999)
+        val min = p.int(MIN_AGE_FIELD, minAge, "Minimum age", 0..120, required = false)
+        val max = p.int(MAX_AGE_FIELD, maxAge, "Maximum age", 0..120, required = false)
+        if (min != null && max != null && min > max) p.add(MAX_AGE_FIELD, "Maximum age is below the minimum age")
+        val dist = p.int(DISTANCE_FIELD, distance, "Distance", 1..10_000)
+        if (dist != null) {
+            val unit = if (course.isYards) "yards" else "m"
+            when {
+                isRelay && dist % 4 != 0 -> p.add(DISTANCE_FIELD, "A relay distance must split into four equal legs")
+                (if (isRelay) dist / 4 else dist) % course.poolLength != 0 ->
+                    p.add(DISTANCE_FIELD, "${if (isRelay) "Each leg" else "The distance"} must be a whole number of ${course.poolLength} $unit lengths")
+                !isRelay && stroke == Stroke.MEDLEY && dist < 100 -> p.add(DISTANCE_FIELD, "An individual medley is at least 100")
+            }
+        }
+        val qt = SwimTime.parseSeed(qualifyingTime).getOrElse {
+            p.add(QUALIFYING_FIELD, "Not a valid time. Type it like 1:05.39, or leave blank")
+            null
+        }
+        return p.result { Event(id, num!!, gender, AgeGroup(min, max), dist!!, stroke, isRelay, round, qt) }
+    }
+
+    companion object {
+        const val NUMBER_FIELD = "number"
+        const val MIN_AGE_FIELD = "minAge"
+        const val MAX_AGE_FIELD = "maxAge"
+        const val DISTANCE_FIELD = "distance"
+        const val QUALIFYING_FIELD = "qualifyingTime"
+
+        fun of(event: Event) = EventForm(
+            number = event.number.toString(),
+            gender = event.gender,
+            minAge = event.ageGroup.minAge?.toString() ?: "",
+            maxAge = event.ageGroup.maxAge?.toString() ?: "",
+            distance = event.distance.toString(),
+            stroke = event.stroke,
+            isRelay = event.isRelay,
+            round = event.round,
+            qualifyingTime = event.qualifyingTime?.format() ?: "",
+        )
+
+        /** A blank form for a new event, numbered after the last one. */
+        fun next(events: List<Event>) = EventForm(number = ((events.maxOfOrNull { it.number } ?: 0) + 1).toString())
+    }
+}
+
+// --- Entry -------------------------------------------------------------------------------------
+
+data class EntryForm(
+    /** Individual events: who swims. */
+    val athleteId: AthleteId? = null,
+    /** Relay events: which team. */
+    val teamId: TeamId? = null,
+    /** Relay events: A, B, C… */
+    val relayLetter: String = "A",
+    /** Blank or NT means no time. */
+    val seedTime: String = "",
+    /** Course of the seed time; `null` means the meet's course. */
+    val seedCourse: Course? = null,
+    val exhibition: Boolean = false,
+) {
+    /**
+     * @param teamOf the team of an athlete, used for individual entries.
+     * @param meetCourse a seed course equal to the meet's course is stored as `null` ("the meet's course").
+     */
+    fun validate(id: EntryId, event: Event, meetCourse: Course, teamOf: (AthleteId) -> TeamId?): FormResult<Entry> {
+        val p = Problems()
+        var swimmer: Swimmer? = null
+        if (event.isRelay) {
+            val letter = relayLetter.trim().uppercase()
+            if (teamId == null) p.add(TEAM_FIELD, "Choose a team")
+            if (letter.length != 1 || !letter[0].isLetter()) p.add(LETTER_FIELD, "Use one letter, e.g. A")
+            if (teamId != null && letter.length == 1 && letter[0].isLetter()) swimmer = Swimmer.Relay(teamId, letter[0])
+        } else {
+            if (athleteId == null) {
+                p.add(ATHLETE_FIELD, "Choose an athlete")
+            } else {
+                val team = teamOf(athleteId)
+                if (team == null) p.add(ATHLETE_FIELD, "That athlete no longer exists") else swimmer = Swimmer.Individual(athleteId, team)
+            }
+        }
+        val seed = SwimTime.parseSeed(seedTime).getOrElse {
+            p.add(SEED_FIELD, "Not a valid time. Type it like 1:05.39 or 10539, or NT")
+            null
+        }
+        return p.result {
+            Entry(id, event.id, swimmer!!, seed, seedCourse?.takeIf { it != meetCourse }, exhibition)
+        }
+    }
+
+    companion object {
+        const val ATHLETE_FIELD = "athlete"
+        const val TEAM_FIELD = "team"
+        const val LETTER_FIELD = "relayLetter"
+        const val SEED_FIELD = "seedTime"
+
+        fun of(entry: Entry) = when (val s = entry.swimmer) {
+            is Swimmer.Individual -> EntryForm(athleteId = s.athleteId)
+            is Swimmer.Relay -> EntryForm(teamId = s.teamId, relayLetter = s.letter.toString())
+        }.copy(seedTime = entry.seedTime?.format() ?: "", seedCourse = entry.seedCourse, exhibition = entry.exhibition)
+    }
+}

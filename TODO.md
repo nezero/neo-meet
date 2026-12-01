@@ -21,7 +21,9 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Integrity in the database: foreign keys, CHECK constraints, unique athlete-per-event / relay-letter / event number+round
 - [x] Every write committed immediately (`synchronous=FULL`); failed multi-record writes roll back
 - [x] **P0** One SQLite file per meet (`.neomeet`): new, open, open recent, save copy as, close; reopens the last meet on start
-- [ ] **P0** Editing screens write through `MeetRepository` and refresh the view (today the UI is read-only)
+- [x] **P0** Editing screens write through `MeetRepository` and refresh the view (`MeetEditor`: cross-record rules, one transaction per edit, reload after every write)
+- [x] **P0** New empty meet (File → New Meet…) that opens meet setup first
+- [x] Headless Compose UI tests of the editing flows, and generated app screenshots
 - [ ] **P1** Repository change notifications (Flow) so several windows stay in sync
 - [ ] **P1** "Save As" that moves the working file (today only "Save Copy As")
 - [ ] **P1** Warn when a meet file is already open in another Neo Meet instance
@@ -64,7 +66,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Build fails on broken links/anchors/images and on pages missing from the navigation
 - [x] Bundled with the app; Help → User Guide (F1) and a link on the welcome screen
 - [x] Pages: welcome, installing, first meet, meet files, main window, heat sheets & seeding, shortcuts, troubleshooting, what's new
-- [ ] **P1** Screenshots of the app in the guide (needs a machine with a display)
+- [x] Screenshots of the app in the guide, rendered headless by the `Screenshots` test
+- [x] Pages: setting up a meet, entries
 - [ ] **P1** Publish the guide online (e.g. GitHub Pages) as well as in the app
 - [ ] **P1** Context help: a "?" on each screen that opens the matching guide page
 - [ ] **P2** Printable PDF version of the guide for meet officials
@@ -73,7 +76,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Meet model: name, dates, course, pool, age-up date, individual entry limit
 - [x] Courses SCY / SCM / LCM with SDIF course codes
 - [x] Pool lane configuration: lane count, 0- or 1-based numbering, excluded lanes
-- [ ] **P0** Meet setup screen (create / edit / validate)
+- [x] **P0** Meet setup screen (create / edit / validate)
+- [ ] **P1** Date entry in the local format (today `YYYY-MM-DD` only) and a date picker
 - [ ] **P0** Meet types / rule presets: USA Swimming age group, Senior, High School (NFHS), College (NCAA), Masters, Para, YMCA, international (World Aquatics)
 - [ ] **P0** Sessions: session number, day, start time, warm-up times, events in a session, reorder events
 - [ ] **P1** Entry limits per session and per day, plus relay-only limits
@@ -85,7 +89,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 ## 2. Event management
 - [x] Event model: number, gender (Girls/Boys/Women/Men/Mixed), age group, distance, stroke, relay, round, qualifying time
 - [x] Hy-Tek-style event titles ("Girls 11-12 100 Yard Freestyle")
-- [ ] **P0** Event editor with bulk create ("add 8&U, 9-10, 11-12, 13-14 for 50/100 of every stroke")
+- [x] **P0** Event editor: add / edit / delete with validation (distance fits the pool, unique number per round, live event title)
+- [ ] **P0** Event bulk create ("add 8&U, 9-10, 11-12, 13-14 for 50/100 of every stroke")
 - [ ] **P0** Rounds: timed finals, prelims → finals, prelims → semis → finals, with automatic finals events
 - [ ] **P0** Final formats: A final only; A/B; A/B/C; bonus heats; consolation finals
 - [ ] **P1** Combined events: several age groups or genders swim together, scored separately
@@ -100,7 +105,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Competition age on the meet age-up date (including the 29 February rule)
 - [x] Relay entry model (letter, up to four distinct legs)
 - [x] Athlete search by name or team (case-insensitive)
-- [ ] **P0** Athlete and team editors (add / edit / delete / merge duplicates)
+- [x] **P0** Athlete and team editors: add / edit / delete (unique team codes; moving an athlete moves their entries; deleting removes their entries)
+- [ ] **P1** Merge duplicate athletes
 - [ ] **P0** Relay editor: create relays, assign legs and alternates, change leg order after check-in
 - [ ] **P1** Relay eligibility checks (age group of every leg, Masters summed age, mixed relay 2F+2M)
 - [ ] **P1** Athlete detail page: entries, results, best times, achieved standards
@@ -110,6 +116,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 ## 4. Entries
 - [x] Entry model with seed time, seed course, NT, exhibition flag
 - [x] Eligibility validation: age, gender, duplicate entry, individual entry limit, qualifying time (cross-course)
+- [x] **P0** Entry editor per event: add / edit / remove individual and relay entries, eligible-athlete picker, live eligibility warnings (warn, don't block)
 - [ ] **P0** Entry grid: fast keyboard entry of athletes × events with live validation
 - [ ] **P0** Import entries from Hy-Tek Team Manager files (`.hy3`, `.cl2`/SDIF, `.zip` entry bundles)
 - [ ] **P0** Scratches (before seeding, and deck scratches after seeding) with "scratch rule" penalties

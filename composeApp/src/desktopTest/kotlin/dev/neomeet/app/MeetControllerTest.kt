@@ -83,6 +83,27 @@ class MeetControllerTest {
         assertEquals(emptyList(), c.recent)
     }
 
+    @Test fun createEmptyMeetIsNamedAfterTheFileAndFlaggedNew() {
+        val path = meetPath("Spring Open")
+        controller.createEmpty(path, kotlinx.datetime.LocalDate(2027, 3, 6))
+        val session = controller.session!!
+        assertEquals("Spring Open", session.meet.name)
+        assertEquals(kotlinx.datetime.LocalDate(2027, 3, 6), session.meet.startDate)
+        assertTrue(session.events.isEmpty() && session.teams.isEmpty())
+        assertTrue(controller.isNewMeet)
+        controller.open(path)
+        assertEquals(false, controller.isNewMeet, "reopening is not a new meet")
+    }
+
+    @Test fun editsThroughTheControllerReachTheFile() {
+        val path = meetPath("edited")
+        controller.createEmpty(path)
+        val editor = controller.editor!!
+        assertNull(editor.saveTeam(dev.neomeet.core.model.Team(editor.newTeamId(), "NM", "Neo Mariners")))
+        controller.closeMeet()
+        MeetFile.open(path).use { assertEquals(listOf("NM"), it.repository.teams().map { t -> t.code }) }
+    }
+
     @Test fun createRefusesToOverwrite() {
         val path = meetPath("exists")
         controller.createFromSample(path)

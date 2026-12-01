@@ -28,7 +28,17 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.swing)
             }
         }
+        named("desktopTest") {
+            dependencies {
+                implementation(libs.compose.ui.test)
+            }
+        }
     }
+}
+
+// `-Pscreenshots=<dir>` makes the Screenshots test write PNGs of the app (rendered headless) into <dir>.
+tasks.withType<Test>().configureEach {
+    providers.gradleProperty("screenshots").orNull?.let { systemProperty("neomeet.screenshots", it) }
 }
 
 // The user guide (built by :userguide) is bundled with the app so Help → User Guide works offline.

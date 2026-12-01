@@ -2,7 +2,9 @@ package dev.neomeet.app
 
 import dev.neomeet.core.model.Athlete
 import dev.neomeet.core.model.AthleteId
+import dev.neomeet.core.model.Course
 import dev.neomeet.core.model.Entry
+import dev.neomeet.core.model.EntryId
 import dev.neomeet.core.model.Event
 import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.Meet
@@ -16,10 +18,13 @@ import dev.neomeet.core.seeding.SeedingMethod
 import dev.neomeet.core.time.AgeCalculator
 import dev.neomeet.core.time.CourseConverter
 import dev.neomeet.core.time.SwimTime
+import dev.neomeet.core.validation.EntryProblem
+import dev.neomeet.core.validation.EntryValidator
 import kotlin.random.Random
 
 /**
  * Read-only, indexed view of one meet's data, built from a [MeetSnapshot] loaded from the meet file.
+ * Edits go through `MeetEditor`, which builds a fresh session after every change.
  */
 class MeetSession(
     val meet: Meet,
@@ -40,6 +45,58 @@ class MeetSession(
 
     fun team(id: TeamId): Team? = teamsById[id]
     fun athlete(id: AthleteId): Athlete? = athletesById[id]
+    fun event(id: EventId): Event? = eventsById[id]
+
+    /** The athlete's individual entries. */
+    fun individualEntriesOf(id: AthleteId): List<Entry> =
+        entries.filter { (it.swimmer as? Swimmer.Individual)?.athleteId == id }
+
+    /** Relay entries the athlete swims a leg of. */
+    fun relayEntriesWith(id: AthleteId): List<Entry> =
+        entries.filter { (it.swimmer as? Swimmer.Relay)?.legs?.contains(id) == true }
+
+    /** Whether the athlete's gender and age (on the age-up date) fit the event. */
+    fun isEligible(athlete: Athlete, event: Event): Boolean =
+        !event.isRelay && event.gender.accepts(athlete.gender) && ageOf(athlete) in event.ageGroup
+
+    /**
+     * Athletes who can be added to an individual event, sorted by name: not already entered (except in
+     * [editing]), and eligible unless [includeIneligible] is set.
+     */
+    fun entryCandidates(event: Event, includeIneligible: Boolean = false, editing: EntryId? = null): List<Athlete> {
+        val entered = entriesFor(event.id).filter { it.id != editing }.mapNotNull { (it.swimmer as? Swimmer.Individual)?.athleteId }.toSet()
+        return athletes.filter { it.id !in entered && (includeIneligible || isEligible(it, event)) }.sortedBy { it.sortName }
+    }
+
+    /** The first relay letter (A, B, …) the team hasn't used in the event yet. */
+    fun nextRelayLetter(eventId: EventId, teamId: TeamId): Char {
+        val used = entriesFor(eventId).mapNotNull { (it.swimmer as? Swimmer.Relay)?.takeIf { r -> r.teamId == teamId }?.letter }.toSet()
+        return ('A'..'Z').firstOrNull { it !in used } ?: 'A'
+    }
+
+    /**
+     * Eligibility warnings for entering [athleteId] in [eventId] (age, gender, entry limit, qualifying time).
+     * They are warnings, not errors: the meet referee may allow an exception. [ignoring] is the entry being edited.
+     */
+    fun entryWarnings(athleteId: AthleteId, eventId: EventId, seedTime: SwimTime?, seedCourse: Course?, ignoring: EntryId? = null): List<String> {
+        val athlete = athlete(athleteId) ?: return emptyList()
+        val event = event(eventId) ?: return emptyList()
+        val current = individualEntriesOf(athleteId).filter { it.id != ignoring }.mapNotNull { event(it.eventId) }
+        return EntryValidator(meet, converter)
+            .validate(athlete, event, seedTime, seedCourse ?: meet.course, current)
+            .filterNot { it is EntryProblem.AlreadyEntered || it is EntryProblem.RelayEventForIndividual }
+            .map { it.describe(athlete) }
+    }
+
+    private fun EntryProblem.describe(athlete: Athlete): String = when (this) {
+        is EntryProblem.AgeNotEligible -> "${athlete.displayName} is $age, outside the ${ageGroup.label} age group"
+        is EntryProblem.GenderNotEligible -> "${athlete.displayName} doesn't match this event's gender"
+        is EntryProblem.IndividualEntryLimitExceeded -> "${athlete.displayName} already has the maximum of $limit individual events"
+        is EntryProblem.NoQualifyingTime -> "This event has a qualifying time of ${qualifyingTime.format()} and the entry has no time"
+        is EntryProblem.SlowerThanQualifyingTime -> "The seed time (${seedTime.format()} in ${meet.course.name}) is slower than the qualifying time of ${qualifyingTime.format()}"
+        is EntryProblem.AlreadyEntered -> "${athlete.displayName} is already entered in event $eventNumber"
+        is EntryProblem.RelayEventForIndividual -> "Event $eventNumber is a relay"
+    }
     fun entriesFor(eventId: EventId): List<Entry> = entriesByEvent[eventId].orEmpty()
     fun ageOf(athlete: Athlete): Int = AgeCalculator.ageOn(athlete.birthDate, meet.ageUpDate)
     fun athletesOf(teamId: TeamId): List<Athlete> = athletes.filter { it.teamId == teamId }

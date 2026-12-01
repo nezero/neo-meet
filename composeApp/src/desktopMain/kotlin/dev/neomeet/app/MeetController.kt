@@ -3,7 +3,12 @@ package dev.neomeet.app
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.neomeet.app.edit.MeetEditor
+import dev.neomeet.core.model.Course
+import dev.neomeet.core.model.Meet
 import dev.neomeet.core.model.MeetSnapshot
+import dev.neomeet.core.model.PoolConfig
+import kotlinx.datetime.LocalDate
 import dev.neomeet.data.MeetFile
 import dev.neomeet.data.MeetFileException
 import java.nio.file.Path
@@ -21,9 +26,15 @@ class MeetController(
 ) {
     var file: MeetFile? by mutableStateOf(null)
         private set
-    var session: MeetSession? by mutableStateOf(null)
+    /** Reads and edits the open meet; `null` when no meet is open. */
+    var editor: MeetEditor? by mutableStateOf(null)
         private set
+    val session: MeetSession? get() = editor?.session
     var error: String? by mutableStateOf(null)
+        private set
+
+    /** True when the open meet was just created empty, so the UI should start with meet setup. */
+    var isNewMeet: Boolean by mutableStateOf(false)
         private set
     var recent: List<Path> by mutableStateOf(recentStore.load())
         private set
@@ -33,6 +44,10 @@ class MeetController(
     fun open(path: Path) = load(path) { MeetFile.open(path) }
 
     fun createFromSample(path: Path) = load(path) { MeetFile.create(path, sampleFactory()) }
+
+    /** Creates an empty meet named after the file, starting [today], and opens it. */
+    fun createEmpty(path: Path, today: LocalDate = LocalDate.parse(java.time.LocalDate.now().toString())) =
+        load(path, isNew = true) { MeetFile.create(path, emptyMeet(path, today)) }
 
     /** Reopens the most recent meet, if it still exists. Used at start-up. */
     fun reopenLast() {
@@ -51,7 +66,7 @@ class MeetController(
     fun closeMeet() {
         file?.close()
         file = null
-        session = null
+        editor = null
     }
 
     /** Shows [message] in the error dialog. */
@@ -63,7 +78,7 @@ class MeetController(
         error = null
     }
 
-    private fun load(path: Path, block: () -> MeetFile) {
+    private fun load(path: Path, isNew: Boolean = false, block: () -> MeetFile) {
         val opened = try {
             block()
         } catch (e: Exception) {
@@ -71,8 +86,8 @@ class MeetController(
             error = e.userMessage()
             return
         }
-        val snapshot = try {
-            opened.repository.snapshot()
+        val loaded = try {
+            MeetEditor(RepositoryStore(opened.repository))
         } catch (e: Exception) {
             opened.close()
             error = e.userMessage()
@@ -80,7 +95,8 @@ class MeetController(
         }
         closeMeet()
         file = opened
-        session = MeetSession(snapshot)
+        editor = loaded
+        isNewMeet = isNew
         val normalized = path.normalized()
         updateRecent(listOf(normalized) + recent.filterNot { it == normalized })
     }
@@ -96,6 +112,14 @@ class MeetController(
         const val MAX_RECENT = 8
 
         private fun Path.normalized(): Path = absolute().normalize()
+
+        /** A blank meet: named after the file, one day long, short course yards, 8 lanes. Edited in meet setup. */
+        fun emptyMeet(path: Path, today: LocalDate) = Meet(
+            name = path.name.removeSuffix(".${MeetFile.EXTENSION}").trim().ifEmpty { "New Meet" },
+            startDate = today,
+            course = Course.SCY,
+            pool = PoolConfig(8),
+        )
 
         /** Adds the `.neomeet` extension unless the name already has it. */
         fun withMeetExtension(path: Path): Path =

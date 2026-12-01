@@ -1,0 +1,29 @@
+package dev.neomeet.app
+
+import dev.neomeet.app.edit.MeetStore
+import dev.neomeet.core.model.Athlete
+import dev.neomeet.core.model.AthleteId
+import dev.neomeet.core.model.Entry
+import dev.neomeet.core.model.EntryId
+import dev.neomeet.core.model.Event
+import dev.neomeet.core.model.EventId
+import dev.neomeet.core.model.Meet
+import dev.neomeet.core.model.MeetSnapshot
+import dev.neomeet.core.model.Team
+import dev.neomeet.core.model.TeamId
+import dev.neomeet.data.MeetRepository
+
+/** [MeetStore] backed by the open meet file: every edit is committed to disk immediately. */
+class RepositoryStore(private val repository: MeetRepository) : MeetStore {
+    override fun snapshot(): MeetSnapshot = repository.snapshot()
+    override fun <R> transaction(body: () -> R): R = repository.transaction(body)
+    override fun saveMeet(meet: Meet) = repository.saveMeet(meet)
+    override fun saveTeam(team: Team) = repository.saveTeam(team)
+    override fun deleteTeam(id: TeamId) = repository.deleteTeam(id)
+    override fun saveAthlete(athlete: Athlete) = repository.saveAthlete(athlete)
+    override fun deleteAthlete(id: AthleteId) = repository.deleteAthlete(id)
+    override fun saveEvent(event: Event) = repository.saveEvent(event)
+    override fun deleteEvent(id: EventId) = repository.deleteEvent(id)
+    override fun saveEntry(entry: Entry) = repository.saveEntry(entry)
+    override fun deleteEntry(id: EntryId) = repository.deleteEntry(id)
+}

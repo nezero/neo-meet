@@ -1,0 +1,115 @@
+package dev.neomeet.app.ui
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.runDesktopComposeUiTest
+import dev.neomeet.app.App
+import dev.neomeet.app.RepositoryStore
+import dev.neomeet.app.SampleMeet
+import dev.neomeet.app.edit.MeetEditor
+import dev.neomeet.data.MeetFile
+import java.io.File
+import javax.imageio.ImageIO
+import kotlin.test.Test
+
+/**
+ * Renders the app headless and writes PNGs, for checking the UI without a display and for the
+ * user guide. Does nothing unless run with `-Pscreenshots=<dir>`:
+ *
+ * `./gradlew :composeApp:desktopTest --tests '*Screenshots*' -Pscreenshots=/some/dir`
+ *
+ * The user guide's app images (`userguide/content/images/app/`) are made this way; regenerate them
+ * after changing a screen the guide shows (use an absolute path).
+ */
+@OptIn(ExperimentalTestApi::class)
+class Screenshots {
+    private val dir = System.getProperty("neomeet.screenshots")?.let(::File)
+
+    @Test fun capture() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            MeetFile.inMemory(SampleMeet.create()).use { file ->
+                setContent { App(MeetEditor(RepositoryStore(file.repository))) }
+
+                shot(out, "events-entries")
+                onNodeWithTag("Add entry").performClick()
+                onNodeWithTag("showAllAthletes").performClick()
+                onNodeWithTag("Athlete").performTextInput("Adams, J")
+                onNodeWithText("Adams, Jack").performClick()
+                onNodeWithTag("Seed time").performTextInput("1:02.34")
+                shot(out, "entry-dialog")
+                onNodeWithText("Cancel").performClick()
+
+                onNodeWithText("Heat sheet").performClick()
+                shot(out, "events-heat-sheet")
+
+                onNodeWithTag("Add event").performClick()
+                onNodeWithTag("Distance").performTextInput("200")
+                onNodeWithTag("Stroke=IM").performClick()
+                onNodeWithTag("Minimum age").performTextInput("11")
+                onNodeWithTag("Maximum age").performTextInput("12")
+                shot(out, "event-dialog")
+                onNodeWithText("Cancel").performClick()
+
+                onNodeWithTag("nav Meet").performClick()
+                shot(out, "meet")
+                onNodeWithTag("Edit meet").performClick()
+                shot(out, "meet-dialog")
+                onNodeWithText("Cancel").performClick()
+
+                onNodeWithTag("nav Athletes").performClick()
+                shot(out, "athletes")
+                onNodeWithTag("Add athlete").performClick()
+                onNodeWithTag("First name").performTextInput("Ava")
+                onNodeWithTag("save").performClick()
+                shot(out, "athlete-dialog-errors")
+                onNodeWithText("Cancel").performClick()
+
+                onNodeWithTag("nav Teams").performClick()
+                shot(out, "teams")
+            }
+        }
+    }
+
+    @Test fun welcome() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            val recent = listOf(RecentMeet("Winter Invitational.neomeet", "/home/coach/Meets"), RecentMeet("Club Champs 2026.neomeet", "/home/coach/Meets"))
+            setContent { WelcomeScreen(recent, {}, {}, {}, {}, {}) }
+            shot(out, "welcome")
+        }
+    }
+
+    /** Captures the top-most layer. With an open dialog, the image is cropped to the dialog plus a margin. */
+    private fun ComposeUiTest.shot(out: File, name: String) {
+        waitForIdle()
+        val roots = onAllNodes(isRoot())
+        var image = roots[roots.fetchSemanticsNodes().size - 1].captureToImage().toAwtImage()
+        onAllNodes(isDialog()).fetchSemanticsNodes().lastOrNull()?.let { dialog ->
+            // The dialog node covers the whole window; its contents give the dialog's real size.
+            fun descendants(n: SemanticsNode): List<SemanticsNode> = n.children.flatMap { listOf(it) + descendants(it) }
+            val b = descendants(dialog).map { it.boundsInRoot }.reduce { a, c ->
+                Rect(minOf(a.left, c.left), minOf(a.top, c.top), maxOf(a.right, c.right), maxOf(a.bottom, c.bottom))
+            }
+            val m = 48
+            val x = (b.left.toInt() - m).coerceAtLeast(0)
+            val y = (b.top.toInt() - m).coerceAtLeast(0)
+            val w = (b.right.toInt() + m).coerceAtMost(image.width) - x
+            val h = (b.bottom.toInt() + m).coerceAtMost(image.height) - y
+            image = image.getSubimage(x, y, w, h)
+        }
+        ImageIO.write(image, "png", File(out, "$name.png"))
+    }
+}

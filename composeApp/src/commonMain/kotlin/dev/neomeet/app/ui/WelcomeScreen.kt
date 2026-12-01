@@ -27,6 +27,7 @@ data class RecentMeet(val name: String, val location: String)
 @Composable
 fun WelcomeScreen(
     recent: List<RecentMeet>,
+    onNew: () -> Unit,
     onNewSample: () -> Unit,
     onOpen: () -> Unit,
     onOpenRecent: (Int) -> Unit,
@@ -44,9 +45,10 @@ fun WelcomeScreen(
                     )
                     Spacer(Modifier.height(24.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = onOpen) { Text("Open meet…") }
-                        OutlinedButton(onClick = onNewSample) { Text("New meet from sample data…") }
+                        Button(onClick = onNew) { Text("New meet…") }
+                        OutlinedButton(onClick = onOpen) { Text("Open meet…") }
                     }
+                    TextButton(onClick = onNewSample) { Text("Try Neo Meet with sample data…") }
                     TextButton(onClick = onOpenGuide) { Text("New to Neo Meet? Open the user guide (F1)") }
                     if (recent.isNotEmpty()) {
                         Spacer(Modifier.height(32.dp))

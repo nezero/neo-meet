@@ -5,6 +5,8 @@
 The first preview of Neo Meet.
 
 - **Meet files.** Each meet is one `.neomeet` file that saves automatically as you work. You can open recent meets, save a copy at any time, and double-click a meet file to open it. See [Meet files](meet-files.md).
+- **Set up a whole meet.** Create an empty meet with **File → New Meet…**, then edit the meet setup and add, change and delete teams, athletes and events. Every change is saved to the meet file straight away. See [Setting up a meet](meet-setup.md).
+- **Entries.** Enter athletes and relay teams with seed times in any course, and mark exhibition swims. Warnings flag age group, gender, entry limit and qualifying time problems without blocking you. See [Entries](entries.md).
 - **Events, athletes and teams.** Browse every event with its entry count, search athletes by name or team, and see each team's size. See [The main window](main-window.md).
 - **Heat sheet preview.** Standard and circle seeding, centre-out lane assignment, at least three swimmers in the first heat, ties decided by lot, and conversion of times from other courses. See [Heat sheets and seeding](heat-sheets.md).
 - **Built-in user guide.** Press <kbd>F1</kbd> to open this guide. It works offline.
@@ -12,7 +14,8 @@ The first preview of Neo Meet.
 
 ### Coming next
 
-- Creating an empty meet and editing meet setup, teams, athletes, events and entries
-- Automatic backups and undo
+- Undo and automatic backups
+- Relay swimmers (who swims each leg)
+- Importing entries from team manager files
 - Entering results, placing and team scoring
 - Printing heat sheets, results and labels
