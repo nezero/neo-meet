@@ -42,7 +42,7 @@ class MeetEditor(
      */
     fun saveMeet(meet: Meet): String? {
         val oldCourse = session.meet.course
-        return write {
+        return write("Edit meet setup") {
             if (meet.course != oldCourse) {
                 session.entries.filter { it.seedTime != null && it.seedCourse == null }
                     .forEach { store.saveEntry(it.copy(seedCourse = oldCourse)) }
@@ -57,7 +57,8 @@ class MeetEditor(
         session.teams.firstOrNull { it.id != team.id && it.code.equals(team.code, ignoreCase = true) }?.let {
             return "Team code ${team.code} is already used by ${it.name}"
         }
-        return write { store.saveTeam(team) }
+        val verb = if (session.team(team.id) == null) "Add" else "Edit"
+        return write("$verb team ${team.code} (${team.name})") { store.saveTeam(team) }
     }
 
     /** Why the team can't be deleted, or `null` if it can. */
@@ -70,9 +71,9 @@ class MeetEditor(
 
     /** Deletes a team that has no athletes, together with its relay entries. */
     fun deleteTeam(id: TeamId): String? {
-        if (session.team(id) == null) return null
+        val team = session.team(id) ?: return null
         teamDeleteBlocker(id)?.let { return it }
-        return write {
+        return write("Delete team ${team.code} (${team.name})") {
             session.entries.filter { it.teamId == id }.forEach { store.deleteEntry(it.id) }
             store.deleteTeam(id)
         }
@@ -88,7 +89,12 @@ class MeetEditor(
         if (teamChanged && session.relayEntriesWith(athlete.id).isNotEmpty()) {
             return "${athlete.displayName} swims on a relay for their current team. Take them off the relay before changing team."
         }
-        return write {
+        val action = when {
+            before == null -> "Add athlete ${athlete.displayName}"
+            teamChanged -> "Edit athlete ${athlete.displayName}, moving to team ${session.team(athlete.teamId)?.code}"
+            else -> "Edit athlete ${athlete.displayName}"
+        }
+        return write(action) {
             store.saveAthlete(athlete)
             if (teamChanged) {
                 session.individualEntriesOf(athlete.id).forEach {
@@ -100,8 +106,8 @@ class MeetEditor(
 
     /** Deletes an athlete together with their individual entries, and takes them off any relay. */
     fun deleteAthlete(id: AthleteId): String? {
-        if (session.athlete(id) == null) return null
-        return write {
+        val athlete = session.athlete(id) ?: return null
+        return write("Delete athlete ${athlete.displayName}") {
             session.individualEntriesOf(id).forEach { store.deleteEntry(it.id) }
             session.relayEntriesWith(id).forEach { entry ->
                 val relay = entry.swimmer as Swimmer.Relay
@@ -122,11 +128,15 @@ class MeetEditor(
         if (before != null && before.isRelay != event.isRelay && entries > 0) {
             return "This event has ${plural(entries, "entry", "entries")}. Remove them before switching between relay and individual."
         }
-        return write { store.saveEvent(event) }
+        val verb = if (before == null) "Add" else "Edit"
+        return write("$verb event ${event.number}: ${event.title(session.meet.course)}") { store.saveEvent(event) }
     }
 
     /** Deletes an event with all of its entries and results. */
-    fun deleteEvent(id: EventId): String? = write { store.deleteEvent(id) }
+    fun deleteEvent(id: EventId): String? {
+        val event = session.event(id) ?: return null
+        return write("Delete event ${event.number}: ${event.title(session.meet.course)}") { store.deleteEvent(id) }
+    }
 
     // --- Entries --------------------------------------------------------------------------------
 
@@ -149,17 +159,24 @@ class MeetEditor(
                 }
             }
         }
-        return write { store.saveEntry(entry) }
+        val who = session.swimmerName(entry.swimmer)
+        val action = if (others.size == session.entriesFor(event.id).size) "Enter $who in event ${event.number}" else "Edit entry of $who in event ${event.number}"
+        return write(action) { store.saveEntry(entry) }
     }
 
     /** Deletes an entry with its result. */
-    fun deleteEntry(id: EntryId): String? = write { store.deleteEntry(id) }
+    fun deleteEntry(id: EntryId): String? {
+        val entry = session.entries.firstOrNull { it.id == id } ?: return null
+        val event = session.event(entry.eventId)
+        return write("Remove ${session.swimmerName(entry.swimmer)} from event ${event?.number}") { store.deleteEntry(id) }
+    }
 
     // --- Plumbing -------------------------------------------------------------------------------
 
-    private fun write(block: () -> Unit): String? {
+    /** Runs [block] as one transaction, recorded in the change history as [action]. */
+    private fun write(action: String, block: () -> Unit): String? {
         val failure = try {
-            store.transaction(block)
+            store.transaction(action, block)
             null
         } catch (e: Exception) {
             e.message ?: "The change could not be saved"

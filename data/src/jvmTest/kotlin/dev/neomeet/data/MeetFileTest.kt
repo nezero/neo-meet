@@ -112,5 +112,5 @@ class MeetFileTest {
         }
     }
 
-    @Test fun schemaVersionStartsAtOne() = assertEquals(1, MeetFile.SCHEMA_VERSION)
+    @Test fun schemaVersionIsTwo() = assertEquals(2, MeetFile.SCHEMA_VERSION, "2 added the change history")
 }

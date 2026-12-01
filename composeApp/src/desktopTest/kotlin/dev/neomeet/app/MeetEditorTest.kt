@@ -209,6 +209,23 @@ class MeetEditorTest {
         assertEquals(emptyList(), session.entryWarnings(ava.id, free.id, SwimTime.of(1, 0), null, ignoring = avaFree.id))
     }
 
+    @Test fun eachEditIsOneDescribedActionInTheHistory() {
+        val before = file.repository.batches().size
+        assertNull(editor.saveTeam(Team(TeamId("nm"), "NM", "Neo Mariners")))
+        assertNull(editor.deleteAthlete(ava.id))
+        assertNull(editor.saveEntry(Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id))))
+        assertNull(editor.saveEntry(Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 1))))
+        assertNotNull(editor.saveTeam(Team(TeamId("dup"), "NM", "Refused")))
+        val batches = file.repository.batches().drop(before)
+        assertEquals(
+            listOf("Add team NM (Neo Mariners)", "Delete athlete Ava Adams", "Enter Baker, Mia in event 1", "Edit entry of Baker, Mia in event 1"),
+            batches.map { it.description },
+        )
+        // Deleting an athlete is one action made of several writes, in order.
+        assertEquals(listOf("entry.delete", "entry.save", "athlete.delete"), file.repository.changesOfBatch(batches[1].id).map { it.change.op })
+        assertNull(file.verifyHistory())
+    }
+
     @Test fun storeFailuresAreReportedAndTheViewStaysInSync() {
         // Bypass the editor's own check so the database constraint fires (and the transaction rolls back).
         val store = object : dev.neomeet.app.edit.MeetStore by RepositoryStore(file.repository) {

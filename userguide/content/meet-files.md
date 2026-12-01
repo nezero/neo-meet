@@ -51,6 +51,23 @@ When you open a meet created by an older version of Neo Meet, it's upgraded to t
 
 A meet saved by a **newer** version of Neo Meet can't be opened by an older version. Neo Meet tells you to update and leaves the file untouched.
 
+## Change history
+
+Every meet file keeps a complete history of every change made to it: what was done, and when. For example, "Add team NM (Neo Mariners)" at 09:14:02, or "Remove Baker, Mia from event 7" at 09:20:45. The history is saved together with each change, so it's always complete, and it can't be edited.
+
+The history makes it possible to:
+
+- see exactly what happened to a meet, for example when a swimmer has gone missing from an event,
+- rebuild the meet as it was at any earlier moment, for example just before a mistake.
+
+> **Note:** There's no screen for the history in Neo Meet yet. If you need a meet rebuilt to an earlier point, keep the `.neomeet` file and ask whoever supports your Neo Meet installation. Looking at the history never changes the meet file.
+
+Things to know:
+
+- **The history stays in the file.** Anyone you give the meet file to, or a copy made with **Save Copy As**, receives the history too. That includes details of athletes you've since deleted, such as names and birth dates.
+- **The file grows a little with each change.** A whole meet's history is typically a few megabytes at most.
+- A meet created before change history existed starts its history the first time it's opened in this version. That first entry is called "History started" and records the meet as it was then.
+
 ## Closing a meet
 
 **File → Close Meet** closes the meet and returns to the welcome screen. Nothing is lost when you close.

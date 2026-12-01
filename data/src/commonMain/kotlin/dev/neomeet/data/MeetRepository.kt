@@ -23,6 +23,13 @@ import dev.neomeet.core.results.Result
 import dev.neomeet.core.results.ResultStatus
 import dev.neomeet.core.time.SwimTime
 import dev.neomeet.data.db.MeetDb
+import dev.neomeet.data.history.AthleteRecord
+import dev.neomeet.data.history.Change
+import dev.neomeet.data.history.EntryRecord
+import dev.neomeet.data.history.EventRecord
+import dev.neomeet.data.history.MeetRecord
+import dev.neomeet.data.history.ResultRecord
+import dev.neomeet.data.history.TeamRecord
 import kotlinx.datetime.LocalDate
 import dev.neomeet.data.db.Athlete as AthleteRow
 import dev.neomeet.data.db.Entry as EntryRow
@@ -33,21 +40,71 @@ import dev.neomeet.data.db.Team as TeamRow
 /** Thrown when deleting a record that other records still refer to. */
 class RecordInUseException(message: String) : IllegalStateException(message)
 
+/** One recorded action in the meet's history: a transaction that wrote something. */
+data class ChangeBatch(val id: Long, val at: Long, val description: String, val schemaVersion: Long, val changeCount: Long)
+
+/** One write within a [ChangeBatch]. [seq] orders all changes of the meet. */
+data class LoggedChange(val seq: Long, val batchId: Long, val change: Change)
+
 /**
  * Reads and writes one meet's data. Every write is committed immediately, so there is no separate
  * "save" step and a crash loses nothing that was already written.
+ *
+ * Every write is also recorded in the meet's change history (`change_batch` / `change_log`), in the
+ * same transaction. Replaying the history onto an empty meet rebuilds it at any point in time.
+ *
+ * @param clock current time in Unix milliseconds, stamped on each history batch.
  */
-class MeetRepository(driver: SqlDriver) {
+class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     private val db = MeetDb(driver)
 
-    /** Runs [body] atomically: either all of its writes are committed or none are. */
-    fun <R> transaction(body: () -> R): R = db.transactionWithResult { body() }
+    /** The action being recorded by the outermost open transaction. Created in the database on its first write. */
+    private class OpenBatch(val description: String, val at: Long?) {
+        var id: Long? = null
+    }
+
+    private var openBatch: OpenBatch? = null
+
+    /**
+     * Runs [body] atomically: either all of its writes are committed or none are. Its writes are
+     * recorded in the history as one action called [description]. Nested transactions join the
+     * outer one (and its description). Transactions that only read leave no trace.
+     */
+    fun <R> transaction(description: String = "Change", body: () -> R): R = inBatch(description, null, body)
+
+    private fun <R> inBatch(description: String, at: Long?, body: () -> R): R = db.transactionWithResult {
+        if (openBatch != null) {
+            body()
+        } else {
+            openBatch = OpenBatch(description, at)
+            try {
+                body()
+            } finally {
+                openBatch = null
+            }
+        }
+    }
+
+    /** Performs [write] and records [change], atomically. */
+    private fun logged(change: Change, write: () -> Unit) = transaction(change.summary()) {
+        write()
+        record(change)
+    }
+
+    private fun record(change: Change) {
+        val batch = checkNotNull(openBatch) { "writes must run inside a transaction" }
+        val batchId = batch.id ?: run {
+            db.changeLogQueries.insertBatch(batch.at ?: clock(), batch.description, MeetDb.Schema.version)
+            db.changeLogQueries.lastInsertRowId().executeAsOne()
+        }.also { batch.id = it }
+        db.changeLogQueries.insertChange(batchId, change.op, change.recordId, Change.encode(change))
+    }
 
     // --- Meet -------------------------------------------------------------------------------
 
     fun meet(): Meet? = db.meetQueries.get().executeAsOneOrNull()?.toDomain()
 
-    fun saveMeet(meet: Meet) {
+    fun saveMeet(meet: Meet) = logged(Change.MeetSaved(MeetRecord.of(meet))) {
         db.meetQueries.upsert(
             name = meet.name,
             start_date = meet.startDate.toString(),
@@ -65,12 +122,12 @@ class MeetRepository(driver: SqlDriver) {
 
     fun teams(): List<Team> = db.teamQueries.selectAll().executeAsList().map { it.toDomain() }
 
-    fun saveTeam(team: Team) {
+    fun saveTeam(team: Team) = logged(Change.TeamSaved(TeamRecord.of(team))) {
         db.teamQueries.upsert(team.id.value, team.code, team.name, team.lsc)
     }
 
     /** @throws RecordInUseException if the team still has athletes or entries. */
-    fun deleteTeam(id: TeamId) = transaction {
+    fun deleteTeam(id: TeamId) = logged(Change.TeamDeleted(id.value)) {
         val athletes = db.athleteQueries.countForTeam(id.value).executeAsOne()
         val entries = db.entryQueries.countForTeam(id.value).executeAsOne()
         if (athletes > 0 || entries > 0) {
@@ -84,7 +141,7 @@ class MeetRepository(driver: SqlDriver) {
 
     fun athletes(): List<Athlete> = db.athleteQueries.selectAll().executeAsList().map { it.toDomain() }
 
-    fun saveAthlete(athlete: Athlete) {
+    fun saveAthlete(athlete: Athlete) = logged(Change.AthleteSaved(AthleteRecord.of(athlete))) {
         db.athleteQueries.upsert(
             id = athlete.id.value,
             first_name = athlete.firstName,
@@ -98,7 +155,7 @@ class MeetRepository(driver: SqlDriver) {
     }
 
     /** @throws RecordInUseException if the athlete is entered in any event or relay. */
-    fun deleteAthlete(id: AthleteId) = transaction {
+    fun deleteAthlete(id: AthleteId) = logged(Change.AthleteDeleted(id.value)) {
         val uses = db.entryQueries.countForAthlete(id.value).executeAsOne()
         if (uses > 0) throw RecordInUseException("Athlete ${id.value} has $uses entry(ies) or relay leg(s)")
         db.athleteQueries.delete(id.value)
@@ -109,7 +166,7 @@ class MeetRepository(driver: SqlDriver) {
 
     fun events(): List<Event> = db.eventQueries.selectAll().executeAsList().map { it.toDomain() }
 
-    fun saveEvent(event: Event) {
+    fun saveEvent(event: Event) = logged(Change.EventSaved(EventRecord.of(event))) {
         db.eventQueries.upsert(
             id = event.id.value,
             number = event.number.toLong(),
@@ -125,7 +182,7 @@ class MeetRepository(driver: SqlDriver) {
     }
 
     /** Deletes the event together with its entries and results. */
-    fun deleteEvent(id: EventId) {
+    fun deleteEvent(id: EventId) = logged(Change.EventDeleted(id.value)) {
         db.eventQueries.delete(id.value)
     }
 
@@ -137,7 +194,7 @@ class MeetRepository(driver: SqlDriver) {
         return db.entryQueries.selectAll().executeAsList().map { it.toDomain(legs[it.id].orEmpty()) }
     }
 
-    fun saveEntry(entry: Entry) = transaction {
+    fun saveEntry(entry: Entry) = logged(Change.EntrySaved(EntryRecord.of(entry))) {
         val swimmer = entry.swimmer
         db.entryQueries.upsert(
             id = entry.id.value,
@@ -158,7 +215,7 @@ class MeetRepository(driver: SqlDriver) {
     }
 
     /** Deletes the entry together with its result. */
-    fun deleteEntry(id: EntryId) {
+    fun deleteEntry(id: EntryId) = logged(Change.EntryDeleted(id.value)) {
         db.entryQueries.delete(id.value)
     }
 
@@ -181,14 +238,17 @@ class MeetRepository(driver: SqlDriver) {
     }
 
     /** Saves the result for `result.entry`, replacing any previous result and splits. */
-    fun saveResult(result: Result) = transaction {
-        val entryId = result.entry.id.value
-        db.resultQueries.upsert(entryId, result.time?.hundredths?.toLong(), result.status.name, result.dqReason)
-        db.resultQueries.deleteSplits(entryId)
-        result.splits.forEachIndexed { i, split -> db.resultQueries.insertSplit(entryId, i.toLong(), split.hundredths.toLong()) }
+    fun saveResult(result: Result) = saveResultRecord(
+        ResultRecord(result.entry.id.value, result.time?.hundredths, result.status.name, result.splits.map { it.hundredths }, result.dqReason),
+    )
+
+    private fun saveResultRecord(r: ResultRecord) = logged(Change.ResultSaved(r)) {
+        db.resultQueries.upsert(r.entryId, r.time?.toLong(), r.resultStatus.name, r.dqReason)
+        db.resultQueries.deleteSplits(r.entryId)
+        r.splits.forEachIndexed { i, split -> db.resultQueries.insertSplit(r.entryId, i.toLong(), split.toLong()) }
     }
 
-    fun deleteResult(entryId: EntryId) {
+    fun deleteResult(entryId: EntryId) = logged(Change.ResultDeleted(entryId.value)) {
         db.resultQueries.delete(entryId.value)
     }
 
@@ -208,8 +268,8 @@ class MeetRepository(driver: SqlDriver) {
         )
     }
 
-    /** Writes (inserts or updates) every record in [snapshot] atomically. */
-    fun saveAll(snapshot: MeetSnapshot) = transaction {
+    /** Writes (inserts or updates) every record in [snapshot] atomically, as one history action. */
+    fun saveAll(snapshot: MeetSnapshot, description: String = "Save whole meet") = transaction(description) {
         saveMeet(snapshot.meet)
         snapshot.teams.forEach(::saveTeam)
         snapshot.athletes.forEach(::saveAthlete)
@@ -217,6 +277,50 @@ class MeetRepository(driver: SqlDriver) {
         snapshot.entries.forEach(::saveEntry)
         snapshot.results.forEach(::saveResult)
     }
+
+    // --- History ----------------------------------------------------------------------------
+
+    /** Whether any change has been recorded. */
+    fun hasHistory(): Boolean = db.changeLogQueries.countBatches().executeAsOne() > 0
+
+    /** Every recorded action, oldest first. */
+    fun batches(): List<ChangeBatch> = db.changeLogQueries.batches().executeAsList().map {
+        ChangeBatch(it.id, it.at, it.description, it.schema_version, it.changes)
+    }
+
+    /** Every change up to and including batch [lastBatch], in the order they were made. */
+    fun changes(lastBatch: Long = Long.MAX_VALUE): List<LoggedChange> =
+        db.changeLogQueries.changesUpTo(lastBatch).executeAsList().map { LoggedChange(it.seq, it.batch_id, Change.decode(it.payload)) }
+
+    fun changesOfBatch(batchId: Long): List<LoggedChange> =
+        db.changeLogQueries.changesOfBatch(batchId).executeAsList().map { LoggedChange(it.seq, it.batch_id, Change.decode(it.payload)) }
+
+    /** Every change to one record (team, athlete, event or entry id; a result uses its entry id). */
+    fun changesFor(recordId: String): List<LoggedChange> =
+        db.changeLogQueries.changesForRecord(recordId).executeAsList().map { LoggedChange(it.seq, it.batch_id, Change.decode(it.payload)) }
+
+    /** The last batch recorded at or before [millis] (Unix ms), or `null` if the meet didn't exist yet. */
+    fun lastBatchAtOrBefore(millis: Long): Long? = db.changeLogQueries.lastBatchAtOrBefore(millis).executeAsOne().last_id
+
+    /** Applies one recorded change, exactly as the original write did (and records it again here). */
+    fun apply(change: Change) {
+        when (change) {
+            is Change.MeetSaved -> saveMeet(change.meet.toDomain())
+            is Change.TeamSaved -> saveTeam(change.team.toDomain())
+            is Change.TeamDeleted -> deleteTeam(TeamId(change.id))
+            is Change.AthleteSaved -> saveAthlete(change.athlete.toDomain())
+            is Change.AthleteDeleted -> deleteAthlete(AthleteId(change.id))
+            is Change.EventSaved -> saveEvent(change.event.toDomain())
+            is Change.EventDeleted -> deleteEvent(EventId(change.id))
+            is Change.EntrySaved -> saveEntry(change.entry.toDomain())
+            is Change.EntryDeleted -> deleteEntry(EntryId(change.id))
+            is Change.ResultSaved -> saveResultRecord(change.result)
+            is Change.ResultDeleted -> deleteResult(EntryId(change.entryId))
+        }
+    }
+
+    /** Replays an action from another meet's history here, keeping its time and description. */
+    fun replay(batch: ChangeBatch, changes: List<Change>) = inBatch(batch.description, batch.at) { changes.forEach(::apply) }
 }
 
 // --- Row ↔ domain mapping ----------------------------------------------------------------------

@@ -17,7 +17,8 @@ import dev.neomeet.core.model.TeamId
  */
 interface MeetStore {
     fun snapshot(): MeetSnapshot
-    fun <R> transaction(body: () -> R): R
+    /** Runs [body] atomically, recorded in the meet's change history as one action called [description]. */
+    fun <R> transaction(description: String, body: () -> R): R
 
     fun saveMeet(meet: Meet)
     fun saveTeam(team: Team)

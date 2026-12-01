@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.sqldelight)
 }
 
@@ -9,6 +10,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.core)
+            implementation(libs.kotlinx.serialization.json)
         }
         jvmMain.dependencies {
             implementation(libs.sqldelight.sqlite.driver)
@@ -30,4 +32,14 @@ sqldelight {
             verifyMigrations.set(true)
         }
     }
+}
+
+// Debugging aid: inspect, verify and rebuild a meet file from its change history.
+//   ./gradlew :data:meetHistory --args="log /path/to/meet.neomeet"
+tasks.register<JavaExec>("meetHistory") {
+    group = "neo meet"
+    description = "Inspect a meet file's change history (log, record, show, verify, restore). Use absolute paths."
+    val main = kotlin.jvm().compilations.getByName("main")
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass.set("dev.neomeet.data.tools.MeetHistoryToolKt")
 }

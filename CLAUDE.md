@@ -22,7 +22,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 ## Stack
 
 - Kotlin 2.4 Multiplatform, Compose Multiplatform 1.12 (Desktop), Material 3
-- SQLDelight 2.4 + SQLite (`sqlite-jdbc`) for persistence
+- SQLDelight 2.4 + SQLite (`sqlite-jdbc`) for persistence; kotlinx-serialization (JSON) for the change history
 - kotlinx-datetime 0.8. Use `LocalDate.day` and `month.number`; `dayOfMonth`/`monthNumber` are deprecated.
 - Gradle 9.9 wrapper; all versions live in `gradle/libs.versions.toml`
 - Compose libraries are declared by explicit Maven coordinates, not the deprecated `compose.*` accessors. Material 3 has its own version (`compose-material3`).
@@ -32,7 +32,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 | Module | Targets | Contents |
 |---|---|---|
 | `:core` | JVM, wasm | Pure domain logic: `model/`, `time/`, `seeding/`, `results/`, `scoring/`, `validation/`. No I/O, no UI. |
-| `:data` | JVM | SQLDelight schema (`src/commonMain/sqldelight`), `MeetRepository` (row ↔ domain mapping), `MeetFile` (open/create/copy `.neomeet` files, `jvmMain`). |
+| `:data` | JVM | SQLDelight schema (`src/commonMain/sqldelight`), `MeetRepository` (row ↔ domain mapping + change history), `history/Change` (history record format), `MeetFile` (open/create/copy/rebuild `.neomeet` files, `jvmMain`), `tools/MeetHistoryTool` (CLI). |
 | `:composeApp` | JVM (`desktop`) | `commonMain`: `ui/` (screens, edit dialogs, form components, theme), `edit/` (`MeetEditor`, `MeetStore`, `Forms`), `MeetSession`, `SampleMeet`. `desktopMain`: `Main.kt` (window, File/Help menus), `MeetController`, `RepositoryStore`, `RecentMeets`, `UserGuide`. |
 | `:userguide` | JVM | Markdown → static HTML user guide generator. Content in `userguide/content/`, theme in `userguide/theme/`. |
 
@@ -50,6 +50,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 ./gradlew :composeApp:packageDistributionForCurrentOS
 ./gradlew :composeApp:suggestRuntimeModules      # after adding any JVM dependency (see below)
 ./gradlew :data:generateCommonMainMeetDbSchema   # after adding a schema migration
+./gradlew :data:meetHistory --args="log /abs/path/meet.neomeet"   # change history: log | record <id> | show <n> | verify | restore <n|time> <out>
 ./gradlew :userguide:buildUserGuide              # user guide → userguide/build/site (fails on broken links)
 # Re-render the app screenshots used by the guide (headless; absolute path required):
 ./gradlew :composeApp:desktopTest --tests '*Screenshots*' -Pscreenshots=$PWD/userguide/content/images/app
@@ -91,6 +92,14 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 - Enums are stored by their `name` with `CHECK (… IN (…))` constraints. **Renaming or adding an enum constant is a schema change** and needs a migration.
 - SQLDelight's generated row classes (`Team`, `Event`, `Entry`, `Result`, …) clash with core names. Import them with aliases (`import dev.neomeet.data.db.Team as TeamRow`).
 - **Schema changes:** never edit `data/src/commonMain/sqldelight/databases/<N>.db`. Update the `.sq` CREATE statements, add `<N>.sqm`, run `generateCommonMainMeetDbSchema`, and commit the new `<N+1>.db`. `check` verifies the migration. Full steps are in README.
+- **Change history (binlog).** Every write method of `MeetRepository` records a `Change` (`data/.../history/Change.kt`) in `change_log`, inside the same transaction, grouped per outermost transaction into a `change_batch` with a time and description. Rules:
+  - **All writes go through `MeetRepository` write methods.** Never write tables with raw SQL (except migrations), or the history and `verifyHistory()` stop matching.
+  - Give every user action a description: `repository.transaction("Delete athlete Ava Adams") { … }` (`MeetStore.transaction(description, …)` in the app). Nested transactions join the outer action. Read-only transactions create nothing.
+  - `Change` JSON is a **stored format**: never rename/remove `@SerialName`s or properties; new properties need defaults. Records are separate from `:core` classes on purpose. Keep `Change.op` equal to the JSON `type` (a test checks it).
+  - History is append-only (triggers). `MeetFile.rebuildAt/snapshotAt/restoreTo` replay it; `verifyHistory()` replays everything and compares with the tables. Tests that change the meet should end with `assertNull(file.verifyHistory())` where practical.
+  - A meet without history (format 1) gets a baseline batch (`BASELINE_DESCRIPTION`) when first opened.
+  - Deleted athletes' personal data stays in the history. Purging is a TODO; mention it when relevant.
+- **SQLDelight JDBC gotcha:** on a *file* database the driver gives each statement its own connection unless it runs inside the driver's transaction (`MeetDb(driver).transaction { }`). Raw `BEGIN`/`COMMIT` via `driver.execute` does **not** make a transaction. Migrations and initialisation use the driver transaction for that reason.
 - Deleting a team or athlete that is still referenced throws `RecordInUseException`. Deleting an event or entry cascades to its entries, results and splits.
 
 ## Desktop packaging gotchas

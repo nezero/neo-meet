@@ -1,0 +1,277 @@
+package dev.neomeet.data.history
+
+import dev.neomeet.core.model.AgeGroup
+import dev.neomeet.core.model.Athlete
+import dev.neomeet.core.model.AthleteId
+import dev.neomeet.core.model.Course
+import dev.neomeet.core.model.Entry
+import dev.neomeet.core.model.EntryId
+import dev.neomeet.core.model.Event
+import dev.neomeet.core.model.EventGender
+import dev.neomeet.core.model.EventId
+import dev.neomeet.core.model.Gender
+import dev.neomeet.core.model.Meet
+import dev.neomeet.core.model.PoolConfig
+import dev.neomeet.core.model.Round
+import dev.neomeet.core.model.Stroke
+import dev.neomeet.core.model.Swimmer
+import dev.neomeet.core.model.Team
+import dev.neomeet.core.model.TeamId
+import dev.neomeet.core.results.ResultStatus
+import dev.neomeet.core.time.SwimTime
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * One write recorded in the meet's change history. Replaying changes in order onto an empty meet
+ * rebuilds it.
+ *
+ * **This is a stored file format.** The records here are deliberately separate from the domain
+ * classes so that refactoring `:core` can't break old history. Rules:
+ * - never rename or remove a `@SerialName` or a property;
+ * - new properties must have a default value (old history doesn't have them);
+ * - enums are stored by name, like in the tables.
+ */
+@Serializable
+sealed interface Change {
+    /** Id of the record written, or `null` for the meet itself. */
+    val recordId: String?
+
+    /** A short human-readable summary, used when a write isn't part of a described action. */
+    fun summary(): String
+
+    @Serializable @SerialName("meet.save")
+    data class MeetSaved(val meet: MeetRecord) : Change {
+        override val recordId: String? get() = null
+        override fun summary() = "Save meet setup"
+    }
+
+    @Serializable @SerialName("team.save")
+    data class TeamSaved(val team: TeamRecord) : Change {
+        override val recordId get() = team.id
+        override fun summary() = "Save team ${team.code}"
+    }
+
+    @Serializable @SerialName("team.delete")
+    data class TeamDeleted(val id: String) : Change {
+        override val recordId get() = id
+        override fun summary() = "Delete team $id"
+    }
+
+    @Serializable @SerialName("athlete.save")
+    data class AthleteSaved(val athlete: AthleteRecord) : Change {
+        override val recordId get() = athlete.id
+        override fun summary() = "Save athlete ${athlete.firstName} ${athlete.lastName}"
+    }
+
+    @Serializable @SerialName("athlete.delete")
+    data class AthleteDeleted(val id: String) : Change {
+        override val recordId get() = id
+        override fun summary() = "Delete athlete $id"
+    }
+
+    @Serializable @SerialName("event.save")
+    data class EventSaved(val event: EventRecord) : Change {
+        override val recordId get() = event.id
+        override fun summary() = "Save event ${event.number}"
+    }
+
+    @Serializable @SerialName("event.delete")
+    data class EventDeleted(val id: String) : Change {
+        override val recordId get() = id
+        override fun summary() = "Delete event $id"
+    }
+
+    @Serializable @SerialName("entry.save")
+    data class EntrySaved(val entry: EntryRecord) : Change {
+        override val recordId get() = entry.id
+        override fun summary() = "Save entry ${entry.id}"
+    }
+
+    @Serializable @SerialName("entry.delete")
+    data class EntryDeleted(val id: String) : Change {
+        override val recordId get() = id
+        override fun summary() = "Delete entry $id"
+    }
+
+    @Serializable @SerialName("result.save")
+    data class ResultSaved(val result: ResultRecord) : Change {
+        override val recordId get() = result.entryId
+        override fun summary() = "Save result for entry ${result.entryId}"
+    }
+
+    @Serializable @SerialName("result.delete")
+    data class ResultDeleted(val entryId: String) : Change {
+        override val recordId get() = entryId
+        override fun summary() = "Delete result for entry $entryId"
+    }
+
+    /** The `type` written into the JSON, also stored in the `op` column for querying. */
+    val op: String get() = opOf(this)
+
+    companion object {
+        private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
+
+        fun encode(change: Change): String = json.encodeToString(serializer(), change)
+        fun decode(text: String): Change = json.decodeFromString(serializer(), text)
+
+        private fun opOf(change: Change): String = when (change) {
+            is MeetSaved -> "meet.save"
+            is TeamSaved -> "team.save"
+            is TeamDeleted -> "team.delete"
+            is AthleteSaved -> "athlete.save"
+            is AthleteDeleted -> "athlete.delete"
+            is EventSaved -> "event.save"
+            is EventDeleted -> "event.delete"
+            is EntrySaved -> "entry.save"
+            is EntryDeleted -> "entry.delete"
+            is ResultSaved -> "result.save"
+            is ResultDeleted -> "result.delete"
+        }
+    }
+}
+
+// --- Records: flat, primitive, stable -----------------------------------------------------------
+
+@Serializable
+data class MeetRecord(
+    val name: String,
+    val startDate: String,
+    val endDate: String,
+    val ageUpDate: String,
+    val course: String,
+    val laneCount: Int,
+    val firstLane: Int,
+    val excludedLanes: List<Int>,
+    val maxIndividualEntries: Int?,
+) {
+    fun toDomain() = Meet(
+        name = name,
+        startDate = LocalDate.parse(startDate),
+        endDate = LocalDate.parse(endDate),
+        course = Course.valueOf(course),
+        pool = PoolConfig(laneCount, firstLane, excludedLanes.toSet()),
+        ageUpDate = LocalDate.parse(ageUpDate),
+        maxIndividualEntriesPerAthlete = maxIndividualEntries,
+    )
+
+    companion object {
+        fun of(m: Meet) = MeetRecord(
+            m.name, m.startDate.toString(), m.endDate.toString(), m.ageUpDate.toString(), m.course.name,
+            m.pool.laneCount, m.pool.firstLaneNumber, m.pool.excludedLanes.sorted(), m.maxIndividualEntriesPerAthlete,
+        )
+    }
+}
+
+@Serializable
+data class TeamRecord(val id: String, val code: String, val name: String, val lsc: String?) {
+    fun toDomain() = Team(TeamId(id), code, name, lsc)
+
+    companion object {
+        fun of(t: Team) = TeamRecord(t.id.value, t.code, t.name, t.lsc)
+    }
+}
+
+@Serializable
+data class AthleteRecord(
+    val id: String,
+    val firstName: String,
+    val lastName: String,
+    val preferredName: String?,
+    val gender: String,
+    val birthDate: String,
+    val teamId: String,
+    val registrationId: String?,
+) {
+    fun toDomain() = Athlete(
+        AthleteId(id), firstName, lastName, Gender.valueOf(gender), LocalDate.parse(birthDate), TeamId(teamId), preferredName, registrationId,
+    )
+
+    companion object {
+        fun of(a: Athlete) = AthleteRecord(
+            a.id.value, a.firstName, a.lastName, a.preferredName, a.gender.name, a.birthDate.toString(), a.teamId.value, a.registrationId,
+        )
+    }
+}
+
+@Serializable
+data class EventRecord(
+    val id: String,
+    val number: Int,
+    val gender: String,
+    val minAge: Int?,
+    val maxAge: Int?,
+    val distance: Int,
+    val stroke: String,
+    val relay: Boolean,
+    val round: String,
+    val qualifyingTime: Int?,
+) {
+    fun toDomain() = Event(
+        EventId(id), number, EventGender.valueOf(gender), AgeGroup(minAge, maxAge), distance, Stroke.valueOf(stroke),
+        relay, Round.valueOf(round), qualifyingTime?.let(::SwimTime),
+    )
+
+    companion object {
+        fun of(e: Event) = EventRecord(
+            e.id.value, e.number, e.gender.name, e.ageGroup.minAge, e.ageGroup.maxAge, e.distance, e.stroke.name,
+            e.isRelay, e.round.name, e.qualifyingTime?.hundredths,
+        )
+    }
+}
+
+@Serializable
+data class EntryRecord(
+    val id: String,
+    val eventId: String,
+    val teamId: String,
+    /** Set for individual entries. */
+    val athleteId: String?,
+    /** Set for relay entries. */
+    val relayLetter: String?,
+    /** Relay legs in order (athlete ids). */
+    val legs: List<String> = emptyList(),
+    val seedTime: Int?,
+    val seedCourse: String?,
+    val exhibition: Boolean,
+) {
+    fun toDomain() = Entry(
+        id = EntryId(id),
+        eventId = EventId(eventId),
+        swimmer = if (athleteId != null) Swimmer.Individual(AthleteId(athleteId), TeamId(teamId))
+        else Swimmer.Relay(TeamId(teamId), relayLetter!!.single(), legs.map(::AthleteId)),
+        seedTime = seedTime?.let(::SwimTime),
+        seedCourse = seedCourse?.let(Course::valueOf),
+        exhibition = exhibition,
+    )
+
+    companion object {
+        fun of(e: Entry): EntryRecord {
+            val s = e.swimmer
+            return EntryRecord(
+                id = e.id.value,
+                eventId = e.eventId.value,
+                teamId = s.teamId.value,
+                athleteId = (s as? Swimmer.Individual)?.athleteId?.value,
+                relayLetter = (s as? Swimmer.Relay)?.letter?.toString(),
+                legs = (s as? Swimmer.Relay)?.legs?.map { it.value }.orEmpty(),
+                seedTime = e.seedTime?.hundredths,
+                seedCourse = e.seedCourse?.name,
+                exhibition = e.exhibition,
+            )
+        }
+    }
+}
+
+@Serializable
+data class ResultRecord(
+    val entryId: String,
+    val time: Int?,
+    val status: String,
+    val splits: List<Int> = emptyList(),
+    val dqReason: String?,
+) {
+    val resultStatus: ResultStatus get() = ResultStatus.valueOf(status)
+}

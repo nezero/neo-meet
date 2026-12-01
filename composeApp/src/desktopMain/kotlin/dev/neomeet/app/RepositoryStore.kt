@@ -16,7 +16,7 @@ import dev.neomeet.data.MeetRepository
 /** [MeetStore] backed by the open meet file: every edit is committed to disk immediately. */
 class RepositoryStore(private val repository: MeetRepository) : MeetStore {
     override fun snapshot(): MeetSnapshot = repository.snapshot()
-    override fun <R> transaction(body: () -> R): R = repository.transaction(body)
+    override fun <R> transaction(description: String, body: () -> R): R = repository.transaction(description, body)
     override fun saveMeet(meet: Meet) = repository.saveMeet(meet)
     override fun saveTeam(team: Team) = repository.saveTeam(team)
     override fun deleteTeam(id: TeamId) = repository.deleteTeam(id)

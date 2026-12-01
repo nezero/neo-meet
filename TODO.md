@@ -27,7 +27,11 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Repository change notifications (Flow) so several windows stay in sync
 - [ ] **P1** "Save As" that moves the working file (today only "Save Copy As")
 - [ ] **P1** Warn when a meet file is already open in another Neo Meet instance
-- [ ] **P0** Undo/redo for every edit (command pattern over the meet store)
+- [x] **P0** Change history ("binlog") in every meet file: each write is logged in the same transaction as a versioned JSON change, grouped into described actions; replay rebuilds the meet at any action or time; append-only (triggers); `verifyHistory`; `:data:meetHistory` debugging tool
+- [ ] **P1** History screen in the app: browse actions, see a record's history, "restore to here" as a new file
+- [ ] **P1** Record the app version (and computer name) on each history action
+- [ ] **P1** Compact / purge history (privacy requests for deleted athletes, very long meets): a new file whose history starts with a baseline
+- [ ] **P0** Undo/redo for every edit (could replay history to the previous action, or log before-images)
 - [ ] **P0** Automatic backups (rolling snapshots while the meet runs, using `MeetFile.saveCopyAs`) and one-click restore
 - [ ] **P1** Data integrity check (orphaned entries, duplicate athletes, swimmers in two lanes)
 - [ ] **P1** Preferences: name format (Last, First / First Last), time display, default lanes, colour theme
