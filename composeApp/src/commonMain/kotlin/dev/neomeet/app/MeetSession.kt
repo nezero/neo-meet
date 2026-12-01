@@ -6,6 +6,7 @@ import dev.neomeet.core.model.Entry
 import dev.neomeet.core.model.Event
 import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.Meet
+import dev.neomeet.core.model.MeetSnapshot
 import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
@@ -18,7 +19,7 @@ import dev.neomeet.core.time.SwimTime
 import kotlin.random.Random
 
 /**
- * In-memory view of one meet's data. Will be backed by persistent storage (see TODO.md, "Persistence").
+ * Read-only, indexed view of one meet's data, built from a [MeetSnapshot] loaded from the meet file.
  */
 class MeetSession(
     val meet: Meet,
@@ -28,6 +29,10 @@ class MeetSession(
     val entries: List<Entry>,
     private val converter: CourseConverter = CourseConverter(),
 ) {
+    constructor(snapshot: MeetSnapshot) : this(
+        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries,
+    )
+
     private val teamsById = teams.associateBy { it.id }
     private val athletesById = athletes.associateBy { it.id }
     private val eventsById = events.associateBy { it.id }

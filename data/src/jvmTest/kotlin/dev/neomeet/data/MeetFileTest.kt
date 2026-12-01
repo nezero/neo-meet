@@ -1,0 +1,116 @@
+package dev.neomeet.data
+
+import dev.neomeet.core.model.Team
+import dev.neomeet.core.model.TeamId
+import java.nio.file.Path
+import java.sql.DriverManager
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.deleteRecursively
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.writeText
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(kotlin.io.path.ExperimentalPathApi::class)
+class MeetFileTest {
+    private val dir: Path = createTempDirectory("neomeet-test")
+    private val path: Path = dir.resolve("winter.neomeet")
+
+    @AfterTest fun cleanUp() = dir.deleteRecursively()
+
+    @Test fun createThenReopenKeepsEverything() {
+        MeetFile.create(path, TestData.snapshot).use { }
+        MeetFile.open(path).use { assertSameMeet(TestData.snapshot, it.repository.snapshot()) }
+    }
+
+    @Test fun changesAreDurableWithoutAnExplicitSave() {
+        MeetFile.create(path, TestData.meet).use { it.repository.saveTeam(TestData.sharks) }
+        MeetFile.open(path).use { assertEquals(listOf(TestData.sharks), it.repository.teams()) }
+    }
+
+    @Test fun meetIsASingleSelfContainedFile() {
+        MeetFile.create(path, TestData.snapshot).use { file ->
+            file.repository.saveTeam(Team(TeamId("Z"), "Z", "Zeta"))
+            // No WAL/SHM side files that would be left behind when copying the meet.
+            assertEquals(listOf(path.name), dir.listDirectoryEntries().map { it.name })
+        }
+    }
+
+    @Test fun createDoesNotOverwrite() {
+        MeetFile.create(path, TestData.meet).use { }
+        assertFailsWith<MeetFileException.AlreadyExists> { MeetFile.create(path, TestData.meet) }
+    }
+
+    @Test fun createMakesParentDirectories() {
+        val nested = dir.resolve("a/b/meet.neomeet")
+        MeetFile.create(nested, TestData.meet).use { }
+        assertTrue(nested.exists())
+    }
+
+    @Test fun failedCreateLeavesNoFile() {
+        val broken = TestData.snapshot.copy(teams = emptyList()) // athletes reference missing teams
+        assertFailsWith<Exception> { MeetFile.create(path, broken) }
+        assertFalse(path.exists())
+    }
+
+    @Test fun openMissingFile() {
+        assertFailsWith<MeetFileException.NotFound> { MeetFile.open(path) }
+    }
+
+    @Test fun openRejectsNonSqliteFile() {
+        path.writeText("this is not a database, it is a heat sheet")
+        assertFailsWith<MeetFileException.NotAMeetFile> { MeetFile.open(path) }
+    }
+
+    @Test fun openRejectsOtherSqliteDatabases() {
+        DriverManager.getConnection("jdbc:sqlite:$path").use { it.createStatement().execute("CREATE TABLE x (y)") }
+        assertFailsWith<MeetFileException.NotAMeetFile> { MeetFile.open(path) }
+    }
+
+    @Test fun openRejectsFilesFromNewerVersions() {
+        MeetFile.create(path, TestData.meet).use { }
+        DriverManager.getConnection("jdbc:sqlite:$path").use {
+            it.createStatement().execute("PRAGMA user_version = ${MeetFile.SCHEMA_VERSION + 1}")
+        }
+        val e = assertFailsWith<MeetFileException.TooNew> { MeetFile.open(path) }
+        assertEquals(MeetFile.SCHEMA_VERSION + 1, e.fileVersion)
+    }
+
+    @Test fun headerIdentifiesTheFile() {
+        MeetFile.create(path, TestData.meet).use { }
+        DriverManager.getConnection("jdbc:sqlite:$path").use { c ->
+            fun pragma(name: String) = c.createStatement().executeQuery("PRAGMA $name").use { it.next(); it.getLong(1) }
+            assertEquals(MeetFile.APPLICATION_ID.toLong(), pragma("application_id"))
+            assertEquals(MeetFile.SCHEMA_VERSION, pragma("user_version"))
+        }
+    }
+
+    @Test fun saveCopyAsProducesAnIndependentMeetFile() {
+        val copy = dir.resolve("copy.neomeet")
+        MeetFile.create(path, TestData.snapshot).use { original ->
+            original.saveCopyAs(copy)
+            original.repository.saveTeam(Team(TeamId("LATE"), "LATE", "Added after copy"))
+        }
+        MeetFile.open(copy).use { assertSameMeet(TestData.snapshot, it.repository.snapshot()) }
+    }
+
+    @Test fun saveCopyAsFromMemory() {
+        val copy = dir.resolve("from-memory.neomeet")
+        MeetFile.inMemory(TestData.snapshot).use { it.saveCopyAs(copy) }
+        MeetFile.open(copy).use { assertSameMeet(TestData.snapshot, it.repository.snapshot()) }
+    }
+
+    @Test fun saveCopyAsDoesNotOverwrite() {
+        MeetFile.create(path, TestData.meet).use { file ->
+            assertFailsWith<MeetFileException.AlreadyExists> { file.saveCopyAs(path) }
+        }
+    }
+
+    @Test fun schemaVersionStartsAtOne() = assertEquals(1, MeetFile.SCHEMA_VERSION)
+}

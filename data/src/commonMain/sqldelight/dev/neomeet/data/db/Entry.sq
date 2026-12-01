@@ -1,0 +1,58 @@
+-- An individual entry has athlete_id; a relay entry has relay_letter (and legs in relay_leg).
+CREATE TABLE entry (
+    id TEXT NOT NULL PRIMARY KEY,
+    event_id TEXT NOT NULL REFERENCES event (id) ON DELETE CASCADE,
+    team_id TEXT NOT NULL REFERENCES team (id) ON DELETE RESTRICT,
+    athlete_id TEXT REFERENCES athlete (id) ON DELETE RESTRICT,
+    relay_letter TEXT,
+    seed_time INTEGER CHECK (seed_time >= 0),
+    seed_course TEXT CHECK (seed_course IN ('SCY', 'SCM', 'LCM')),
+    exhibition INTEGER NOT NULL DEFAULT 0 CHECK (exhibition IN (0, 1)),
+    CHECK ((athlete_id IS NULL) <> (relay_letter IS NULL))
+);
+
+CREATE INDEX entry_event ON entry (event_id);
+CREATE UNIQUE INDEX entry_unique_athlete ON entry (event_id, athlete_id) WHERE athlete_id IS NOT NULL;
+CREATE UNIQUE INDEX entry_unique_relay ON entry (event_id, team_id, relay_letter) WHERE relay_letter IS NOT NULL;
+
+CREATE TABLE relay_leg (
+    entry_id TEXT NOT NULL REFERENCES entry (id) ON DELETE CASCADE,
+    leg INTEGER NOT NULL CHECK (leg BETWEEN 1 AND 4),
+    athlete_id TEXT NOT NULL REFERENCES athlete (id) ON DELETE RESTRICT,
+    PRIMARY KEY (entry_id, leg),
+    UNIQUE (entry_id, athlete_id)
+);
+
+selectAll:
+SELECT * FROM entry ORDER BY event_id, id;
+
+selectAllLegs:
+SELECT * FROM relay_leg ORDER BY entry_id, leg;
+
+countForAthlete:
+SELECT (SELECT count(*) FROM entry WHERE athlete_id = :athleteId)
+     + (SELECT count(*) FROM relay_leg WHERE athlete_id = :athleteId);
+
+countForTeam:
+SELECT count(*) FROM entry WHERE team_id = ?;
+
+upsert:
+INSERT INTO entry (id, event_id, team_id, athlete_id, relay_letter, seed_time, seed_course, exhibition)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET
+    event_id = excluded.event_id,
+    team_id = excluded.team_id,
+    athlete_id = excluded.athlete_id,
+    relay_letter = excluded.relay_letter,
+    seed_time = excluded.seed_time,
+    seed_course = excluded.seed_course,
+    exhibition = excluded.exhibition;
+
+deleteLegs:
+DELETE FROM relay_leg WHERE entry_id = ?;
+
+insertLeg:
+INSERT INTO relay_leg (entry_id, leg, athlete_id) VALUES (?, ?, ?);
+
+delete:
+DELETE FROM entry WHERE id = ?;

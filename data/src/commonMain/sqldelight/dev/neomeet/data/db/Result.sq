@@ -1,0 +1,34 @@
+CREATE TABLE result (
+    entry_id TEXT NOT NULL PRIMARY KEY REFERENCES entry (id) ON DELETE CASCADE,
+    time INTEGER CHECK (time >= 0),
+    status TEXT NOT NULL CHECK (status IN ('OK', 'DISQUALIFIED', 'DID_NOT_FINISH', 'DECLARED_FALSE_START', 'NO_SHOW', 'SCRATCHED')),
+    dq_reason TEXT,
+    CHECK (status <> 'OK' OR time IS NOT NULL)
+);
+
+-- Cumulative split times, in order.
+CREATE TABLE split (
+    entry_id TEXT NOT NULL REFERENCES result (entry_id) ON DELETE CASCADE,
+    idx INTEGER NOT NULL CHECK (idx >= 0),
+    time INTEGER NOT NULL CHECK (time >= 0),
+    PRIMARY KEY (entry_id, idx)
+);
+
+selectAll:
+SELECT * FROM result ORDER BY entry_id;
+
+selectAllSplits:
+SELECT * FROM split ORDER BY entry_id, idx;
+
+upsert:
+INSERT INTO result (entry_id, time, status, dq_reason) VALUES (?, ?, ?, ?)
+ON CONFLICT (entry_id) DO UPDATE SET time = excluded.time, status = excluded.status, dq_reason = excluded.dq_reason;
+
+deleteSplits:
+DELETE FROM split WHERE entry_id = ?;
+
+insertSplit:
+INSERT INTO split (entry_id, idx, time) VALUES (?, ?, ?);
+
+delete:
+DELETE FROM result WHERE entry_id = ?;

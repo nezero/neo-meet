@@ -1,0 +1,13 @@
+package dev.neomeet.core.model
+
+import dev.neomeet.core.results.Result
+
+/** Everything in one meet, as plain immutable data. Used to load, save, import and export a meet. */
+data class MeetSnapshot(
+    val meet: Meet,
+    val teams: List<Team> = emptyList(),
+    val athletes: List<Athlete> = emptyList(),
+    val events: List<Event> = emptyList(),
+    val entries: List<Entry> = emptyList(),
+    val results: List<Result> = emptyList(),
+)

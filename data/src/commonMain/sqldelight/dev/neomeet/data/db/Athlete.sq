@@ -1,0 +1,33 @@
+CREATE TABLE athlete (
+    id TEXT NOT NULL PRIMARY KEY,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    preferred_name TEXT,
+    gender TEXT NOT NULL CHECK (gender IN ('FEMALE', 'MALE')),
+    birth_date TEXT NOT NULL,
+    team_id TEXT NOT NULL REFERENCES team (id) ON DELETE RESTRICT,
+    registration_id TEXT
+);
+
+CREATE INDEX athlete_team ON athlete (team_id);
+
+selectAll:
+SELECT * FROM athlete ORDER BY last_name, first_name, id;
+
+countForTeam:
+SELECT count(*) FROM athlete WHERE team_id = ?;
+
+upsert:
+INSERT INTO athlete (id, first_name, last_name, preferred_name, gender, birth_date, team_id, registration_id)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET
+    first_name = excluded.first_name,
+    last_name = excluded.last_name,
+    preferred_name = excluded.preferred_name,
+    gender = excluded.gender,
+    birth_date = excluded.birth_date,
+    team_id = excluded.team_id,
+    registration_id = excluded.registration_id;
+
+delete:
+DELETE FROM athlete WHERE id = ?;

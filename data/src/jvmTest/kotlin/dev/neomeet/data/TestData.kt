@@ -1,0 +1,79 @@
+package dev.neomeet.data
+
+import dev.neomeet.core.model.AgeGroup
+import dev.neomeet.core.model.Athlete
+import dev.neomeet.core.model.AthleteId
+import dev.neomeet.core.model.Course
+import dev.neomeet.core.model.Entry
+import dev.neomeet.core.model.EntryId
+import dev.neomeet.core.model.Event
+import dev.neomeet.core.model.EventGender
+import dev.neomeet.core.model.EventId
+import dev.neomeet.core.model.Gender
+import dev.neomeet.core.model.Meet
+import dev.neomeet.core.model.MeetSnapshot
+import dev.neomeet.core.model.PoolConfig
+import dev.neomeet.core.model.Round
+import dev.neomeet.core.model.Stroke
+import dev.neomeet.core.model.Swimmer
+import dev.neomeet.core.model.Team
+import dev.neomeet.core.model.TeamId
+import dev.neomeet.core.results.Result
+import dev.neomeet.core.results.ResultStatus
+import dev.neomeet.core.time.SwimTime
+import kotlinx.datetime.LocalDate
+
+/** A small meet that uses every optional field and every kind of record. */
+object TestData {
+    val meet = Meet(
+        name = "Winter Invitational",
+        startDate = LocalDate(2026, 12, 12),
+        endDate = LocalDate(2026, 12, 13),
+        course = Course.SCY,
+        pool = PoolConfig(10, firstLaneNumber = 0, excludedLanes = setOf(0, 9)),
+        ageUpDate = LocalDate(2026, 12, 1),
+        maxIndividualEntriesPerAthlete = 5,
+    )
+
+    val sharks = Team(TeamId("BS"), "BS", "Bay Sharks", "PC")
+    val comets = Team(TeamId("AQ"), "AQ", "Aqua Comets", lsc = null)
+
+    val ava = Athlete(AthleteId("a1"), "Ava", "Adams", Gender.FEMALE, LocalDate(2014, 6, 15), sharks.id, preferredName = "Avie", registrationId = "123ABC")
+    val mia = Athlete(AthleteId("a2"), "Mia", "Baker", Gender.FEMALE, LocalDate(2013, 2, 1), sharks.id)
+    val zoe = Athlete(AthleteId("a3"), "Zoe", "Chen", Gender.FEMALE, LocalDate(2014, 3, 9), sharks.id)
+    val ivy = Athlete(AthleteId("a4"), "Ivy", "Diaz", Gender.FEMALE, LocalDate(2013, 11, 30), sharks.id)
+    val leo = Athlete(AthleteId("a5"), "Leo", "Evans", Gender.MALE, LocalDate(2012, 1, 1), comets.id)
+
+    val free100 = Event(EventId("e1"), 1, EventGender.FEMALE, AgeGroup.range(11, 12), 100, Stroke.FREESTYLE, qualifyingTime = SwimTime.parse("1:20.00"))
+    val back50 = Event(EventId("e2"), 2, EventGender.MALE, AgeGroup.andOver(13), 50, Stroke.BACKSTROKE, round = Round.PRELIM)
+    val medleyRelay = Event(EventId("e3"), 3, EventGender.FEMALE, AgeGroup.andUnder(12), 200, Stroke.MEDLEY, isRelay = true)
+
+    val avaFree = Entry(EntryId("n1"), free100.id, Swimmer.Individual(ava.id, sharks.id), SwimTime.parse("1:05.32"))
+    val miaFreeLcm = Entry(EntryId("n2"), free100.id, Swimmer.Individual(mia.id, sharks.id), SwimTime.parse("1:12.00"), seedCourse = Course.LCM, exhibition = true)
+    val leoBackNt = Entry(EntryId("n3"), back50.id, Swimmer.Individual(leo.id, comets.id))
+    val relayA = Entry(EntryId("n4"), medleyRelay.id, Swimmer.Relay(sharks.id, 'A', listOf(zoe.id, ava.id, ivy.id, mia.id)), SwimTime.parse("2:20.00"))
+    val relayBUndeclared = Entry(EntryId("n5"), medleyRelay.id, Swimmer.Relay(sharks.id, 'B'))
+
+    val avaResult = Result(avaFree, SwimTime.parse("1:04.10"), splits = listOf(SwimTime.parse("31.00"), SwimTime.parse("1:04.10")))
+    val miaDq = Result(miaFreeLcm, SwimTime.parse("1:10.00"), ResultStatus.DISQUALIFIED, dqReason = "Freestyle: no touch on turn")
+    val leoNoShow = Result(leoBackNt, null, ResultStatus.NO_SHOW)
+
+    val snapshot = MeetSnapshot(
+        meet = meet,
+        teams = listOf(sharks, comets),
+        athletes = listOf(ava, mia, zoe, ivy, leo),
+        events = listOf(free100, back50, medleyRelay),
+        entries = listOf(avaFree, miaFreeLcm, leoBackNt, relayA, relayBUndeclared),
+        results = listOf(avaResult, miaDq, leoNoShow),
+    )
+}
+
+/** Order-insensitive comparison of two snapshots. */
+fun assertSameMeet(expected: MeetSnapshot, actual: MeetSnapshot) {
+    kotlin.test.assertEquals(expected.meet, actual.meet)
+    kotlin.test.assertEquals(expected.teams.toSet(), actual.teams.toSet())
+    kotlin.test.assertEquals(expected.athletes.toSet(), actual.athletes.toSet())
+    kotlin.test.assertEquals(expected.events.toSet(), actual.events.toSet())
+    kotlin.test.assertEquals(expected.entries.toSet(), actual.entries.toSet())
+    kotlin.test.assertEquals(expected.results.toSet(), actual.results.toSet())
+}

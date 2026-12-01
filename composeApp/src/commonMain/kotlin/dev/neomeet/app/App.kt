@@ -34,7 +34,7 @@ enum class Screen(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun App(session: MeetSession = remember { SampleMeet.create() }) {
+fun App(session: MeetSession) {
     NeoMeetTheme {
         Surface(Modifier.fillMaxSize()) {
             var screen by remember { mutableStateOf(Screen.EVENTS) }

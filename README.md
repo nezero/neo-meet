@@ -21,10 +21,11 @@ neo-meet/
 │       ├── results/          # Result, Ranker (placing with ties)
 │       ├── scoring/          # ScoringRules, Scorer, team standings
 │       └── validation/       # EntryValidator (eligibility, limits, qualifying times)
+├── data/                     # Persistence: SQLDelight schema (src/commonMain/sqldelight), MeetRepository, MeetFile
 ├── composeApp/               # Compose Desktop UI
 │   └── src/
 │       ├── commonMain/       # Screens, theme, MeetSession, sample data
-│       └── desktopMain/      # Desktop entry point
+│       └── desktopMain/      # Desktop entry point, File menu, MeetController
 └── gradle/libs.versions.toml # Dependency versions
 ```
 
@@ -47,3 +48,20 @@ Design rules:
 ./gradlew :composeApp:createDistributable               # unpacked app with bundled runtime (any OS)
 ./gradlew :composeApp:packageDistributionForCurrentOS   # installer for this OS (msi+exe / dmg / deb+rpm)
 ```
+
+## Meet files
+
+Each meet is one SQLite file with the `.neomeet` extension. The file *is* the meet. Every change is
+written straight to disk, and there is no "Save" step. To carry on a meet on another laptop, copy the file.
+
+- The SQLite header holds `application_id` = `NEOM`, which lets the app reject other SQLite databases. `user_version` holds the schema version.
+- The rollback journal is used instead of WAL. That keeps the meet in a single file with no `-wal`/`-shm` side files that could be left behind when the file is copied.
+- Opening an older file upgrades it in place, after first saving a copy next to it as `name.v<old>.neomeet`. A file from a newer app version is refused, never modified.
+
+### Changing the schema
+
+1. Never edit an existing `data/src/commonMain/sqldelight/databases/<N>.db`. These are snapshots of released file formats.
+2. Edit the `CREATE` statements in `data/src/commonMain/sqldelight/dev/neomeet/data/db/*.sq` so they describe the new schema.
+3. Add `data/src/commonMain/sqldelight/dev/neomeet/data/db/migrations/<N>.sqm` with the SQL that upgrades version N to N+1.
+4. Run `./gradlew :data:generateCommonMainMeetDbSchema` to add the `<N+1>.db` snapshot, and commit it.
+5. `./gradlew check` checks that the old snapshot plus your migrations equals the new schema.

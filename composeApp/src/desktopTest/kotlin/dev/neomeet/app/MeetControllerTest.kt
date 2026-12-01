@@ -1,0 +1,149 @@
+package dev.neomeet.app
+
+import dev.neomeet.data.MeetFile
+import java.nio.file.Path
+import java.util.UUID
+import java.util.prefs.Preferences
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.deleteRecursively
+import kotlin.io.path.exists
+import kotlin.io.path.writeText
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(kotlin.io.path.ExperimentalPathApi::class)
+class MeetControllerTest {
+    private val dir: Path = createTempDirectory("neomeet-app-test")
+    private val store = InMemoryRecentMeets()
+    private val controller = MeetController(store)
+
+    @AfterTest fun cleanUp() {
+        controller.closeMeet()
+        dir.deleteRecursively()
+    }
+
+    private fun meetPath(name: String) = dir.resolve("$name.neomeet").toAbsolutePath()
+
+    @Test fun startsWithNoMeet() {
+        assertNull(controller.session)
+        assertEquals("Neo Meet", controller.title)
+    }
+
+    @Test fun createFromSampleWritesFileAndOpensIt() {
+        val path = meetPath("sample")
+        controller.createFromSample(path)
+        assertTrue(path.exists())
+        assertEquals(SampleMeet.create().entries.size, controller.session!!.entries.size)
+        assertEquals("sample.neomeet — Neo Meet", controller.title)
+        assertEquals(listOf(path), controller.recent)
+    }
+
+    @Test fun reopenLastRestoresTheMeetInANewController() {
+        val path = meetPath("persisted")
+        controller.createFromSample(path)
+        controller.closeMeet()
+
+        val next = MeetController(store)
+        next.reopenLast()
+        assertNotNull(next.session)
+        assertEquals(SampleMeet.create().athletes.toSet(), next.session!!.athletes.toSet())
+        next.closeMeet()
+    }
+
+    @Test fun reopenLastIgnoresMissingFile() {
+        val next = MeetController(InMemoryRecentMeets(listOf(meetPath("gone"))))
+        next.reopenLast()
+        assertNull(next.session)
+        assertNull(next.error)
+    }
+
+    @Test fun openingGarbageReportsErrorAndKeepsCurrentMeet() {
+        val good = meetPath("good")
+        controller.createFromSample(good)
+        val bad = meetPath("bad").also { it.writeText("not a meet") }
+
+        controller.open(bad)
+        assertTrue(controller.error!!.contains("not a Neo Meet file"))
+        assertEquals(good, controller.file!!.path)
+        assertEquals(listOf(good), controller.recent)
+
+        controller.dismissError()
+        assertNull(controller.error)
+    }
+
+    @Test fun openingMissingFileRemovesItFromRecent() {
+        val missing = meetPath("missing")
+        val c = MeetController(InMemoryRecentMeets(listOf(missing)))
+        c.open(missing)
+        assertNotNull(c.error)
+        assertEquals(emptyList(), c.recent)
+    }
+
+    @Test fun createRefusesToOverwrite() {
+        val path = meetPath("exists")
+        controller.createFromSample(path)
+        controller.closeMeet()
+        controller.createFromSample(path)
+        assertTrue(controller.error!!.contains("already exists"))
+        assertNull(controller.session)
+    }
+
+    @Test fun recentIsMostRecentFirstWithoutDuplicatesAndCapped() {
+        val paths = (1..10).map { meetPath("m$it") }
+        paths.forEach(controller::createFromSample)
+        controller.open(paths[3])
+        assertEquals(MeetController.MAX_RECENT, controller.recent.size)
+        assertEquals(paths[3], controller.recent.first())
+        assertEquals(controller.recent.toSet().size, controller.recent.size)
+        assertEquals(controller.recent, store.load())
+    }
+
+    @Test fun saveCopyAsWritesAnOpenableCopy() {
+        controller.createFromSample(meetPath("original"))
+        val copy = meetPath("copy")
+        controller.saveCopyAs(copy)
+        assertNull(controller.error)
+        MeetFile.open(copy).use { assertEquals(SampleMeet.create().entries.toSet(), it.repository.entries().toSet()) }
+    }
+
+    @Test fun saveCopyAsOverExistingFileReportsError() {
+        val path = meetPath("original")
+        controller.createFromSample(path)
+        controller.saveCopyAs(path)
+        assertNotNull(controller.error)
+    }
+
+    @Test fun closeMeet() {
+        controller.createFromSample(meetPath("x"))
+        controller.closeMeet()
+        assertNull(controller.session)
+        assertNull(controller.file)
+    }
+
+    @Test fun meetExtensionIsAddedOnlyWhenMissing() {
+        assertEquals(Path.of("a/Meet.neomeet"), MeetController.withMeetExtension(Path.of("a/Meet")))
+        assertEquals(Path.of("a/Meet.neomeet"), MeetController.withMeetExtension(Path.of("a/Meet.neomeet")))
+        assertEquals(Path.of("a/Meet.NEOMEET"), MeetController.withMeetExtension(Path.of("a/Meet.NEOMEET")))
+        assertEquals(Path.of("a/Meet.v2.neomeet"), MeetController.withMeetExtension(Path.of("a/Meet.v2")))
+    }
+}
+
+class PreferencesRecentMeetsTest {
+    private val node: Preferences = Preferences.userRoot().node("dev/neomeet/test-${UUID.randomUUID()}")
+
+    @AfterTest fun cleanUp() = node.removeNode()
+
+    @Test fun roundTrips() {
+        val store = PreferencesRecentMeets(node)
+        assertEquals(emptyList(), store.load())
+        val paths = listOf(Path.of("/meets/a.neomeet"), Path.of("/meets/with space/b.neomeet"))
+        store.save(paths)
+        assertEquals(paths, PreferencesRecentMeets(node).load())
+        store.save(emptyList())
+        assertEquals(emptyList(), store.load())
+    }
+}

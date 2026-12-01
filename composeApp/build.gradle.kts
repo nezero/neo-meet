@@ -23,6 +23,7 @@ kotlin {
         }
         named("desktopMain") {
             dependencies {
+                implementation(projects.data)
                 implementation(compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutines.swing)
             }
@@ -45,8 +46,15 @@ compose.desktop {
 
             // Bundle only the JDK modules we use, which keeps the installer small.
             // Re-run `./gradlew :composeApp:suggestRuntimeModules` after adding dependencies.
-            // java.sql is needed by the SQLite JDBC driver (see TODO.md, persistence).
-            modules("java.instrument", "java.sql", "jdk.unsupported")
+            // java.sql: SQLite JDBC driver. java.prefs: recent meets list.
+            modules("java.instrument", "java.prefs", "java.sql", "jdk.unsupported")
+
+            // Double-clicking a meet file opens it in Neo Meet.
+            fileAssociation(
+                mimeType = "application/x-neomeet",
+                extension = "neomeet",
+                description = "Neo Meet file",
+            )
 
             windows {
                 // Never change this: Windows uses it to upgrade an existing install in place.

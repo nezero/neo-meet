@@ -11,6 +11,7 @@ import dev.neomeet.core.model.EventGender
 import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.Gender
 import dev.neomeet.core.model.Meet
+import dev.neomeet.core.model.MeetSnapshot
 import dev.neomeet.core.model.PoolConfig
 import dev.neomeet.core.model.Stroke
 import dev.neomeet.core.model.Swimmer
@@ -30,7 +31,7 @@ object SampleMeet {
         "Morris", "Nguyen", "Ortiz", "Patel", "Quinn", "Reyes", "Silva", "Turner", "Usman", "Vance", "Walsh", "Young",
     )
 
-    fun create(seed: Int = 2026): MeetSession {
+    fun create(seed: Int = 2026): MeetSnapshot {
         val random = Random(seed)
         val meet = Meet(
             name = "Neo Meet Winter Invitational",
@@ -100,6 +101,6 @@ object SampleMeet {
                 }
             }
         }
-        return MeetSession(meet, teams, athletes, events, entries)
+        return MeetSnapshot(meet, teams, athletes, events, entries)
     }
 }

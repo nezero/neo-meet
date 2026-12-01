@@ -15,10 +15,17 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 ## 0. Foundations
 - [x] Kotlin Multiplatform project (`:core` for JVM / wasm, `:composeApp` desktop)
 - [x] CI: `./gradlew check` on every push and PR
-- [ ] **P0** Persistence: local embedded database (SQLDelight + SQLite) with schema migrations
-- [ ] **P0** One SQLite file per meet (`.neomeet`) is the meet: open, save as, recent meets, copy it to another laptop to continue
+- [x] **P0** Persistence: SQLDelight + SQLite (`:data`), every core model incl. relay legs, results and splits
+- [x] Schema versioning: `user_version` + committed schema snapshots, migrations verified in `check`, backup copy before upgrading, refuses files from newer versions
+- [x] Integrity in the database: foreign keys, CHECK constraints, unique athlete-per-event / relay-letter / event number+round
+- [x] Every write committed immediately (`synchronous=FULL`); failed multi-record writes roll back
+- [x] **P0** One SQLite file per meet (`.neomeet`): new, open, open recent, save copy as, close; reopens the last meet on start
+- [ ] **P0** Editing screens write through `MeetRepository` and refresh the view (today the UI is read-only)
+- [ ] **P1** Repository change notifications (Flow) so several windows stay in sync
+- [ ] **P1** "Save As" that moves the working file (today only "Save Copy As")
+- [ ] **P1** Warn when a meet file is already open in another Neo Meet instance
 - [ ] **P0** Undo/redo for every edit (command pattern over the meet store)
-- [ ] **P0** Automatic backups (rolling snapshots while the meet runs) and one-click restore
+- [ ] **P0** Automatic backups (rolling snapshots while the meet runs, using `MeetFile.saveCopyAs`) and one-click restore
 - [ ] **P1** Data integrity check (orphaned entries, duplicate athletes, swimmers in two lanes)
 - [ ] **P1** Preferences: name format (Last, First / First Last), time display, default lanes, colour theme
 - [ ] **P0** Keyboard-first operation: every action reachable without a mouse, command palette (Ctrl+K / Cmd+K), shortcut cheat sheet
@@ -30,6 +37,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Trimmed runtime (only the JDK modules the app needs)
 - [x] Windows per-user install (no admin rights needed on club/school laptops), stable upgrade UUID
 - [x] CI builds installers on Windows x64, macOS arm64 + x64 and Linux x64
+- [x] `.neomeet` file association: double-click opens the meet (Windows/Linux arguments, macOS open-file event)
 - [ ] **P0** Release workflow: on a `v*` tag, attach installers to a GitHub Release
 - [ ] **P0** App version from git tag (single source of truth) shown in an About dialog
 - [ ] **P1** Windows code signing (no SmartScreen "unknown publisher" warning)

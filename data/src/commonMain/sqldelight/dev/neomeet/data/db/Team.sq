@@ -1,0 +1,16 @@
+CREATE TABLE team (
+    id TEXT NOT NULL PRIMARY KEY,
+    code TEXT NOT NULL,
+    name TEXT NOT NULL,
+    lsc TEXT
+);
+
+selectAll:
+SELECT * FROM team ORDER BY code, id;
+
+upsert:
+INSERT INTO team (id, code, name, lsc) VALUES (?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET code = excluded.code, name = excluded.name, lsc = excluded.lsc;
+
+delete:
+DELETE FROM team WHERE id = ?;

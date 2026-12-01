@@ -9,13 +9,9 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class MeetSessionTest {
-    private val session = SampleMeet.create()
+    private val session = MeetSession(SampleMeet.create())
 
-    @Test fun sampleDataIsDeterministic() {
-        val again = SampleMeet.create()
-        assertEquals(session.athletes, again.athletes)
-        assertEquals(session.entries, again.entries)
-    }
+    @Test fun sampleDataIsDeterministic() = assertEquals(SampleMeet.create(), SampleMeet.create())
 
     @Test fun sampleEntriesAreEligible() {
         session.entries.forEach { entry ->
