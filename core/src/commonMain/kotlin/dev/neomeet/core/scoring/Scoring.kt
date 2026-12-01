@@ -1,0 +1,98 @@
+package dev.neomeet.core.scoring
+
+import dev.neomeet.core.model.TeamId
+import dev.neomeet.core.results.RankedResult
+
+data class ScoringRules(
+    /** Points for 1st, 2nd, 3rd… place in individual events. */
+    val individualPoints: List<Double>,
+    /** Points for 1st, 2nd, 3rd… place in relays. */
+    val relayPoints: List<Double>,
+    /** Maximum scorers per team in an individual event (`null` = unlimited). */
+    val maxIndividualScorersPerTeam: Int? = null,
+    /** Maximum scoring relays per team in a relay event (`null` = unlimited). */
+    val maxRelayScorersPerTeam: Int? = null,
+) {
+    init {
+        require(individualPoints.all { it >= 0 } && relayPoints.all { it >= 0 }) { "Points must be non-negative" }
+        require(maxIndividualScorersPerTeam == null || maxIndividualScorersPerTeam > 0)
+        require(maxRelayScorersPerTeam == null || maxRelayScorersPerTeam > 0)
+    }
+
+    companion object {
+        private val SIXTEEN_PLACE = listOf(20, 17, 16, 15, 14, 13, 12, 11, 9, 7, 6, 5, 4, 3, 2, 1).map(Int::toDouble)
+
+        /** 16-place championship scoring with double points for relays. */
+        val CHAMPIONSHIP_16 = ScoringRules(
+            individualPoints = SIXTEEN_PLACE,
+            relayPoints = SIXTEEN_PLACE.map { it * 2 },
+            maxIndividualScorersPerTeam = 4,
+            maxRelayScorersPerTeam = 1,
+        )
+
+        /** 8-place scoring with double points for relays. */
+        val CHAMPIONSHIP_8 = ScoringRules(
+            individualPoints = listOf(9.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0),
+            relayPoints = listOf(18.0, 14.0, 12.0, 10.0, 8.0, 6.0, 4.0, 2.0),
+        )
+
+        /** Typical high-school dual meet: individual 6-4-3-2-1, relays 8-4-2. */
+        val DUAL_MEET = ScoringRules(
+            individualPoints = listOf(6.0, 4.0, 3.0, 2.0, 1.0),
+            relayPoints = listOf(8.0, 4.0, 2.0),
+            maxIndividualScorersPerTeam = 3,
+            maxRelayScorersPerTeam = 2,
+        )
+    }
+}
+
+data class ScoredResult(val ranked: RankedResult, val points: Double)
+
+data class TeamScore(val teamId: TeamId, val points: Double, val rank: Int)
+
+object Scorer {
+
+    /**
+     * Awards points for one event. Only placed (non-exhibition, valid) swims score. Swimmers beyond a
+     * team's scorer limit score nothing and do not occupy a scoring position. Tied swimmers share the
+     * points of the positions they occupy equally.
+     *
+     * The returned list preserves the order of [ranked].
+     */
+    fun scoreEvent(ranked: List<RankedResult>, isRelay: Boolean, rules: ScoringRules): List<ScoredResult> {
+        val table = if (isRelay) rules.relayPoints else rules.individualPoints
+        val limit = if (isRelay) rules.maxRelayScorersPerTeam else rules.maxIndividualScorersPerTeam
+
+        val perTeam = mutableMapOf<TeamId, Int>()
+        val eligible = ranked.filter { it.place != null }.sortedBy { it.place }.filter { r ->
+            val team = r.result.entry.teamId
+            val count = perTeam.getOrElse(team) { 0 }
+            (limit == null || count < limit).also { if (it) perTeam[team] = count + 1 }
+        }
+
+        val points = HashMap<RankedResult, Double>()
+        var position = 0
+        for (group in eligible.groupBy { it.place }.values) {
+            val share = (position until position + group.size).sumOf { table.getOrElse(it) { 0.0 } } / group.size
+            group.forEach { points[it] = share }
+            position += group.size
+        }
+        return ranked.map { ScoredResult(it, points[it] ?: 0.0) }
+    }
+
+    /** Sums points by team, highest first. Teams with equal points share a rank. */
+    fun teamStandings(scored: Iterable<ScoredResult>): List<TeamScore> {
+        val totals = scored.groupBy { it.ranked.result.entry.teamId }
+            .mapValues { (_, results) -> results.sumOf { it.points } }
+            .entries.sortedByDescending { it.value }
+        var rank = 0
+        var previous: Double? = null
+        return totals.mapIndexed { index, (team, total) ->
+            if (total != previous) {
+                rank = index + 1
+                previous = total
+            }
+            TeamScore(team, total, rank)
+        }
+    }
+}

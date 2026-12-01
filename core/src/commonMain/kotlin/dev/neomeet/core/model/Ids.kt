@@ -1,0 +1,11 @@
+package dev.neomeet.core.model
+
+import kotlin.jvm.JvmInline
+
+@JvmInline value class AthleteId(val value: String)
+
+@JvmInline value class TeamId(val value: String)
+
+@JvmInline value class EventId(val value: String)
+
+@JvmInline value class EntryId(val value: String)

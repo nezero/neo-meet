@@ -1,0 +1,108 @@
+package dev.neomeet.core.seeding
+
+import dev.neomeet.core.model.Entry
+import dev.neomeet.core.model.PoolConfig
+import dev.neomeet.core.time.SwimTime
+import kotlin.random.Random
+
+sealed interface SeedingMethod {
+    /** Fastest swimmers in the last heat, filling heats backwards. */
+    data object Standard : SeedingMethod
+
+    /**
+     * The fastest [topHeats] heats are seeded round-robin: fastest swimmer to the last heat, next
+     * to the second-to-last heat and so on; remaining heats are standard-seeded.
+     */
+    data class Circle(val topHeats: Int = 3) : SeedingMethod {
+        init {
+            require(topHeats >= 1) { "Circle seeding needs at least one heat" }
+        }
+    }
+}
+
+data class LaneAssignment(val lane: Int, val entry: Entry)
+
+/** A seeded heat. Heat 1 is swum first and is the slowest heat. */
+data class Heat(val number: Int, val lanes: List<LaneAssignment>) {
+    val size: Int get() = lanes.size
+}
+
+/**
+ * Seeds entries into heats and lanes.
+ *
+ * @param minimumFirstHeatSize the first (slowest) heat is topped up to this many swimmers by
+ *   borrowing the slowest swimmers from heat 2, as required by most rule books (default 3).
+ * @param random source for breaking seed-time ties (and ordering NT entries) by lot.
+ */
+class Seeder(
+    private val pool: PoolConfig,
+    private val minimumFirstHeatSize: Int = 3,
+    private val random: Random = Random.Default,
+) {
+    private val laneCount = pool.usableLanes.size
+
+    init {
+        require(minimumFirstHeatSize >= 0) { "minimumFirstHeatSize must be >= 0" }
+    }
+
+    fun seed(
+        entries: List<Entry>,
+        method: SeedingMethod = SeedingMethod.Standard,
+        seedTimeOf: (Entry) -> SwimTime? = { it.seedTime },
+    ): List<Heat> {
+        if (entries.isEmpty()) return emptyList()
+        val ordered = orderBySeed(entries, seedTimeOf)
+        val sizes = heatSizes(ordered.size)
+        val heatCount = sizes.size
+        val buckets = List(heatCount) { mutableListOf<Entry>() }
+
+        val circleHeats = when (method) {
+            SeedingMethod.Standard -> 0
+            is SeedingMethod.Circle -> minOf(method.topHeats, heatCount)
+        }
+        // Heat indices from fastest (last) to slowest (first).
+        val fastestFirst = (heatCount - 1 downTo 0).toList()
+        val circleIndices = fastestFirst.take(circleHeats)
+        val circleCount = circleIndices.sumOf { sizes[it] }
+
+        var turn = 0
+        for (entry in ordered.take(circleCount)) {
+            while (buckets[circleIndices[turn % circleHeats]].size >= sizes[circleIndices[turn % circleHeats]]) turn++
+            buckets[circleIndices[turn % circleHeats]] += entry
+            turn++
+        }
+
+        val remaining = ordered.drop(circleCount).iterator()
+        for (heatIndex in fastestFirst.drop(circleHeats)) {
+            repeat(sizes[heatIndex]) { buckets[heatIndex] += remaining.next() }
+        }
+
+        val laneOrder = pool.centerOutLaneOrder
+        return buckets.mapIndexed { index, heatEntries ->
+            // Buckets are filled fastest-first, so position i takes the i-th lane in centre-out order.
+            Heat(
+                number = index + 1,
+                lanes = heatEntries.mapIndexed { i, e -> LaneAssignment(laneOrder[i], e) }.sortedBy { it.lane },
+            )
+        }
+    }
+
+    /** Fastest first, NT last; ties are broken randomly. */
+    internal fun orderBySeed(entries: List<Entry>, seedTimeOf: (Entry) -> SwimTime?): List<Entry> =
+        entries.shuffled(random).sortedWith(compareBy(nullsLast()) { seedTimeOf(it) })
+
+    /** Heat sizes ordered from heat 1 (slowest) to the last heat (fastest). */
+    internal fun heatSizes(entryCount: Int): List<Int> {
+        if (entryCount == 0) return emptyList()
+        val heatCount = (entryCount + laneCount - 1) / laneCount
+        val sizes = MutableList(heatCount) { laneCount }
+        sizes[0] = entryCount - (heatCount - 1) * laneCount
+        if (heatCount > 1) {
+            val minimum = minOf(minimumFirstHeatSize, laneCount)
+            val borrow = minOf(minimum - sizes[0], sizes[1] - minimum).coerceAtLeast(0)
+            sizes[0] += borrow
+            sizes[1] -= borrow
+        }
+        return sizes
+    }
+}

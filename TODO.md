@@ -1,0 +1,167 @@
+# Neo Meet — Feature Roadmap
+
+This is the feature backlog for a lightweight, fast, intuitive alternative to Hy-Tek Meet Manager.
+It covers the work of running a swim meet end to end: setup, entries, seeding, running the meet,
+scoring, reports and data exchange.
+
+Legend: `[x]` done · `[ ]` to do · **P0** needed to run a real meet · **P1** expected by most meets · **P2** advanced / differentiator
+
+Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:core`, and the UI stays thin.
+
+---
+
+## 0. Foundations
+- [x] Kotlin Multiplatform project (`:core` for JVM / wasm / iOS, `:composeApp` desktop)
+- [x] CI: `./gradlew check` on every push and PR
+- [ ] **P0** Persistence: local embedded database (SQLDelight + SQLite) with schema migrations
+- [ ] **P0** Undo/redo for every edit (command pattern over the meet store)
+- [ ] **P0** Automatic backups (rolling snapshots while the meet runs) and one-click restore
+- [ ] **P1** Meet file format (`.neomeet` single file, zipped SQLite + manifest) for moving a meet between machines
+- [ ] **P1** Data integrity check (orphaned entries, duplicate athletes, swimmers in two lanes)
+- [ ] **P1** Preferences: name format (Last, First / First Last), time display, default lanes, colour theme
+- [ ] **P1** Keyboard-first navigation, command palette (Ctrl+K), shortcuts for every screen
+- [ ] **P1** Android tablet target (deck-side entry); needs the Android SDK in CI
+- [ ] **P2** iOS / iPadOS app
+- [ ] **P2** Web (wasm) read-only viewer for live results
+- [ ] **P2** Multi-user / networked mode (several computers editing one meet, e.g. a separate check-in desk)
+- [ ] **P2** Localisation (i18n of UI strings, date/number formats)
+
+## 1. Meet setup
+- [x] Meet model: name, dates, course, pool, age-up date, individual entry limit
+- [x] Courses SCY / SCM / LCM with SDIF course codes
+- [x] Pool lane configuration: lane count, 0- or 1-based numbering, excluded lanes
+- [ ] **P0** Meet setup screen (create / edit / validate)
+- [ ] **P0** Meet types / rule presets: USA Swimming age group, Senior, High School (NFHS), College (NCAA), Masters, Para, YMCA, international (World Aquatics)
+- [ ] **P0** Sessions: session number, day, start time, warm-up times, events in a session, reorder events
+- [ ] **P1** Entry limits per session and per day, plus relay-only limits
+- [ ] **P1** Entry fees (per individual event, relay, athlete surcharge, team fee) and entry deadlines
+- [ ] **P1** Masters settings: age-up on Dec 31, relay age groups by summed age (72-99, 100-119…)
+- [ ] **P1** Multiple meet locations or pools (e.g. separate diving well)
+- [ ] **P2** Meet templates: clone an earlier meet's events and settings into a new meet
+
+## 2. Event management
+- [x] Event model: number, gender (Girls/Boys/Women/Men/Mixed), age group, distance, stroke, relay, round, qualifying time
+- [x] Hy-Tek-style event titles ("Girls 11-12 100 Yard Freestyle")
+- [ ] **P0** Event editor with bulk create ("add 8&U, 9-10, 11-12, 13-14 for 50/100 of every stroke")
+- [ ] **P0** Rounds: timed finals, prelims → finals, prelims → semis → finals, with automatic finals events
+- [ ] **P0** Final formats: A final only; A/B; A/B/C; bonus heats; consolation finals
+- [ ] **P1** Combined events: several age groups or genders swim together, scored separately
+- [ ] **P1** Per-event seeding rules: heats order (fast→slow vs slow→fast), circle-seeded heats count, lane exclusions
+- [ ] **P1** Per-event qualifying and bonus time standards, cut-off ("slower than") times
+- [ ] **P1** Event-level scoring overrides (non-scoring events, double points)
+- [ ] **P2** Diving events: 1 m / 3 m, number of dives, judges count, DD tables, diving scoring sheets
+- [ ] **P2** Para classifications (S/SB/SM 1-14), multi-class events, points-based results
+
+## 3. Teams, athletes and relays
+- [x] Team model (code, name, LSC) and Athlete model (names, gender, birth date, registration id)
+- [x] Competition age on the meet age-up date (including the 29 February rule)
+- [x] Relay entry model (letter, up to four distinct legs)
+- [x] Athlete search by name or team (case-insensitive)
+- [ ] **P0** Athlete and team editors (add / edit / delete / merge duplicates)
+- [ ] **P0** Relay editor: create relays, assign legs and alternates, change leg order after check-in
+- [ ] **P1** Relay eligibility checks (age group of every leg, Masters summed age, mixed relay 2F+2M)
+- [ ] **P1** Athlete detail page: entries, results, best times, achieved standards
+- [ ] **P1** Registration verification (registration id format, membership status from an imported registration file)
+- [ ] **P2** Team contacts (coach name, email, phone) for invoices and reports
+
+## 4. Entries
+- [x] Entry model with seed time, seed course, NT, exhibition flag
+- [x] Eligibility validation: age, gender, duplicate entry, individual entry limit, qualifying time (cross-course)
+- [ ] **P0** Entry grid: fast keyboard entry of athletes × events with live validation
+- [ ] **P0** Import entries from Hy-Tek Team Manager files (`.hy3`, `.cl2`/SDIF, `.zip` entry bundles)
+- [ ] **P0** Scratches (before seeding, and deck scratches after seeding) with "scratch rule" penalties
+- [ ] **P1** Late entries and deck entries after seeding (insert into empty lanes or reseed)
+- [ ] **P1** Proof-of-time / seed time verification against an imported times database
+- [ ] **P1** Bonus events (athletes who made a standard in another event)
+- [ ] **P1** Entry reports: entries by team, entries by event, athletes over entry limit, invoices
+- [ ] **P1** Import entries from CSV and spreadsheet templates
+- [ ] **P2** Online entry portal export/import
+
+## 5. Seeding
+- [x] Standard seeding: fastest heat last, minimum first-heat size (borrowing from heat 2)
+- [x] Centre-out lane assignment for any lane count, 0-based pools, excluded lanes
+- [x] Circle seeding of the top N heats
+- [x] Seed-time ties and NT ordering broken by lot (deterministic for a given random seed)
+- [x] Mixed-course seed times converted to the meet course before seeding
+- [x] Finals selection from prelims, with swim-off detection for ties at the cut-off
+- [x] Finals entries seeded from prelim times (A final full, B final before it)
+- [ ] **P0** Seeding screen: seed one, many, or all events; reseed; lock seeded heats
+- [ ] **P0** Manual adjustments: drag a swimmer to another lane or heat, swap lanes, empty lanes
+- [ ] **P1** Positive check-in (deck seeding): seed only athletes who checked in before the deadline
+- [ ] **P1** Seed heats slowest-first vs fastest-first, alternate lanes, seed by age group within the event
+- [ ] **P1** Swim-off events created from detected ties
+- [ ] **P1** Exhibition / non-conforming swimmers seeded into the slowest heats
+- [ ] **P1** High school dual-meet seeding (lanes assigned by team, not by time)
+- [ ] **P2** Timeline estimation: per-heat durations, session end time, "running X minutes behind"
+
+## 6. Running the meet (Run module)
+- [x] Result model: time, status (OK / DQ / DNF / DFS / NS / SCR), cumulative splits, DQ reason
+- [x] Placing: ties share a place, exhibitions unplaced, invalid swims grouped by status
+- [ ] **P0** Run screen: current event/heat, lane grid, keyboard quick-entry of times (`5987` → 59.87)
+- [ ] **P0** DQ entry with rule-book codes (USA Swimming, NFHS, NCAA, World Aquatics) and descriptions
+- [ ] **P0** Advance heat / event, results publishing per event, "official" flag
+- [ ] **P0** Backup times: buttons and watches; choose the official time from pad/buttons/watch per rule book
+- [ ] **P0** Timing console interface: Colorado Time Systems (System 6 / Gen7), Daktronics OmniSport, Omega ARES/Quantum, Swiss Timing; serial and network
+- [ ] **P1** Splits and reaction times captured from the console
+- [ ] **P1** Relay take-off judging: pad exchange times, early take-off detection and auto-DQ suggestion
+- [ ] **P1** Scoreboard output (CTS / Daktronics / Omega), including athlete names and team codes
+- [ ] **P1** Record-breaking and time-standard flags shown immediately on time entry
+- [ ] **P1** Automatic creation and seeding of finals once prelims are official
+- [ ] **P2** Video replay / touchpad-dispute workflow notes per heat
+- [ ] **P2** Announcer view (current heat, lanes, names, records to watch)
+
+## 7. Scoring
+- [x] Individual and relay points tables, with presets (16-place, 8-place, dual meet)
+- [x] Points split evenly between tied swimmers
+- [x] Max scorers per team (individual and relay); non-scoring swimmers don't take a scoring place
+- [x] Team standings with tied ranks
+- [ ] **P0** Team score screen: by gender, by age group, combined; live update as results arrive
+- [ ] **P1** High-point individual awards by age group (with tie-breaking rules)
+- [ ] **P1** Dual / tri / quad meet scoring (head-to-head team pairs)
+- [ ] **P1** Diving scores counted into team totals
+- [ ] **P2** Para points scoring (World Para Swimming points tables)
+- [ ] **P2** Custom scoring formulas (e.g. FINA/World Aquatics points)
+
+## 8. Records and time standards
+- [ ] **P1** Records database: meet, pool, team, LSC, national; by course, gender, age group, event
+- [ ] **P1** Import records (Hy-Tek `.rec`, CSV) and export updated records after the meet
+- [ ] **P1** Record-broken report and automatic record updates (with approval)
+- [ ] **P1** Time standards database (AAAA…B, JO cuts, sectionals); import from `.st2` / CSV
+- [ ] **P1** Achieved-standards report per athlete
+- [ ] **P2** Record certificate printing
+
+## 9. Reports and printing
+- [ ] **P0** Psych sheet (entries ranked by seed time per event)
+- [ ] **P0** Heat sheet / meet program (by session, in 1 to 3 columns, with records and time standards)
+- [ ] **P0** Lane timer sheets
+- [ ] **P0** Results (by event, by session, by team) with splits, DQ descriptions and exhibition marks
+- [ ] **P0** Team scores report
+- [ ] **P1** Award labels (by place, age group), with Avery label templates
+- [ ] **P1** Meet summary, entries and check-in sheets, scratch sheets, DQ report, invoices
+- [ ] **P1** Export any report as PDF, HTML or CSV
+- [ ] **P2** Report designer (choose columns, headers and logos)
+
+## 10. Data exchange
+- [ ] **P0** SDIF v3 (`.sd3` / `.cl2`) import and export — the governing-body results interchange format
+- [ ] **P0** Hy-Tek `.hy3` entries/results import and results export back to team management software
+- [ ] **P1** Registration file import (athlete roster, ids, birth dates)
+- [ ] **P1** HTML results export compatible with common results-hosting sites
+- [ ] **P1** Live results: publish heat sheets and results to a local web server or static host as the meet runs
+- [ ] **P2** Real-time feed API (JSON/WebSocket) for mobile apps and broadcasts
+- [ ] **P2** Lenex (`.lef` / `.lxf`) import/export for international meets
+
+## 11. Utilities
+- [x] Course conversion SCY ↔ SCM ↔ LCM (approximate factors; distance-freestyle equivalents)
+- [ ] **P1** Replace the default conversion factors with the governing body's published table, with meet-level overrides
+- [ ] **P1** Purge results / entries / seeding for an event, session or meet
+- [ ] **P1** Renumber events, merge meets, copy entries between meets
+- [ ] **P2** Audit log of every change (who, when, before/after) for meet referee review
+
+## 12. Quality and UX goals (non-functional)
+- [ ] Cold start under 1 s; every screen interaction under 50 ms with 2,000 athletes and 10,000 entries (benchmark suite)
+- [ ] Works fully offline; network features are optional
+- [ ] Accessible: full keyboard operation, screen-reader labels, high-contrast theme
+- [ ] Onboarding: a sample meet, inline help, sensible defaults for every meet type
+- [ ] Property-based / fuzz tests for seeding, ranking and file parsers
+- [ ] Golden-file tests for every importer/exporter and report
+- [ ] UI tests for critical flows (enter time → place → score)
