@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -303,6 +305,10 @@ fun AthletesScreen(editor: MeetEditor) {
     var mode by remember { mutableStateOf<Mode<Athlete>>(Mode.Idle) }
     var failure by remember { mutableStateOf<String?>(null) }
     val results = remember(session, query) { session.searchAthletes(query) }
+    val listState = rememberLazyListState()
+    // A keyed list keeps its scroll position on the first visible row, so after the search changes
+    // (e.g. is cleared) it would stay on the old first match instead of showing the top.
+    LaunchedEffect(query) { listState.scrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
         ScreenTitle("Athletes", "${results.size} of ${session.athletes.size}") {
             AddButton("Add athlete") { mode = Mode.Editing(null) }
@@ -314,7 +320,7 @@ fun AthletesScreen(editor: MeetEditor) {
             singleLine = true,
             modifier = Modifier.padding(horizontal = 24.dp).width(360.dp).testTag("athleteSearch"),
         )
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), state = listState) {
             items(results, key = { it.id.value }) { athlete ->
                 Row(Modifier.fillMaxWidth().clickable { mode = Mode.Editing(athlete) }, verticalAlignment = Alignment.CenterVertically) {
                     Text(athlete.sortName, Modifier.weight(1f))

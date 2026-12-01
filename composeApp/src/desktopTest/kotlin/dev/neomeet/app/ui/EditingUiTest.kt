@@ -2,6 +2,7 @@ package dev.neomeet.app.ui
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -80,6 +81,15 @@ class EditingUiTest {
         onNodeWithTag("athleteSearch").performTextInput("zwem")
         onNodeWithText("Zwemmer, Neo").assertExists()
         assertEquals("BS", file.repository.athletes().single { it.lastName == "Zwemmer" }.teamId.value)
+    }
+
+    @Test fun clearingTheSearchShowsTheListFromTheTop() = withApp { _, _ ->
+        // Found on a real display: the list stayed anchored on the first match after clearing the search.
+        onNodeWithTag("nav Athletes").performClick()
+        onNodeWithTag("athleteSearch").performTextInput("chen")
+        onNodeWithText("Chen, Emma").assertExists()
+        onNodeWithTag("athleteSearch").performTextClearance()
+        onNodeWithText("Adams, Ava").assertIsDisplayed()
     }
 
     @Test fun editMeet() = withApp { file, editor ->

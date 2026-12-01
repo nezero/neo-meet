@@ -60,6 +60,14 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 - The dev machine may have no display (`DISPLAY` unset), so `:composeApp:run` can't be used there. Compose UI tests and screenshots **do** work headless (see "Editing and UI tests" below), so check UI changes that way. Native things (menus, file dialogs, the window itself) can't be checked headless; say so when they change.
 - GitHub Actions is **manual-only** (`workflow_dispatch`). Builds and tests are run locally. Run `./gradlew check` before every commit.
 
+### Checking the real app (when there is a display)
+
+The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWayland `:0`; no xdotool/scrot). Then native things can be checked for real:
+
+1. `./gradlew :composeApp:createDistributable`, then `tools/run-isolated.sh <scratch dir> [meet]` (run in the background). It uses only the bundled Java modules and a throwaway home, so the user's real preferences, recent meets and backups are untouched.
+2. Drive it with `java tools/UiDriver.java shot|click|keys|type …` (`java.awt.Robot`; screen capture and input both work). **Crop every shot to the app window** (`shot out.png x y w h`) so the user's other windows aren't captured, and **click inside the app before sending keys**, or they land in whatever window has focus (e.g. the user's terminal).
+3. Read the PNGs. Turn every bug found this way into a headless UI test first.
+
 ## Conventions
 
 - **All meet rules live in `:core`** as pure, deterministic functions over immutable data classes. The UI only displays what `:core` computes.
@@ -137,8 +145,8 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 
 - `CourseConverter` uses approximate factors, not an official conversion table (tracked in TODO.md).
 - Undo/redo is kept in the meet file (last 100); the change history is permanent. Neither is purged of deleted athletes' data yet.
-- The folder picker for the second backup folder (Swing `JFileChooser`, native dialog on macOS) hasn't been checked on a real display.
-- Menu accelerators (Ctrl+Z) vs. Compose text-field undo haven't been checked on a real display.
+- Checked on Linux (real display): menus and accelerators work; **Ctrl+Z in a focused text field undoes the typing and never reaches the Edit menu** (even with nothing left to undo in the field), so a meet change can't be undone by accident while typing. The second-folder picker is Swing `JFileChooser` with the GTK look (works; looks dated). Windows and macOS (native folder dialog) are still unchecked.
+- Keyed `LazyColumn`s keep their scroll position on the first visible key: a filtered list must scroll to the top when its filter changes (`LaunchedEffect(query) { listState.scrollToItem(0) }`), or clearing a search leaves the list mid-way.
 - Dates are typed as `YYYY-MM-DD` only (no locale formats or date picker yet).
 - Relay legs (who swims each leg) can't be edited in the UI yet; relay entries are team + letter.
 - New meets default to today, SCY, 8 lanes, named after the file (`MeetController.emptyMeet`).

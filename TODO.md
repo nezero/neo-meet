@@ -35,9 +35,9 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Automatic backups (on open, every 5 min if changed, on close) to the per-user app-data folder, newest 20 per meet; File → Restore from Backup (as a new file) and Open Backups Folder
 - [x] **P1** Backup settings (File → Backup Settings): interval, number kept, a second backup folder (e.g. a USB stick or network drive) that catches up when reconnected
 - [x] **P1** Keep undo/redo across reopening a meet: stacks stored in the file (`undo_action`, schema v3), written in the edit's transaction, dropped on open if they no longer match
-- [ ] **P2** Check the second-folder picker on real OSes (JFileChooser on Windows/Linux, native folder dialog on macOS; not checkable headless)
+- [ ] **P2** Check the second-folder picker on Windows and macOS (Linux checked: GTK-look JFileChooser works); consider a nicer picker
 - [ ] **P2** Purge deleted athletes' personal data from the saved undo list together with the history purge
-- [ ] **P1** Verify Ctrl+Z inside a text field undoes typing, not a meet change, on all three OSes (menu accelerators; not checkable headless)
+- [ ] **P1** Verify Ctrl+Z inside a text field undoes typing, not a meet change, on Windows and macOS (checked on Linux: the text field keeps Ctrl+Z)
 - [ ] **P1** Data integrity check (orphaned entries, duplicate athletes, swimmers in two lanes)
 - [ ] **P1** Preferences: name format (Last, First / First Last), time display, default lanes, colour theme
 - [ ] **P0** Keyboard-first operation: every action reachable without a mouse, command palette (Ctrl+K / Cmd+K), shortcut cheat sheet

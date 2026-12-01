@@ -18,6 +18,8 @@ On a Mac, use <kbd>⌘</kbd> (Command) wherever this page says <kbd>Ctrl</kbd>.
 | Undo the last change | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | <kbd>Ctrl</kbd>+<kbd>Z</kbd> | <kbd>⌘</kbd>+<kbd>Z</kbd> |
 | Redo | <kbd>Ctrl</kbd>+<kbd>Y</kbd> | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> |
 
+While you're typing in a text box, such as the athlete search, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes your typing, not a change to the meet. To undo a meet change, click outside the box first, or use **Edit → Undo**.
+
 ## Editing windows
 
 | Action | Key |

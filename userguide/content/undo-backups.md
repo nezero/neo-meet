@@ -32,6 +32,7 @@ When you delete something, a message appears at the bottom of the window, for ex
 - Undo travels with the meet file. If you copy the meet to another computer, you can undo there too. A restored backup has the undo list it had when the backup was made.
 - If the meet was changed in a way Neo Meet can't undo safely, the undo list is cleared when the meet is opened, and **Undo** is greyed out.
 - Undo and Redo are switched off while an editing window is open. Finish or cancel the window first.
+- While you're typing in a text box, such as the athlete search, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes your typing only. Click outside the box, or use **Edit → Undo**, to undo a change to the meet.
 - Undoing is a change too. It's saved straight away and appears in the meet's change history as, for example, "Undo: Delete athlete Ava Adams".
 
 ## Automatic backups

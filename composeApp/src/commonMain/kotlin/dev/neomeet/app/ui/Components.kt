@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -164,6 +166,8 @@ fun <T> SearchPicker(
 ) {
     var query by remember { mutableStateOf("") }
     val shown = remember(items, query) { items.filter { itemLabel(it).contains(query.trim(), ignoreCase = true) || itemDetail(it).contains(query.trim(), ignoreCase = true) } }
+    val listState = rememberLazyListState()
+    LaunchedEffect(query) { listState.scrollToItem(0) } // show the best matches, not the old scroll position
     Column {
         OutlinedTextField(
             value = query,
@@ -176,7 +180,7 @@ fun <T> SearchPicker(
             modifier = Modifier.fillMaxWidth().testTag(label),
         )
         val shape = RoundedCornerShape(4.dp)
-        LazyColumn(Modifier.fillMaxWidth().height(160.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)) {
+        LazyColumn(Modifier.fillMaxWidth().height(160.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape), state = listState) {
             items(shown) { item ->
                 val isSelected = item == selected
                 Row(
