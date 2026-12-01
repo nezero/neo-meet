@@ -274,4 +274,9 @@ data class ResultRecord(
     val dqReason: String?,
 ) {
     val resultStatus: ResultStatus get() = ResultStatus.valueOf(status)
+
+    companion object {
+        fun of(r: dev.neomeet.core.results.Result) =
+            ResultRecord(r.entry.id.value, r.time?.hundredths, r.status.name, r.splits.map { it.hundredths }, r.dqReason)
+    }
 }

@@ -41,7 +41,7 @@ class Screenshots {
         runDesktopComposeUiTest(1280, 800) {
             MeetFile.inMemory(SampleMeet.create()).use { file ->
                 setContent {
-                    App(MeetEditor(RepositoryStore(file.repository)), backupStatus = "Today at 09:35:12 (kept on this computer; File → Restore from Backup)")
+                    App(MeetEditor(RepositoryStore(file.repository)), backupStatus = "Today at 09:35:12 on this computer; Today at 09:35:13 in E:\\ (File → Restore from Backup)")
                 }
 
                 shot(out, "events-entries")
@@ -108,6 +108,23 @@ class Screenshots {
             }
             onNodeWithTag("backup 1").performClick()
             shot(out, "restore-dialog")
+        }
+    }
+
+    @Test fun backupSettingsDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            setContent {
+                NeoMeetTheme {
+                    BackupSettingsDialog(
+                        dev.neomeet.app.BackupSettings(secondFolder = "E:\\"),
+                        "C:\\Users\\coach\\AppData\\Local\\NeoMeet\\Backups",
+                        { null }, {}, {},
+                    )
+                }
+            }
+            shot(out, "backup-settings")
         }
     }
 

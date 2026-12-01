@@ -65,9 +65,16 @@ Neo Meet couldn't write a backup, for example because the computer's disk is ful
 - Free up space on the computer's main disk.
 - Make your own copy with **File → Save Copy As…** in the meantime.
 
+## "Couldn't save a backup to the second backup folder"
+
+Neo Meet couldn't write to the [second backup folder](undo-backups.md#a-second-backup-folder). Usually the USB stick or network drive isn't connected, or is full. Backups on this computer are still being made.
+
+- Connect the drive. Neo Meet catches up within the backup interval, without you doing anything.
+- To stop using the folder, choose **File → Backup Settings…** and click **Don't use a second folder**.
+
 ## Undo is greyed out
 
-There's nothing to undo yet, an editing window is open, or the meet was just opened (undo history starts fresh each time a meet is opened).
+There's nothing to undo yet, or an editing window is open. Undo is also cleared when a meet is opened if the meet was changed in a way that makes undoing unsafe (see [Things to know](undo-backups.md#things-to-know)).
 
 ## The user guide doesn't open
 

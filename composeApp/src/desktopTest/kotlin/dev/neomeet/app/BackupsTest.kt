@@ -158,4 +158,72 @@ class ControllerBackupTest {
         c.closeMeet()
         assertTrue(!dir.resolve("backups").exists())
     }
+
+    // --- Settings ---------------------------------------------------------------------------
+
+    private fun withSettings(settings: BackupSettings, store: BackupSettingsStore = InMemoryBackupSettings(settings)) =
+        MeetController(InMemoryRecentMeets(), backups = backups, settingsStore = store)
+
+    @Test fun settingsAreLoadedSavedAndApplied() {
+        val store = InMemoryBackupSettings(BackupSettings(keep = 5))
+        val c = withSettings(BackupSettings(), store)
+        assertEquals(5, c.backupSettings.keep)
+        c.createFromSample(meet)
+        repeat(4) { i ->
+            c.editor!!.saveTeam(Team(TeamId("t$i"), "T$i", "Team $i"))
+            c.backupIfChanged()
+        }
+        assertEquals(5, backups.list(meet).size)
+        c.updateBackupSettings(BackupSettings(intervalMinutes = 2, keep = 2))
+        assertEquals(BackupSettings(2, 2), store.load(), "kept for next time")
+        assertEquals(2, backups.list(meet).size, "older backups pruned straight away")
+        assertEquals(120_000L, c.backupSettings.intervalMillis)
+        c.closeMeet()
+    }
+
+    @Test fun backupsAlsoGoToTheSecondFolder() {
+        val usb = dir.resolve("usb").also { it.toFile().mkdirs() }
+        val c = withSettings(BackupSettings(secondFolder = usb.toString()))
+        c.createFromSample(meet)
+        assertNull(c.error)
+        val second = BackupStore(usb.resolve(BackupSettings.SECOND_FOLDER_NAME)).list(meet)
+        assertEquals(1, second.size)
+        assertEquals(second.single(), c.lastSecondBackup)
+        assertEquals(2, c.backupsOfOpenMeet().size, "restore lists both folders")
+        assertTrue(c.backupsOfOpenMeet().any { it.toChoice(secondRoot = c.secondBackupRoot).detail.endsWith("second backup folder") })
+        c.closeMeet()
+    }
+
+    @Test fun aMissingSecondFolderIsNotCreatedIsReportedOnceAndCatchesUpLater() {
+        val usb = dir.resolve("usb") // not plugged in
+        val c = withSettings(BackupSettings(secondFolder = usb.toString()))
+        c.createFromSample(meet)
+        assertTrue(c.error!!.startsWith("Couldn't save a backup to the second backup folder"), c.error)
+        assertTrue(!usb.exists(), "the missing folder isn't created on this computer")
+        assertEquals(1, backups.list(meet).size, "backups on this computer still work")
+        c.dismissError()
+        c.editor!!.saveTeam(Team(TeamId("n"), "NM", "Neo Mariners"))
+        c.backupIfChanged()
+        assertNull(c.error, "not reported again while it keeps failing")
+
+        usb.toFile().mkdirs() // plugged back in
+        c.backupIfChanged()
+        assertNull(c.error)
+        assertEquals(1, BackupStore(usb.resolve(BackupSettings.SECOND_FOLDER_NAME)).list(meet).size, "caught up without another change")
+        c.closeMeet()
+    }
+
+    @Test fun preferencesStoreKeepsSettings() {
+        val node = java.util.prefs.Preferences.userRoot().node("dev/neomeet-test-${System.nanoTime()}")
+        try {
+            val store = PreferencesBackupSettings(node)
+            assertEquals(BackupSettings(), store.load())
+            store.save(BackupSettings(15, 30, "/media/usb"))
+            assertEquals(BackupSettings(15, 30, "/media/usb"), PreferencesBackupSettings(node).load())
+            store.save(BackupSettings())
+            assertNull(store.load().secondFolder)
+        } finally {
+            node.removeNode()
+        }
+    }
 }

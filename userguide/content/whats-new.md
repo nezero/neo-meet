@@ -6,8 +6,8 @@ The first preview of Neo Meet.
 
 - **Meet files.** Each meet is one `.neomeet` file that saves automatically as you work. You can open recent meets, save a copy at any time, and double-click a meet file to open it. See [Meet files](meet-files.md).
 - **Set up a whole meet.** Create an empty meet with **File → New Meet…**, then edit the meet setup and add, change and delete teams, athletes and events. Every change is saved to the meet file straight away. See [Setting up a meet](meet-setup.md).
-- **Undo and redo.** Every change can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>, including deletions, and deleting something shows an **Undo** button straight away. See [Undo and backups](undo-backups.md).
-- **Automatic backups.** The open meet is backed up on this computer when it's opened, every 5 minutes while it changes, and when it's closed. **File → Restore from Backup…** brings one back as a new file.
+- **Undo and redo.** Every change can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>, including deletions, and deleting something shows an **Undo** button straight away. Undo is saved in the meet file, so it still works after closing and reopening the meet. See [Undo and backups](undo-backups.md).
+- **Automatic backups.** The open meet is backed up on this computer when it's opened, every few minutes while it changes, and when it's closed. **File → Backup Settings…** sets how often and how many, and can copy every backup to a second folder such as a USB stick. **File → Restore from Backup…** brings one back as a new file.
 - **Change history.** Every meet file records every change and when it was made, so a meet can be rebuilt as it was at any earlier moment. See [Change history](meet-files.md#change-history).
 - **Entries.** Enter athletes and relay teams with seed times in any course, and mark exhibition swims. Warnings flag age group, gender, entry limit and qualifying time problems without blocking you. See [Entries](entries.md).
 - **Events, athletes and teams.** Browse every event with its entry count, search athletes by name or team, and see each team's size. See [The main window](main-window.md).

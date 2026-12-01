@@ -7,6 +7,7 @@ import dev.neomeet.core.model.EntryId
 import dev.neomeet.core.model.Event
 import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.Meet
+import dev.neomeet.core.model.MeetDiff
 import dev.neomeet.core.model.MeetSnapshot
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
@@ -32,4 +33,21 @@ interface MeetStore {
     fun deleteEntry(id: EntryId)
     fun saveResult(result: Result)
     fun deleteResult(entryId: EntryId)
+
+    // Undo and redo are kept with the meet so they survive closing and reopening it. These writes are
+    // not part of the change history. The editor calls them inside the edit's own transaction.
+
+    /** The actions on [stack], oldest first. */
+    fun savedActions(stack: ActionStack): List<SavedAction>
+    fun pushAction(stack: ActionStack, action: SavedAction)
+    /** Removes the top action of [stack]. */
+    fun popAction(stack: ActionStack)
+    /** Keeps only the newest [keep] actions of [stack]. */
+    fun trimActions(stack: ActionStack, keep: Int)
+    fun clearActions(stack: ActionStack)
 }
+
+enum class ActionStack { UNDO, REDO }
+
+/** An undoable action as kept with the meet. */
+data class SavedAction(val description: String, val diff: MeetDiff)

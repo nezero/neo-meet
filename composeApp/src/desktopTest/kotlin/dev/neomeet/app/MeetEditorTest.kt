@@ -327,6 +327,58 @@ class MeetEditorTest {
         assertNull(editor.redoDescription)
     }
 
+    private fun reopened(maxUndo: Int = 100) = MeetEditor(RepositoryStore(file.repository), maxUndo)
+
+    @Test fun undoAndRedoSurviveReopeningTheMeet() {
+        editor.saveTeam(Team(TeamId("rt"), "RT", "Riptide"))
+        editor.deleteAthlete(ava.id)
+        assertNull(editor.undo())
+
+        val next = reopened()
+        assertEquals("Add team RT (Riptide)", next.undoDescription)
+        assertEquals("Delete athlete Ava Adams", next.redoDescription)
+        assertNull(next.redo())
+        assertNull(next.session.athlete(ava.id))
+
+        val third = reopened()
+        assertEquals("Delete athlete Ava Adams", third.undoDescription)
+        assertNull(third.undo())
+        assertNull(third.undo())
+        assertEquals("There's nothing to undo", third.undo())
+        assertEquals(setOf("AQ", "BS"), third.session.teams.map { it.code }.toSet())
+        assertTrue(third.session.entries.any { it.id == avaFree.id }, "athlete's entries came back after reopening")
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun savedUndoIsDroppedIfTheMeetWasChangedWithoutIt() {
+        editor.saveTeam(aq.copy(name = "Aqua"))
+        file.repository.saveTeam(aq.copy(name = "Changed elsewhere")) // e.g. by a tool that doesn't keep undo
+        val next = reopened()
+        assertNull(next.undoDescription)
+        assertEquals(emptyList(), file.repository.undoActions(dev.neomeet.data.UndoStack.UNDO), "the stale list is removed from the file")
+    }
+
+    @Test fun savedUndoIsLimitedAndFailedEditsSaveNothing() {
+        val small = reopened(maxUndo = 2)
+        repeat(3) { small.saveTeam(Team(TeamId("t$it"), "T$it", "Team $it")) }
+        assertEquals(listOf("Add team T1 (Team 1)", "Add team T2 (Team 2)"), file.repository.undoActions(dev.neomeet.data.UndoStack.UNDO).map { it.description })
+        val failing = MeetEditor(object : dev.neomeet.app.edit.MeetStore by RepositoryStore(file.repository) {
+            override fun deleteAthlete(id: AthleteId) = throw IllegalStateException("boom")
+        })
+        assertEquals("boom", failing.deleteAthlete(ava.id))
+        assertEquals(2, file.repository.undoActions(dev.neomeet.data.UndoStack.UNDO).size, "rolled back with the edit")
+        assertEquals("Add team T2 (Team 2)", failing.undoDescription)
+    }
+
+    @Test fun anEditAfterReopeningClearsTheSavedRedo() {
+        editor.saveTeam(Team(TeamId("rt"), "RT", "Riptide"))
+        editor.undo()
+        val next = reopened()
+        next.saveTeam(Team(TeamId("zz"), "ZZ", "Zed"))
+        assertNull(next.redoDescription)
+        assertNull(reopened().redoDescription)
+    }
+
     @Test fun deletionsAnnounceThemselvesForAnUndoPrompt() {
         editor.saveTeam(Team(TeamId("rt"), "RT", "Riptide"))
         assertNull(editor.lastNotice)

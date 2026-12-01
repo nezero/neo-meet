@@ -12,7 +12,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.unit.dp
+import dev.neomeet.app.BackupSettings
 import dev.neomeet.app.edit.AthleteForm
+import dev.neomeet.app.edit.BackupSettingsForm
 import dev.neomeet.app.edit.EntryForm
 import dev.neomeet.app.edit.EventForm
 import dev.neomeet.app.edit.FormResult
@@ -235,6 +242,52 @@ fun EntryDialog(editor: MeetEditor, event: Event, entry: Entry?, onClose: () -> 
             session.entryWarnings(athleteId, event.id, seed, form.seedCourse, ignoring = entry?.id).forEach {
                 Text("Warning: $it", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("entryWarning"))
             }
+        }
+    }
+}
+
+// --- Backup settings ---------------------------------------------------------------------------
+
+/**
+ * Edits the automatic backup settings. [localFolder] is where backups go on this computer (shown for
+ * information). [onChooseFolder] asks for a second folder and returns its path, or `null` if cancelled.
+ */
+@Composable
+fun BackupSettingsDialog(
+    settings: BackupSettings,
+    localFolder: String,
+    onChooseFolder: () -> String?,
+    onSave: (BackupSettings) -> Unit,
+    onClose: () -> Unit,
+) {
+    var form by remember { mutableStateOf(BackupSettingsForm.of(settings)) }
+    val state = remember { FormState() }
+    fun save() = state.submit(form.validate(), { onSave(it); null }) { onClose() }
+
+    FormDialog("Backup settings", onClose, ::save, state.message) {
+        FieldRow { m ->
+            FormField("Minutes between backups", form.interval, { form = form.copy(interval = it) }, state[BackupSettingsForm.INTERVAL_FIELD], ::save, m)
+            FormField("Backups kept per meet", form.keep, { form = form.copy(keep = it) }, state[BackupSettingsForm.KEEP_FIELD], ::save, m)
+        }
+        Hint("A meet is backed up when it's opened and closed, and this often while it's changing. Older backups are deleted.")
+        Text("Backups on this computer", style = MaterialTheme.typography.titleSmall)
+        Text(localFolder, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("localBackupFolder"))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Second backup folder", style = MaterialTheme.typography.titleSmall)
+            Text(
+                form.secondFolder ?: "None",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("secondBackupFolder"),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onChooseFolder()?.let { form = form.copy(secondFolder = it) } }, Modifier.testTag("chooseSecondFolder")) {
+                    Text(if (form.secondFolder == null) "Choose folder…" else "Change folder…")
+                }
+                if (form.secondFolder != null) {
+                    TextButton(onClick = { form = form.copy(secondFolder = null) }, Modifier.testTag("removeSecondFolder")) { Text("Don't use a second folder") }
+                }
+            }
+            Hint("For example a USB stick or a network drive, so a backup survives if this computer fails. Backups go into a \"${BackupSettings.SECOND_FOLDER_NAME}\" folder inside it.")
         }
     }
 }

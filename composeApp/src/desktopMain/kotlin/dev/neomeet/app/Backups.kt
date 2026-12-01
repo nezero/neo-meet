@@ -26,9 +26,12 @@ data class Backup(val path: Path, val takenAt: LocalDateTime, val lastAction: Lo
  */
 class BackupStore(
     val root: Path,
-    private val keep: Int = DEFAULT_KEEP,
+    private val keep: Int = BackupSettings.DEFAULT_KEEP,
     private val now: () -> LocalDateTime = LocalDateTime::now,
 ) {
+    /** The same store with another folder or number kept (the clock is shared). */
+    fun with(root: Path = this.root, keep: Int = this.keep) = BackupStore(root, keep, now)
+
     /** The folder holding [meet]'s backups. */
     fun folderFor(meet: Path): Path {
         val absolute = meet.absolute().normalize()
@@ -70,7 +73,6 @@ class BackupStore(
     }
 
     companion object {
-        const val DEFAULT_KEEP = 20
         private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss")
         private val NAME = Regex(""".* (\d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}) a(\d+)\.${MeetFile.EXTENSION}""")
 
@@ -109,10 +111,11 @@ fun Backup.whenTaken(today: java.time.LocalDate = java.time.LocalDate.now()): St
     return "$day at ${CLOCK.format(takenAt)}"
 }
 
-/** How the backup is listed in the restore dialog. */
-fun Backup.toChoice(today: java.time.LocalDate = java.time.LocalDate.now()) = dev.neomeet.app.ui.BackupChoice(
+/** How the backup is listed in the restore dialog. Backups under [secondRoot] are marked as such. */
+fun Backup.toChoice(today: java.time.LocalDate = java.time.LocalDate.now(), secondRoot: Path? = null) = dev.neomeet.app.ui.BackupChoice(
     label = whenTaken(today),
-    detail = "after change $lastAction · ${formatSize(sizeBytes)}",
+    detail = "after change $lastAction · ${formatSize(sizeBytes)}" +
+        if (secondRoot != null && path.startsWith(secondRoot)) " · second backup folder" else "",
 )
 
 fun formatSize(bytes: Long): String = when {

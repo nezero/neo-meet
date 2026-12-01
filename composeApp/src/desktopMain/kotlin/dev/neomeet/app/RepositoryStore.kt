@@ -1,6 +1,8 @@
 package dev.neomeet.app
 
+import dev.neomeet.app.edit.ActionStack
 import dev.neomeet.app.edit.MeetStore
+import dev.neomeet.app.edit.SavedAction
 import dev.neomeet.core.model.Athlete
 import dev.neomeet.core.model.AthleteId
 import dev.neomeet.core.model.Entry
@@ -13,6 +15,8 @@ import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.results.Result
 import dev.neomeet.data.MeetRepository
+import dev.neomeet.data.UndoAction
+import dev.neomeet.data.UndoStack
 
 /** [MeetStore] backed by the open meet file: every edit is committed to disk immediately. */
 class RepositoryStore(private val repository: MeetRepository) : MeetStore {
@@ -29,4 +33,16 @@ class RepositoryStore(private val repository: MeetRepository) : MeetStore {
     override fun deleteEntry(id: EntryId) = repository.deleteEntry(id)
     override fun saveResult(result: Result) = repository.saveResult(result)
     override fun deleteResult(entryId: EntryId) = repository.deleteResult(entryId)
+
+    override fun savedActions(stack: ActionStack) = repository.undoActions(stack.stored).map { SavedAction(it.description, it.diff) }
+    override fun pushAction(stack: ActionStack, action: SavedAction) = repository.pushUndoAction(stack.stored, UndoAction(action.description, action.diff))
+    override fun popAction(stack: ActionStack) = repository.popUndoAction(stack.stored)
+    override fun trimActions(stack: ActionStack, keep: Int) = repository.trimUndoActions(stack.stored, keep)
+    override fun clearActions(stack: ActionStack) = repository.clearUndoActions(stack.stored)
+
+    private val ActionStack.stored: UndoStack
+        get() = when (this) {
+            ActionStack.UNDO -> UndoStack.UNDO
+            ActionStack.REDO -> UndoStack.REDO
+        }
 }

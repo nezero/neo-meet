@@ -16,6 +16,7 @@ import androidx.compose.ui.window.MenuBar
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import dev.neomeet.app.ui.BackupSettingsDialog
 import dev.neomeet.app.ui.NeoMeetTheme
 import dev.neomeet.app.ui.OpenDialogs
 import dev.neomeet.app.ui.RestoreBackupDialog
@@ -26,6 +27,7 @@ import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
 import java.nio.file.Path
+import javax.swing.JFileChooser
 import kotlin.io.path.createDirectories
 import kotlin.io.path.name
 import kotlinx.coroutines.delay
@@ -37,7 +39,7 @@ private fun shortcut(key: Key, shift: Boolean = false) = KeyShortcut(key, ctrl =
 
 fun main(args: Array<String>) = application {
     val controller = remember {
-        MeetController(PreferencesRecentMeets(), backups = BackupStore(BackupStore.defaultRoot())).apply {
+        MeetController(PreferencesRecentMeets(), backups = BackupStore(BackupStore.defaultRoot()), settingsStore = PreferencesBackupSettings()).apply {
             // A file passed on the command line (double-click on Windows/Linux) wins over the last meet.
             val fromArgs = args.firstOrNull { it.endsWith(".${MeetFile.EXTENSION}", ignoreCase = true) }
             if (fromArgs != null) open(Path.of(fromArgs)) else reopenLast()
@@ -73,11 +75,13 @@ fun main(args: Array<String>) = application {
         }
 
         var restoring by remember { mutableStateOf<List<Backup>?>(null) }
+        var editingBackupSettings by remember { mutableStateOf(false) }
 
         // Back up every few minutes while the meet is changing (and on open/close, in the controller).
-        LaunchedEffect(controller.file) {
+        val interval = controller.backupSettings.intervalMillis
+        LaunchedEffect(controller.file, interval) {
             while (controller.file != null) {
-                delay(MeetController.BACKUP_INTERVAL_MS)
+                delay(interval)
                 controller.backupIfChanged()
             }
         }
@@ -102,6 +106,7 @@ fun main(args: Array<String>) = application {
                 Separator()
                 Item("Restore from Backup…", enabled = controller.file != null) { restoring = controller.backupsOfOpenMeet() }
                 Item("Open Backups Folder", enabled = controller.file != null, onClick = ::openBackupsFolder)
+                Item("Backup Settings…", enabled = controller.backups != null) { editingBackupSettings = true }
                 Separator()
                 Item("Close Meet", shortcut = shortcut(Key.W), enabled = controller.file != null, onClick = controller::closeMeet)
             }
@@ -137,7 +142,7 @@ fun main(args: Array<String>) = application {
         restoring?.let { backups ->
             NeoMeetTheme {
                 RestoreBackupDialog(
-                    choices = backups.map { it.toChoice() },
+                    choices = backups.map { it.toChoice(secondRoot = controller.secondBackupRoot) },
                     onRestore = { index ->
                         restoring = null
                         val backup = backups[index]
@@ -147,6 +152,18 @@ fun main(args: Array<String>) = application {
                     },
                     onOpenFolder = ::openBackupsFolder,
                     onDismiss = { restoring = null },
+                )
+            }
+        }
+
+        if (editingBackupSettings) {
+            NeoMeetTheme {
+                BackupSettingsDialog(
+                    settings = controller.backupSettings,
+                    localFolder = controller.backups?.root?.toString() ?: "",
+                    onChooseFolder = { chooseFolder(window, "Choose a Second Backup Folder")?.toString() },
+                    onSave = controller::updateBackupSettings,
+                    onClose = { editingBackupSettings = false },
                 )
             }
         }
@@ -170,8 +187,33 @@ private fun redoShortcut(): KeyShortcut =
 
 private fun backupStatus(controller: MeetController): String? {
     if (controller.backups == null) return null
-    val last = controller.lastBackup ?: return "None yet"
-    return "${last.whenTaken()} (kept on this computer; File → Restore from Backup)"
+    val here = controller.lastBackup?.let { "${it.whenTaken()} on this computer" } ?: "None yet on this computer"
+    val second = controller.backupSettings.secondFolder?.let { folder ->
+        "; ${controller.lastSecondBackup?.whenTaken() ?: "none yet"} in $folder"
+    } ?: ""
+    return "$here$second (File → Restore from Backup)"
+}
+
+/** Native folder picker. Returns `null` if cancelled. */
+private fun chooseFolder(parent: Frame, title: String): Path? {
+    if (isMac) {
+        // The native macOS dialog picks folders when this property is set.
+        System.setProperty("apple.awt.fileDialogForDirectories", "true")
+        try {
+            val dialog = FileDialog(parent, title, FileDialog.LOAD)
+            dialog.isVisible = true
+            val name = dialog.file ?: return null
+            return Path.of(dialog.directory, name)
+        } finally {
+            System.setProperty("apple.awt.fileDialogForDirectories", "false")
+        }
+    }
+    val chooser = JFileChooser().apply {
+        dialogTitle = title
+        fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+        isAcceptAllFileFilterUsed = false
+    }
+    return if (chooser.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.toPath() else null
 }
 
 /** Native open/save dialog. Returns `null` if cancelled. Save paths always get the `.neomeet` extension. */

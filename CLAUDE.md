@@ -33,7 +33,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 |---|---|---|
 | `:core` | JVM, wasm | Pure domain logic: `model/`, `time/`, `seeding/`, `results/`, `scoring/`, `validation/`. No I/O, no UI. |
 | `:data` | JVM | SQLDelight schema (`src/commonMain/sqldelight`), `MeetRepository` (row ↔ domain mapping + change history), `history/Change` (history record format), `MeetFile` (open/create/copy/rebuild `.neomeet` files, `jvmMain`), `tools/MeetHistoryTool` (CLI). |
-| `:composeApp` | JVM (`desktop`) | `commonMain`: `ui/` (screens, edit dialogs, form components, theme), `edit/` (`MeetEditor`, `MeetStore`, `Forms`), `MeetSession`, `SampleMeet`. `desktopMain`: `Main.kt` (window, File/Help menus), `MeetController`, `RepositoryStore`, `RecentMeets`, `UserGuide`. |
+| `:composeApp` | JVM (`desktop`) | `commonMain`: `ui/` (screens, edit dialogs, form components, theme), `edit/` (`MeetEditor`, `MeetStore`, `Forms`), `MeetSession`, `SampleMeet`, `BackupSettings`. `desktopMain`: `Main.kt` (window, File/Edit/Help menus), `MeetController`, `RepositoryStore`, `RecentMeets`, `Backups`, `BackupSettingsStore`, `UserGuide`. |
 | `:userguide` | JVM | Markdown → static HTML user guide generator. Content in `userguide/content/`, theme in `userguide/theme/`. |
 
 `:core` keeps its wasm target so that a web results viewer can be added later without a rewrite.
@@ -77,6 +77,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 - `MeetStore` is an interface in `commonMain` because `commonMain` can't see `:data`. `RepositoryStore` (`desktopMain`) adapts `MeetRepository` to it.
 - **Text-input validation lives in form classes** (`edit/Forms.kt`: `MeetForm`, `TeamForm`, `AthleteForm`, `EventForm`, `EntryForm`). They hold raw text and return `FormResult.Valid` or `Invalid(field → message)`. Unit-test them in `commonTest`. Dialogs (`ui/EditDialogs.kt`) only wire fields to forms.
 - **Undo/redo** lives in `MeetEditor`: every successful `write(...)` stores an `Action(description, MeetDiff)` (`:core` `MeetDiff.between(before, after)`). Undo applies `diff.reversed()` through the store as a new action "Undo: …" (so the change history records it); redo applies the diff. Before applying it re-reads the store and checks `isAppliedTo`; on mismatch it refuses and clears both stacks. Apply order: delete results/entries → upsert parents→children → delete events/athletes/teams. New store writes must go through `write(...)` to be undoable. Deletions pass a `notice` → the "Undo" snackbar in `App`.
+- **Undo survives reopening.** The stacks are stored in the meet file (`undo_action` table, `Undo.sq`; diffs as `history/StoredDiff` JSON, a stored format with the same rules as `Change`). `write(...)` pushes/trims/clears them through `MeetStore.pushAction/trimActions/clearActions` **inside the edit's transaction**, so stacks and data can't disagree. Undo-table writes are not logged in the change history. On construction `MeetEditor` loads them and drops both if the tops don't match the file (`isAppliedTo`). Tests that make several editors on one file see each other's stacks.
 - `OpenDialogs.Track()` must be called by every dialog (FormDialog, ConfirmDialog, MessageDialog, RestoreBackupDialog do). Main disables Undo/Redo menu items while any dialog is open so a shortcut can't change the meet under a form.
 - Eligibility problems on entries are **warnings, not errors** (the referee can allow exceptions). Hard rules (duplicates, wrong entry type) are refused by `MeetEditor`.
 - Deletes: deleting an athlete deletes their individual entries and removes them from relay legs; a team can only be deleted once it has no athletes (`teamDeleteBlocker`); deleting an event cascades. Confirm dialogs state the impact.
@@ -89,8 +90,9 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 
 - `BackupStore` writes `VACUUM INTO` copies to the per-user app-data folder (`BackupStore.defaultRoot()`; not next to the meet, so a failed USB stick doesn't take the backups with it), one folder per meet (`<name>-<sha256 of path, 8 hex>`), files `<name> yyyy-MM-dd HH.mm.ss a<last action id>.neomeet`, newest 20 kept.
 - "Changed since the last backup" = the newest backup's `a<id>` differs from `repository.lastBatchId()`; no other state is needed.
-- `MeetController` backs up after opening, in `closeMeet()`, and via `backupIfChanged()` which `Main` calls every `BACKUP_INTERVAL_MS` (5 min) on the UI thread. Failures are reported once per failing streak. Restoring copies the backup to a **new** file and opens it; never overwrite the open meet.
-- Tests must pass a temp-dir `BackupStore` (the controller's default is `null` = no backups) so they never write to the real user folder.
+- `MeetController` backs up after opening, in `closeMeet()`, and via `backupIfChanged()` which `Main` calls every `backupSettings.intervalMinutes` on the UI thread. Failures are reported once per failing streak (separately for the second folder). Restoring copies the backup to a **new** file and opens it; never overwrite the open meet.
+- **Backup settings** (`BackupSettings`: interval 1–60 min, keep 1–200, optional second folder) are per computer, stored in the OS preferences (`PreferencesBackupSettings`, node `dev/neomeet/backups`), edited in `BackupSettingsDialog` (File → Backup Settings). The second folder gets its own `BackupStore` rooted at `<folder>/NeoMeet Backups`, checked independently (so it catches up after being reconnected). **Never create the chosen folder itself**: if it's missing (USB unplugged), fail instead, or a mount-point path would silently become a local folder.
+- Tests must pass a temp-dir `BackupStore` (the controller's default is `null` = no backups) and an `InMemoryBackupSettings` (the default), so they never write to the real user folder or preferences (the preferences store's own test uses a throwaway node it removes).
 
 ## Persistence rules (`:data`)
 
@@ -134,7 +136,8 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 ## Known approximations / open decisions
 
 - `CourseConverter` uses approximate factors, not an official conversion table (tracked in TODO.md).
-- Undo history is per session (cleared when the meet closes); the change history is permanent.
+- Undo/redo is kept in the meet file (last 100); the change history is permanent. Neither is purged of deleted athletes' data yet.
+- The folder picker for the second backup folder (Swing `JFileChooser`, native dialog on macOS) hasn't been checked on a real display.
 - Menu accelerators (Ctrl+Z) vs. Compose text-field undo haven't been checked on a real display.
 - Dates are typed as `YYYY-MM-DD` only (no locale formats or date picker yet).
 - Relay legs (who swims each leg) can't be edited in the UI yet; relay entries are team + letter.

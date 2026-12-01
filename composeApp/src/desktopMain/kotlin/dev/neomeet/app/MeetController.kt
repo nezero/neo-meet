@@ -16,6 +16,7 @@ import kotlin.io.path.absolute
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
+import kotlin.io.path.isDirectory
 import kotlin.io.path.name
 
 /**
@@ -25,9 +26,26 @@ import kotlin.io.path.name
 class MeetController(
     private val recentStore: RecentMeetsStore,
     private val sampleFactory: () -> MeetSnapshot = { SampleMeet.create() },
-    /** Where automatic backups go; `null` turns them off (tests). */
-    val backups: BackupStore? = null,
+    /** Where automatic backups go on this computer; `null` turns them off (tests). */
+    backups: BackupStore? = null,
+    private val settingsStore: BackupSettingsStore = InMemoryBackupSettings(),
 ) {
+    private val localBackups = backups
+
+    /** How often backups are made, how many are kept, and the optional second folder. */
+    var backupSettings: BackupSettings by mutableStateOf(settingsStore.load())
+        private set
+
+    /** Backups on this computer, keeping as many as the settings say; `null` when backups are off. */
+    val backups: BackupStore? get() = localBackups?.with(keep = backupSettings.keep)
+
+    /** The folder inside the second backup folder that holds backups, if one is set. */
+    val secondBackupRoot: Path?
+        get() = backupSettings.secondFolder?.let { Path.of(it).resolve(BackupSettings.SECOND_FOLDER_NAME) }
+
+    /** Backups in the second folder, if one is set (and backups are on). */
+    val secondBackups: BackupStore? get() = secondBackupRoot?.let { root -> backups?.with(root = root) }
+
     var file: MeetFile? by mutableStateOf(null)
         private set
     /** Reads and edits the open meet; `null` when no meet is open. */
@@ -47,8 +65,13 @@ class MeetController(
     var lastBackup: Backup? by mutableStateOf(null)
         private set
 
+    /** The newest backup of the open meet in the second backup folder, if any. */
+    var lastSecondBackup: Backup? by mutableStateOf(null)
+        private set
+
     /** Set while automatic backups are failing, so the error is reported once, not every few minutes. */
     private var backupFailing = false
+    private var secondBackupFailing = false
 
     val title: String get() = file?.path?.let { "${it.name} — Neo Meet" } ?: "Neo Meet"
 
@@ -80,17 +103,19 @@ class MeetController(
         file = null
         editor = null
         lastBackup = null
+        lastSecondBackup = null
     }
 
     // --- Automatic backups ------------------------------------------------------------------
 
     /**
-     * Backs up the open meet if it changed since its newest backup. Called when a meet is opened,
-     * every few minutes while it's open ([BACKUP_INTERVAL_MS]), and when it's closed.
+     * Backs up the open meet if it changed since its newest backup, here and in the second backup
+     * folder (each folder separately, so a USB stick that was unplugged catches up when it's back).
+     * Called when a meet is opened, every few minutes while it's open, and when it's closed.
      */
     fun backupIfChanged() {
-        val store = backups ?: return
         val current = file ?: return
+        val store = backups ?: return
         try {
             store.backupIfChanged(current)?.let { lastBackup = it }
             backupFailing = false
@@ -98,12 +123,47 @@ class MeetController(
             if (!backupFailing) error = "Automatic backup failed: ${e.userMessage()}. Your meet is still saved; use File → Save Copy As to make a copy."
             backupFailing = true
         }
+        val second = secondBackups ?: return
+        try {
+            val folder = Path.of(backupSettings.secondFolder!!)
+            // Never create the chosen folder itself: if a USB stick is unplugged, its path must not
+            // silently turn into a folder on this computer.
+            if (!folder.isDirectory()) throw java.io.IOException("$folder can't be found. Is the drive connected?")
+            second.backupIfChanged(current)?.let { lastSecondBackup = it }
+            secondBackupFailing = false
+        } catch (e: Exception) {
+            if (!secondBackupFailing && error == null) {
+                error = "Couldn't save a backup to the second backup folder: ${e.userMessage()}. " +
+                    "Backups on this computer are still being made. To change the folder, use File → Backup Settings."
+            }
+            secondBackupFailing = true
+        }
     }
 
-    /** Backups of the open meet, newest first. */
+    /** Changes the backup settings, keeps them for next time, and applies them to the open meet now. */
+    fun updateBackupSettings(settings: BackupSettings) {
+        try {
+            settingsStore.save(settings)
+        } catch (e: Exception) {
+            error = "Couldn't save the backup settings: ${e.userMessage()}"
+        }
+        backupSettings = settings
+        secondBackupFailing = false
+        lastSecondBackup = file?.path?.let { path -> runCatching { secondBackups?.list(path)?.firstOrNull() }.getOrNull() }
+        backupIfChanged()
+        file?.path?.let { path ->
+            runCatching { backups?.prune(path) }
+            if (secondBackupRoot?.parent?.isDirectory() == true) runCatching { secondBackups?.prune(path) }
+        }
+    }
+
+    /** Backups of the open meet in both folders, newest first. */
     fun backupsOfOpenMeet(): List<Backup> {
         val path = file?.path ?: return emptyList()
-        return backups?.list(path).orEmpty()
+        val here = backups?.list(path).orEmpty()
+        val there = runCatching { secondBackups?.list(path) }.getOrNull().orEmpty()
+        return (here + there).distinctBy { it.path.absolute().normalize() }
+            .sortedWith(compareByDescending<Backup> { it.takenAt }.thenByDescending { it.lastAction })
     }
 
     /** The open meet's backup folder (it may not exist yet). */
@@ -157,6 +217,7 @@ class MeetController(
         editor = loaded
         isNewMeet = isNew
         lastBackup = backups?.list(opened.path!!)?.firstOrNull()
+        lastSecondBackup = runCatching { secondBackups?.list(opened.path!!)?.firstOrNull() }.getOrNull()
         backupIfChanged()
         val normalized = path.normalized()
         updateRecent(listOf(normalized) + recent.filterNot { it == normalized })
@@ -171,7 +232,6 @@ class MeetController(
 
     companion object {
         const val MAX_RECENT = 8
-        const val BACKUP_INTERVAL_MS = 5 * 60 * 1000L
 
         private fun Path.normalized(): Path = absolute().normalize()
 

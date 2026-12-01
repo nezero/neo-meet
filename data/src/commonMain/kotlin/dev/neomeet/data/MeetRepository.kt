@@ -12,6 +12,7 @@ import dev.neomeet.core.model.EventGender
 import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.Gender
 import dev.neomeet.core.model.Meet
+import dev.neomeet.core.model.MeetDiff
 import dev.neomeet.core.model.MeetSnapshot
 import dev.neomeet.core.model.PoolConfig
 import dev.neomeet.core.model.Round
@@ -29,6 +30,7 @@ import dev.neomeet.data.history.EntryRecord
 import dev.neomeet.data.history.EventRecord
 import dev.neomeet.data.history.MeetRecord
 import dev.neomeet.data.history.ResultRecord
+import dev.neomeet.data.history.StoredDiff
 import dev.neomeet.data.history.TeamRecord
 import kotlinx.datetime.LocalDate
 import dev.neomeet.data.db.Athlete as AthleteRow
@@ -238,9 +240,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     }
 
     /** Saves the result for `result.entry`, replacing any previous result and splits. */
-    fun saveResult(result: Result) = saveResultRecord(
-        ResultRecord(result.entry.id.value, result.time?.hundredths, result.status.name, result.splits.map { it.hundredths }, result.dqReason),
-    )
+    fun saveResult(result: Result) = saveResultRecord(ResultRecord.of(result))
 
     private fun saveResultRecord(r: ResultRecord) = logged(Change.ResultSaved(r)) {
         db.resultQueries.upsert(r.entryId, r.time?.toLong(), r.resultStatus.name, r.dqReason)
@@ -324,7 +324,41 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
 
     /** Replays an action from another meet's history here, keeping its time and description. */
     fun replay(batch: ChangeBatch, changes: List<Change>) = inBatch(batch.description, batch.at) { changes.forEach(::apply) }
+
+    // --- Undo / redo ------------------------------------------------------------------------
+    // Kept in the file so undo survives closing and reopening the meet. This is working state, not
+    // history: these writes are never recorded in the change history. The app pushes and pops in the
+    // same transaction as the edit, so the stacks always match the meet.
+
+    /** The actions on [stack], oldest first (the last one is the top). */
+    fun undoActions(stack: UndoStack): List<UndoAction> =
+        db.undoQueries.undoActions(stack.name).executeAsList().map { UndoAction(it.description, StoredDiff.decode(it.diff)) }
+
+    /** Puts [action] on top of [stack]. */
+    fun pushUndoAction(stack: UndoStack, action: UndoAction) {
+        db.undoQueries.pushUndoAction(stack.name, action.description, StoredDiff.encode(action.diff))
+    }
+
+    /** Removes the top action of [stack], if any. */
+    fun popUndoAction(stack: UndoStack) {
+        db.undoQueries.popUndoAction(stack.name)
+    }
+
+    /** Keeps only the newest [keep] actions of [stack]. */
+    fun trimUndoActions(stack: UndoStack, keep: Int) {
+        db.undoQueries.trimUndoActions(stack.name, keep.toLong())
+    }
+
+    fun clearUndoActions(stack: UndoStack) {
+        db.undoQueries.clearUndoActions(stack.name)
+    }
 }
+
+/** Which list an [UndoAction] is on. */
+enum class UndoStack { UNDO, REDO }
+
+/** An action that can be undone (or redone): what it was called and every record it changed. */
+data class UndoAction(val description: String, val diff: MeetDiff)
 
 // --- Row ↔ domain mapping ----------------------------------------------------------------------
 

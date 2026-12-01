@@ -3,6 +3,7 @@ package dev.neomeet.app.ui
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -245,5 +246,48 @@ class RestoreBackupDialogTest {
     @Test fun saysSoWhenThereAreNoBackups() = runComposeUiTest {
         setContent { RestoreBackupDialog(emptyList(), {}, {}, {}) }
         onNodeWithText("There are no backups of this meet yet.").assertExists()
+    }
+}
+
+@OptIn(ExperimentalTestApi::class)
+class BackupSettingsDialogTest {
+    @Test fun editsAndValidatesTheSettings() = runComposeUiTest {
+        var saved: dev.neomeet.app.BackupSettings? = null
+        var closed = false
+        setContent {
+            BackupSettingsDialog(
+                settings = dev.neomeet.app.BackupSettings(),
+                localFolder = "/home/c/.local/share/NeoMeet/backups",
+                onChooseFolder = { "/media/usb" },
+                onSave = { saved = it },
+                onClose = { closed = true },
+            )
+        }
+        onNodeWithTag("secondBackupFolder").assertTextEquals("None")
+        onNodeWithTag("Minutes between backups").performTextClearance()
+        onNodeWithTag("Minutes between backups").performTextInput("0")
+        onNodeWithTag("save").performClick()
+        onNodeWithText("Enter a number of minutes from 1 to 60").assertExists()
+        assertNull(saved)
+
+        onNodeWithTag("Minutes between backups").performTextClearance()
+        onNodeWithTag("Minutes between backups").performTextInput("2")
+        onNodeWithTag("chooseSecondFolder").performClick()
+        onNodeWithTag("secondBackupFolder").assertTextEquals("/media/usb")
+        onNodeWithTag("save").performClick()
+        assertEquals(dev.neomeet.app.BackupSettings(2, 20, "/media/usb"), saved)
+        assertTrue(closed)
+    }
+
+    @Test fun theSecondFolderCanBeRemoved() = runComposeUiTest {
+        var saved: dev.neomeet.app.BackupSettings? = null
+        setContent {
+            BackupSettingsDialog(dev.neomeet.app.BackupSettings(secondFolder = "E:\\"), "C:\\backups", { null }, { saved = it }, {})
+        }
+        onNodeWithTag("chooseSecondFolder").performClick() // cancelled: unchanged
+        onNodeWithTag("secondBackupFolder").assertTextEquals("E:\\")
+        onNodeWithTag("removeSecondFolder").performClick()
+        onNodeWithTag("save").performClick()
+        assertNull(saved!!.secondFolder)
     }
 }

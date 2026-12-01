@@ -1,0 +1,31 @@
+-- Undo and redo, kept in the meet so they survive closing and reopening it. Unlike the change
+-- history this is working state: rows are pushed and popped as the user edits, undoes and redoes.
+-- Writes here are never recorded in the change history.
+CREATE TABLE undo_action (
+    -- Order within a stack: the highest position is the top.
+    position INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    stack TEXT NOT NULL CHECK (stack IN ('UNDO', 'REDO')),
+    -- What the menu shows, e.g. "Delete athlete Ava Adams".
+    description TEXT NOT NULL,
+    -- JSON of a dev.neomeet.data.history.StoredDiff: every record before and after the action.
+    diff TEXT NOT NULL
+);
+
+CREATE INDEX undo_action_stack ON undo_action (stack, position);
+
+undoActions:
+SELECT description, diff FROM undo_action WHERE stack = ? ORDER BY position;
+
+pushUndoAction:
+INSERT INTO undo_action (stack, description, diff) VALUES (?, ?, ?);
+
+popUndoAction:
+DELETE FROM undo_action WHERE position = (SELECT max(position) FROM undo_action WHERE stack = :stack);
+
+trimUndoActions:
+DELETE FROM undo_action WHERE stack = :stack AND position NOT IN (
+    SELECT position FROM undo_action WHERE stack = :stack ORDER BY position DESC LIMIT :keep
+);
+
+clearUndoActions:
+DELETE FROM undo_action WHERE stack = ?;

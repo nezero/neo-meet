@@ -29,7 +29,7 @@ An overview of the open meet. Click **Edit meet** to change its settings (see [M
 | Age-up date | The date competition ages are worked out on |
 | Lanes used | The lanes swimmers are seeded into |
 | Individual events per athlete | The entry limit, if there is one |
-| Automatic backup | When the meet was last backed up (see [Undo and backups](undo-backups.md)) |
+| Automatic backup | When the meet was last backed up on this computer, and in the second backup folder if you use one (see [Undo and backups](undo-backups.md)) |
 
 ## Events
 

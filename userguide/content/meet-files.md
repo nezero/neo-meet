@@ -68,7 +68,7 @@ The history makes it possible to:
 
 Things to know:
 
-- **The history stays in the file.** Anyone you give the meet file to, or a copy made with **Save Copy As**, receives the history too. That includes details of athletes you've since deleted, such as names and birth dates.
+- **The history stays in the file.** Anyone you give the meet file to, or a copy made with **Save Copy As**, receives the history too. That includes details of athletes you've since deleted, such as names and birth dates. The file also holds the list of changes you can [undo](undo-backups.md#undo-and-redo), which can include deleted records too.
 - **The file grows a little with each change.** A whole meet's history is typically a few megabytes at most.
 - A meet created before change history existed starts its history the first time it's opened in this version. That first entry is called "History started" and records the meet as it was then.
 

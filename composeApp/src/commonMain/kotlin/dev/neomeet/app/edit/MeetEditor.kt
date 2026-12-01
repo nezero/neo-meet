@@ -26,7 +26,8 @@ import dev.neomeet.core.model.TeamId
  *
  * Every edit can be undone and redone. Each action keeps the [MeetDiff] it made; undo applies the
  * reverse diff as a new action ("Undo: …"), so the meet's change history records undos too.
- * Undo/redo history lasts while the meet is open, up to [maxUndo] actions.
+ * The undo and redo lists (up to [maxUndo] actions) are saved in the meet, in the same transaction as
+ * each edit, so they're still there after the meet is closed and reopened.
  */
 class MeetEditor(
     private val store: MeetStore,
@@ -56,6 +57,34 @@ class MeetEditor(
     /** The latest completed action that has a notice (deletions), for an "Undo" prompt. Each one is a new object. */
     var lastNotice: Action? by mutableStateOf(null)
         private set
+
+    init {
+        loadSavedActions()
+    }
+
+    /**
+     * Picks up the undo and redo lists saved in the meet. They're dropped if they can't be read or no
+     * longer match the meet (for example, if it was changed by a tool that doesn't keep them): undoing
+     * would then overwrite something else.
+     */
+    private fun loadSavedActions() {
+        val saved = try {
+            store.savedActions(ActionStack.UNDO) to store.savedActions(ActionStack.REDO)
+        } catch (e: Exception) {
+            null
+        }
+        val undo = saved?.first.orEmpty().takeLast(maxUndo)
+        val redo = saved?.second.orEmpty().takeLast(maxUndo)
+        val matches = undo.lastOrNull()?.diff?.isAppliedTo(snapshot) != false &&
+            redo.lastOrNull()?.diff?.reversed()?.isAppliedTo(snapshot) != false
+        if (saved == null || !matches) {
+            if (undo.isNotEmpty() || redo.isNotEmpty()) clearUndo()
+            return
+        }
+        undo.forEach { undoStack.addLast(Action(it.description, it.diff)) }
+        redo.forEach { redoStack.addLast(Action(it.description, it.diff)) }
+        updateLabels()
+    }
 
     fun newTeamId() = TeamId(newId())
     fun newAthleteId() = AthleteId(newId())
@@ -236,10 +265,17 @@ class MeetEditor(
             clearUndo()
             return "Can't ${verb.lowercase()} \"${action.description}\": the meet has changed since. Undo history was cleared."
         }
-        val failure = write("$verb: ${action.description}", record = false) { apply(diff) }
+        val (fromStack, toStack) = if (verb == "Undo") ActionStack.UNDO to ActionStack.REDO else ActionStack.REDO to ActionStack.UNDO
+        val failure = write("$verb: ${action.description}", record = false) {
+            apply(diff)
+            store.popAction(fromStack)
+            store.pushAction(toStack, SavedAction(action.description, action.diff))
+            store.trimActions(toStack, maxUndo)
+        }
         if (failure == null) {
             from.removeLast()
             to.addLast(action)
+            while (to.size > maxUndo) to.removeFirst()
             updateLabels()
         }
         return failure
@@ -267,6 +303,14 @@ class MeetEditor(
         undoStack.clear()
         redoStack.clear()
         updateLabels()
+        try {
+            store.transaction("Clear undo") {
+                store.clearActions(ActionStack.UNDO)
+                store.clearActions(ActionStack.REDO)
+            }
+        } catch (_: Exception) {
+            // The saved lists are checked against the meet when it's next opened, so a stale copy is harmless.
+        }
     }
 
     private fun updateLabels() {
@@ -282,31 +326,42 @@ class MeetEditor(
      */
     private fun write(action: String, notice: String? = null, record: Boolean = true, block: () -> Unit): String? {
         val before = snapshot
-        val failure = try {
-            store.transaction(action, block)
-            null
-        } catch (e: Exception) {
-            e.message ?: "The change could not be saved"
-        }
-        // Reload even after a failure: the transaction rolled back, and the view must match the file.
-        try {
-            snapshot = store.snapshot()
-            session = MeetSession(snapshot)
-        } catch (e: Exception) {
-            return failure ?: (e.message ?: "The meet could not be reloaded")
-        }
-        if (failure == null && record) {
-            val diff = MeetDiff.between(before, snapshot)
-            if (!diff.isEmpty) {
-                val done = Action(action, diff, notice)
-                undoStack.addLast(done)
-                while (undoStack.size > maxUndo) undoStack.removeFirst()
-                redoStack.clear()
-                updateLabels()
-                if (notice != null) lastNotice = done
+        var done: Action? = null
+        val after = try {
+            store.transaction(action) {
+                block()
+                val after = store.snapshot()
+                if (record) {
+                    val diff = MeetDiff.between(before, after)
+                    if (!diff.isEmpty) {
+                        // Saved in the same transaction, so the undo list always matches the meet.
+                        store.pushAction(ActionStack.UNDO, SavedAction(action, diff))
+                        store.trimActions(ActionStack.UNDO, maxUndo)
+                        store.clearActions(ActionStack.REDO)
+                        done = Action(action, diff, notice)
+                    }
+                }
+                after
             }
+        } catch (e: Exception) {
+            // The transaction rolled back. Reload anyway: the view must match the file.
+            try {
+                snapshot = store.snapshot()
+                session = MeetSession(snapshot)
+            } catch (_: Exception) {
+            }
+            return e.message ?: "The change could not be saved"
         }
-        return failure
+        snapshot = after
+        session = MeetSession(after)
+        done?.let {
+            undoStack.addLast(it)
+            while (undoStack.size > maxUndo) undoStack.removeFirst()
+            redoStack.clear()
+            updateLabels()
+            if (notice != null) lastNotice = it
+        }
+        return null
     }
 
     private fun plural(n: Int, one: String, many: String = "${one}s") = "$n ${if (n == 1) one else many}"

@@ -186,3 +186,18 @@ class RandomIdTest {
         assertNotEquals(randomId(), randomId())
     }
 }
+
+class BackupSettingsFormTest {
+    @Test fun validSettingsRoundTrip() {
+        val s = dev.neomeet.app.BackupSettings(10, 50, "/media/usb")
+        assertEquals(s, (BackupSettingsForm.of(s).validate() as FormResult.Valid).value)
+        assertEquals(dev.neomeet.app.BackupSettings(1, 1), (BackupSettingsForm(" 1 ", "1", "  ").validate() as FormResult.Valid).value)
+    }
+
+    @Test fun outOfRangeOrNotANumber() {
+        val errors = (BackupSettingsForm("0", "abc").validate() as FormResult.Invalid).errors
+        assertEquals(setOf(BackupSettingsForm.INTERVAL_FIELD, BackupSettingsForm.KEEP_FIELD), errors.keys)
+        assertIs<FormResult.Invalid>(BackupSettingsForm("61", "20").validate())
+        assertIs<FormResult.Invalid>(BackupSettingsForm("5", "201").validate())
+    }
+}

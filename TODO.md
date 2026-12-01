@@ -33,8 +33,10 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Compact / purge history (privacy requests for deleted athletes, very long meets): a new file whose history starts with a baseline
 - [x] **P0** Undo/redo for every edit: `MeetDiff` per action in `MeetEditor`, applied as a new recorded action ("Undo: …"); Edit menu + shortcuts, "Undo" prompt after deletions; refuses if the records changed since; last 100 actions per session
 - [x] **P0** Automatic backups (on open, every 5 min if changed, on close) to the per-user app-data folder, newest 20 per meet; File → Restore from Backup (as a new file) and Open Backups Folder
-- [ ] **P1** Backup settings: interval, number kept, a second backup folder (e.g. a USB stick or network drive)
-- [ ] **P1** Keep undo history across reopening a meet (rebuild it from the change history)
+- [x] **P1** Backup settings (File → Backup Settings): interval, number kept, a second backup folder (e.g. a USB stick or network drive) that catches up when reconnected
+- [x] **P1** Keep undo/redo across reopening a meet: stacks stored in the file (`undo_action`, schema v3), written in the edit's transaction, dropped on open if they no longer match
+- [ ] **P2** Check the second-folder picker on real OSes (JFileChooser on Windows/Linux, native folder dialog on macOS; not checkable headless)
+- [ ] **P2** Purge deleted athletes' personal data from the saved undo list together with the history purge
 - [ ] **P1** Verify Ctrl+Z inside a text field undoes typing, not a meet change, on all three OSes (menu accelerators; not checkable headless)
 - [ ] **P1** Data integrity check (orphaned entries, duplicate athletes, swimmers in two lanes)
 - [ ] **P1** Preferences: name format (Last, First / First Last), time display, default lanes, colour theme

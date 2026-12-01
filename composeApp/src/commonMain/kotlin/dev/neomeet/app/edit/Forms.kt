@@ -352,3 +352,25 @@ data class EntryForm(
         }.copy(seedTime = entry.seedTime?.format() ?: "", seedCourse = entry.seedCourse, exhibition = entry.exhibition)
     }
 }
+
+// --- Backup settings ---------------------------------------------------------------------------
+
+data class BackupSettingsForm(val interval: String = "", val keep: String = "", val secondFolder: String? = null) {
+    fun validate(): FormResult<dev.neomeet.app.BackupSettings> {
+        val p = Problems()
+        val range = dev.neomeet.app.BackupSettings.INTERVAL_RANGE
+        val keepRange = dev.neomeet.app.BackupSettings.KEEP_RANGE
+        val minutes = interval.trim().toIntOrNull()
+        if (minutes == null || minutes !in range) p.add(INTERVAL_FIELD, "Enter a number of minutes from ${range.first} to ${range.last}")
+        val kept = keep.trim().toIntOrNull()
+        if (kept == null || kept !in keepRange) p.add(KEEP_FIELD, "Enter a number from ${keepRange.first} to ${keepRange.last}")
+        return p.result { dev.neomeet.app.BackupSettings(minutes!!, kept!!, secondFolder?.blankToNull()) }
+    }
+
+    companion object {
+        const val INTERVAL_FIELD = "interval"
+        const val KEEP_FIELD = "keep"
+
+        fun of(s: dev.neomeet.app.BackupSettings) = BackupSettingsForm(s.intervalMinutes.toString(), s.keep.toString(), s.secondFolder)
+    }
+}
