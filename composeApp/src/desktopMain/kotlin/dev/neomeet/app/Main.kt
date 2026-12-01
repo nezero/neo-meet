@@ -48,6 +48,7 @@ fun main(args: Array<String>) = application {
         state = rememberWindowState(width = 1280.dp, height = 800.dp),
     ) {
         fun openDialog() = chooseMeetFile(window, "Open Meet", save = false)?.let(controller::open)
+        fun openUserGuide() = UserGuide.open()?.let(controller::reportError)
         fun newSampleDialog() =
             chooseMeetFile(window, "New Meet", save = true, suggestedName = "Sample Meet.neomeet")?.let(controller::createFromSample)
 
@@ -65,6 +66,9 @@ fun main(args: Array<String>) = application {
                 }
                 Item("Close Meet", shortcut = shortcut(Key.W), enabled = controller.file != null, onClick = controller::closeMeet)
             }
+            Menu("Help", mnemonic = 'H') {
+                Item("User Guide", shortcut = KeyShortcut(Key.F1), onClick = ::openUserGuide)
+            }
         }
 
         val session = controller.session
@@ -74,6 +78,7 @@ fun main(args: Array<String>) = application {
                 onNewSample = ::newSampleDialog,
                 onOpen = ::openDialog,
                 onOpenRecent = { controller.open(controller.recent[it]) },
+                onOpenGuide = ::openUserGuide,
             )
         } else {
             App(session)

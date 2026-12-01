@@ -7,7 +7,8 @@ in Kotlin with Compose Multiplatform.
 Neo Meet is a **desktop app**. It installs on any Windows, macOS or Linux laptop with a bundled Java
 runtime (no separate Java install) and runs fully offline. Mobile is not a goal for now.
 
-See [TODO.md](TODO.md) for the feature roadmap.
+See [TODO.md](TODO.md) for the feature roadmap. The end-user guide is written in `userguide/content/`.
+It's built with `./gradlew :userguide:buildUserGuide`, and the app opens it from Help → User Guide.
 
 ## Project layout
 
@@ -22,6 +23,7 @@ neo-meet/
 │       ├── scoring/          # ScoringRules, Scorer, team standings
 │       └── validation/       # EntryValidator (eligibility, limits, qualifying times)
 ├── data/                     # Persistence: SQLDelight schema (src/commonMain/sqldelight), MeetRepository, MeetFile
+├── userguide/                # Web user guide: content/*.md + theme → static HTML (bundled into the app)
 ├── composeApp/               # Compose Desktop UI
 │   └── src/
 │       ├── commonMain/       # Screens, theme, MeetSession, sample data
@@ -44,7 +46,8 @@ Design rules:
 ```bash
 ./gradlew check                          # all tests on every available target
 ./gradlew :core:jvmTest                  # fast feedback loop for domain logic
-./gradlew :composeApp:run                # launch the desktop app (with sample meet data)
+./gradlew :composeApp:run                # launch the desktop app
+./gradlew :userguide:buildUserGuide      # build the user guide into userguide/build/site
 ./gradlew :composeApp:createDistributable               # unpacked app with bundled runtime (any OS)
 ./gradlew :composeApp:packageDistributionForCurrentOS   # installer for this OS (msi+exe / dmg / deb+rpm)
 ```

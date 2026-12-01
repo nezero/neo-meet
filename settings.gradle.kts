@@ -20,3 +20,4 @@ dependencyResolutionManagement {
 include(":core")
 include(":data")
 include(":composeApp")
+include(":userguide")

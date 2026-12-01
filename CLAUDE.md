@@ -5,6 +5,10 @@ Guidance for Claude Code (and humans) working in this repository.
 > **Keep this file up to date.** Any change to the build, module layout, commands, conventions or
 > gotchas listed here must update this file in the same commit. When you learn something non-obvious
 > about the project (a pitfall, a decision, a workaround), add it here.
+>
+> **Keep the user guide up to date too.** Every user-visible change (new screen, menu item, shortcut,
+> behaviour, error message) must update `userguide/content/` and `whats-new.md` in the same commit.
+> See "User guide" below.
 
 ## What this is
 
@@ -29,7 +33,8 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 |---|---|---|
 | `:core` | JVM, wasm | Pure domain logic: `model/`, `time/`, `seeding/`, `results/`, `scoring/`, `validation/`. No I/O, no UI. |
 | `:data` | JVM | SQLDelight schema (`src/commonMain/sqldelight`), `MeetRepository` (row ↔ domain mapping), `MeetFile` (open/create/copy `.neomeet` files, `jvmMain`). |
-| `:composeApp` | JVM (`desktop`) | `commonMain`: screens, theme, `MeetSession`, `SampleMeet`. `desktopMain`: `Main.kt` (window, File menu), `MeetController`, `RecentMeets`. |
+| `:composeApp` | JVM (`desktop`) | `commonMain`: screens, theme, `MeetSession`, `SampleMeet`. `desktopMain`: `Main.kt` (window, File/Help menus), `MeetController`, `RecentMeets`, `UserGuide`. |
+| `:userguide` | JVM | Markdown → static HTML user guide generator. Content in `userguide/content/`, theme in `userguide/theme/`. |
 
 `:core` keeps its wasm target so that a web results viewer can be added later without a rewrite.
 
@@ -45,6 +50,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 ./gradlew :composeApp:packageDistributionForCurrentOS
 ./gradlew :composeApp:suggestRuntimeModules      # after adding any JVM dependency (see below)
 ./gradlew :data:generateCommonMainMeetDbSchema   # after adding a schema migration
+./gradlew :userguide:buildUserGuide              # user guide → userguide/build/site (fails on broken links)
 ```
 
 - A JDK 17+ is required. If `java` isn't found, point `JAVA_HOME` at a JDK. There may be no system JDK on the dev machine.
@@ -59,6 +65,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 - "No time" (NT) is a `null` `SwimTime`, never a sentinel value. Times are stored as integer hundredths.
 - IDs are `@JvmInline value class`es (`AthleteId`, `TeamId`, `EventId`, `EntryId`) wrapping strings.
 - Package root: `dev.neomeet`.
+- The product version lives in `gradle.properties` (`neomeet.version`). It's used for the installers and the guide footer. MSI/DMG require MAJOR ≥ 1.
 - Commits: the repo has a repo-local git identity. Work so far has been committed straight to `main` and pushed to `origin` (`git@github.com:nezero/neo-meet.git`).
 
 ## Persistence rules (`:data`)
@@ -80,6 +87,17 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 - Never change the Windows `upgradeUuid`. Windows uses it to upgrade installs in place.
 - `composeApp` has a single target. JVM-only APIs (anything from `:data`, `java.*`) belong in `desktopMain`, not `commonMain`.
 - Installers can only be built on their own OS.
+
+## User guide (`:userguide`)
+
+- A web user guide, written in Markdown, built by our own small generator (commonmark-java). There's no Python or Node toolchain.
+- **Content:** `userguide/content/*.md`. Page order and sections are in `content/nav.txt` (`# Section`, then `file.md` or `file.md | Sidebar label`). Every `.md` must be listed exactly once, and `index.md` comes first. Put images under `content/images/`.
+- **Writing style:** user-facing, task-oriented, short sentences. Document only what the app actually does today; mark planned things as planned. Callouts: a block quote starting with `> **Tip:**`, `**Note:**`, `**Warning:**` or `**Important:**`. Keys: `<kbd>Ctrl</kbd>`. Link to other pages as `page.md#heading-id`, never `.html`.
+- **Checks:** the build fails on broken page links, missing anchors, missing images, pages left out of `nav.txt` and pages without a `# Title`. `RealGuideTest` runs the same checks during `check`.
+- **Output:** relative-linked static HTML with offline search (`assets/search-index.js`, loaded with a `<script>` tag rather than fetched, so it works over `file://`), light/dark theme, and a mobile layout.
+- **In the app:** `:composeApp` bundles the built site via the `userGuideSite` configuration → `syncUserGuide` → `appResources/common/userguide`. `UserGuide.open()` opens `index.html` in the browser: Help → User Guide (<kbd>F1</kbd>), and the link on the welcome screen.
+- **Visual checks without a display:** use headless Chrome, e.g. `google-chrome --headless=new --no-sandbox --window-size=1400,1000 --screenshot=out.png file://$PWD/userguide/build/site/index.html`. Add `--force-dark-mode` for dark mode and `--window-size=390,844` for phones. Write screenshots to the scratchpad, not the repo.
+- Screenshots of the app itself still need a machine with a display (tracked in TODO.md).
 
 ## Known approximations / open decisions
 

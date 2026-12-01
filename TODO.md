@@ -59,6 +59,16 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Serial (USB-to-RS232) and network connections to timing consoles, with port auto-detection
 - [ ] **P2** Battery-friendly: no background CPU use when idle
 
+## 0d. User guide
+- [x] Web user guide built from Markdown (`:userguide`), with offline search, light/dark theme and mobile layout
+- [x] Build fails on broken links/anchors/images and on pages missing from the navigation
+- [x] Bundled with the app; Help → User Guide (F1) and a link on the welcome screen
+- [x] Pages: welcome, installing, first meet, meet files, main window, heat sheets & seeding, shortcuts, troubleshooting, what's new
+- [ ] **P1** Screenshots of the app in the guide (needs a machine with a display)
+- [ ] **P1** Publish the guide online (e.g. GitHub Pages) as well as in the app
+- [ ] **P1** Context help: a "?" on each screen that opens the matching guide page
+- [ ] **P2** Printable PDF version of the guide for meet officials
+
 ## 1. Meet setup
 - [x] Meet model: name, dates, course, pool, age-up date, individual entry limit
 - [x] Courses SCY / SCM / LCM with SDIF course codes

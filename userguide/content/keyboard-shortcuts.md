@@ -1,0 +1,29 @@
+# Keyboard shortcuts
+
+On a Mac, use <kbd>⌘</kbd> (Command) wherever this page says <kbd>Ctrl</kbd>.
+
+## Meets
+
+| Action | Windows and Linux | macOS |
+|---|---|---|
+| New meet from sample data | <kbd>Ctrl</kbd>+<kbd>N</kbd> | <kbd>⌘</kbd>+<kbd>N</kbd> |
+| Open a meet | <kbd>Ctrl</kbd>+<kbd>O</kbd> | <kbd>⌘</kbd>+<kbd>O</kbd> |
+| Save a copy of the meet | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> |
+| Close the meet | <kbd>Ctrl</kbd>+<kbd>W</kbd> | <kbd>⌘</kbd>+<kbd>W</kbd> |
+
+## Help
+
+| Action | Key |
+|---|---|
+| Open this user guide | <kbd>F1</kbd> |
+
+On many laptops you need to hold <kbd>Fn</kbd> while pressing <kbd>F1</kbd>.
+
+## In this guide
+
+| Action | Key |
+|---|---|
+| Search | <kbd>/</kbd> |
+| Move through search results | <kbd>↑</kbd> <kbd>↓</kbd> |
+| Open the selected result | <kbd>Enter</kbd> |
+| Clear the search | <kbd>Esc</kbd> |

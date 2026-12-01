@@ -31,6 +31,21 @@ kotlin {
     }
 }
 
+// The user guide (built by :userguide) is bundled with the app so Help → User Guide works offline.
+val userGuide = configurations.create("userGuide") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+dependencies {
+    add(userGuide.name, project(mapOf("path" to ":userguide", "configuration" to "userGuideSite")))
+}
+val appResourcesDir = layout.buildDirectory.dir("appResources")
+val syncUserGuide = tasks.register<Sync>("syncUserGuide") {
+    from(userGuide)
+    into(appResourcesDir.map { it.dir("common/userguide") })
+}
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(syncUserGuide) }
+
 compose.desktop {
     application {
         mainClass = "dev.neomeet.app.MainKt"
@@ -40,7 +55,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg, TargetFormat.Deb, TargetFormat.Rpm)
             packageName = "NeoMeet"
-            packageVersion = "1.0.0"
+            packageVersion = providers.gradleProperty("neomeet.version").get()
+            appResourcesRootDir.set(appResourcesDir)
             description = "Swim meet manager"
             vendor = "Neo Meet"
 

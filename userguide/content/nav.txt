@@ -1,0 +1,17 @@
+// Order of pages in the guide. "# Title" starts a section; every other line is a page file.
+// Every .md file in this folder must be listed here exactly once.
+
+# Getting started
+index.md | Welcome
+installing.md
+first-meet.md
+
+# Using Neo Meet
+meet-files.md
+main-window.md
+heat-sheets.md
+
+# Reference
+keyboard-shortcuts.md
+troubleshooting.md
+whats-new.md

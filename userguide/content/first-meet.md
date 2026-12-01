@@ -1,0 +1,35 @@
+# Your first meet
+
+This walkthrough creates a practice meet filled with sample data, so you can explore Neo Meet without typing anything in.
+
+## 1. Create a meet from sample data
+
+1. Start Neo Meet. The welcome screen appears.
+2. Click **New meet from sample data…** (or press <kbd>Ctrl</kbd>+<kbd>N</kbd>, or <kbd>⌘</kbd>+<kbd>N</kbd> on a Mac).
+3. Pick a folder and a name, for example `Practice Meet`, and click **Save**.
+
+Neo Meet creates the file `Practice Meet.neomeet` and opens it. The sample meet has four teams, 96 athletes and 24 events in a short course yards pool with eight lanes.
+
+## 2. Look at the meet overview
+
+Click **Meet** in the bar on the left. You'll see the meet's name and dates, plus totals for teams, athletes, events and entries.
+
+## 3. Preview a heat sheet
+
+1. Click **Events**.
+2. Pick an event from the list on the left. The number on the right of each event is how many swimmers are entered.
+3. The heat sheet appears on the right, with each swimmer's lane, name, team and seed time.
+4. Switch between **Standard seeding** and **Circle seed top 3** to compare the two ways of building heats.
+
+[Heat sheets and seeding](heat-sheets.md) explains exactly how swimmers are placed.
+
+## 4. Find an athlete
+
+1. Click **Athletes**.
+2. Type part of a name or a team name in **Search name or team**. The list filters as you type.
+
+## 5. Close and reopen
+
+Close Neo Meet. There's nothing to save, because every change is saved as you go. When you start Neo Meet again, it reopens the meet you had open.
+
+> **Tip:** The practice meet is an ordinary file. Delete it when you're done, or keep it to try things out without touching a real meet.

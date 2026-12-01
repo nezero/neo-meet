@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · Neo Meet User Guide</title>
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" type="button" aria-label="Show contents" aria-expanded="false" aria-controls="sidebar">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Neo Meet <span class="brand-sub">User Guide</span></a>
+  <div class="search" role="search">
+    <input id="search" type="search" placeholder="Search the guide" aria-label="Search the guide" autocomplete="off" spellcheck="false">
+    <kbd class="search-hint" aria-hidden="true">/</kbd>
+    <ol id="search-results" class="search-results" role="listbox" hidden></ol>
+  </div>
+</header>
+<div class="layout">
+  <aside id="sidebar" class="sidebar">{{nav}}</aside>
+  <main class="content" id="main">
+    <article>{{content}}</article>
+    <nav class="pager" aria-label="Previous and next page">{{pager}}</nav>
+    <footer class="footer">Neo Meet {{version}} · This guide is included with the app and works offline.</footer>
+  </main>
+  <aside class="toc">{{toc}}</aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/guide.js"></script>
+</body>
+</html>

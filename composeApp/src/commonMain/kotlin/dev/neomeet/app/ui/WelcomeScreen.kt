@@ -30,6 +30,7 @@ fun WelcomeScreen(
     onNewSample: () -> Unit,
     onOpen: () -> Unit,
     onOpenRecent: (Int) -> Unit,
+    onOpenGuide: () -> Unit,
 ) {
     NeoMeetTheme {
         Surface(Modifier.fillMaxSize()) {
@@ -46,6 +47,7 @@ fun WelcomeScreen(
                         Button(onClick = onOpen) { Text("Open meet…") }
                         OutlinedButton(onClick = onNewSample) { Text("New meet from sample data…") }
                     }
+                    TextButton(onClick = onOpenGuide) { Text("New to Neo Meet? Open the user guide (F1)") }
                     if (recent.isNotEmpty()) {
                         Spacer(Modifier.height(32.dp))
                         Text("Recent meets", style = MaterialTheme.typography.titleMedium)

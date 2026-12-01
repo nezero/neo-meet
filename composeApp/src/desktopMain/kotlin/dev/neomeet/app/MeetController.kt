@@ -54,6 +54,11 @@ class MeetController(
         session = null
     }
 
+    /** Shows [message] in the error dialog. */
+    fun reportError(message: String) {
+        error = message
+    }
+
     fun dismissError() {
         error = null
     }
