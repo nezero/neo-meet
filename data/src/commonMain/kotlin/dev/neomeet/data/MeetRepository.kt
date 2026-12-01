@@ -283,6 +283,9 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     /** Whether any change has been recorded. */
     fun hasHistory(): Boolean = db.changeLogQueries.countBatches().executeAsOne() > 0
 
+    /** Id of the latest recorded action, or `null` if there's none. Changes whenever the meet changes. */
+    fun lastBatchId(): Long? = db.changeLogQueries.lastBatchId().executeAsOne().last_id
+
     /** Every recorded action, oldest first. */
     fun batches(): List<ChangeBatch> = db.changeLogQueries.batches().executeAsList().map {
         ChangeBatch(it.id, it.at, it.description, it.schema_version, it.changes)

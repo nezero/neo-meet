@@ -57,5 +57,8 @@ SELECT * FROM change_log WHERE record_id = ? ORDER BY seq;
 lastBatchAtOrBefore:
 SELECT max(id) AS last_id FROM change_batch WHERE at <= ?;
 
+lastBatchId:
+SELECT max(id) AS last_id FROM change_batch;
+
 countBatches:
 SELECT count(*) FROM change_batch;

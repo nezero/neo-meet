@@ -226,6 +226,114 @@ class MeetEditorTest {
         assertNull(file.verifyHistory())
     }
 
+    // --- Undo / redo ---------------------------------------------------------------------------
+
+    private fun fileState() = file.repository.snapshot().let {
+        listOf(it.meet, it.teams.toSet(), it.athletes.toSet(), it.events.toSet(), it.entries.toSet(), it.results.toSet())
+    }
+
+    /** Runs [edit], then checks undo restores the file exactly and redo brings the edit back. */
+    private fun assertUndoable(description: String, edit: () -> String?) {
+        val before = fileState()
+        assertNull(edit())
+        val after = fileState()
+        assertTrue(before != after, "the edit changed something")
+        assertEquals(description, editor.undoDescription)
+        assertNull(editor.undo())
+        assertEquals(before, fileState(), "undo restores the meet exactly")
+        assertEquals(description, editor.redoDescription)
+        assertNull(editor.redo())
+        assertEquals(after, fileState(), "redo brings the edit back")
+        assertNull(editor.undo())
+        assertEquals(before, fileState())
+        assertViewMatchesFile()
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun everyKindOfEditCanBeUndoneAndRedone() {
+        assertUndoable("Edit meet setup") { editor.saveMeet(meet.copy(name = "Renamed", course = Course.LCM)) }
+        assertUndoable("Add team RT (Riptide)") { editor.saveTeam(Team(TeamId("rt"), "RT", "Riptide")) }
+        assertUndoable("Edit team AQ (Aqua)") { editor.saveTeam(aq.copy(name = "Aqua")) }
+        assertUndoable("Delete team BS (Bay Sharks)") { editor.deleteTeam(bs.id) }
+        assertUndoable("Add athlete Zoe Chen") { editor.saveAthlete(Athlete(AthleteId("z"), "Zoe", "Chen", Gender.FEMALE, LocalDate(2013, 1, 1), bs.id)) }
+        assertUndoable("Edit athlete Mia Baker") { editor.saveAthlete(mia.copy(registrationId = "R1")) }
+        assertUndoable("Delete athlete Ava Adams") { editor.deleteAthlete(ava.id) }
+        assertUndoable("Add event 3: Men 50 Yard Backstroke") { editor.saveEvent(Event(EventId("b"), 3, EventGender.MALE, AgeGroup.OPEN, 50, Stroke.BACKSTROKE)) }
+        assertUndoable("Delete event 1: Girls 11-12 100 Yard Freestyle") { editor.deleteEvent(free.id) }
+        assertUndoable("Enter Baker, Mia in event 1") { editor.saveEntry(Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id))) }
+        assertUndoable("Remove Adams, Ava from event 1") { editor.deleteEntry(avaFree.id) }
+    }
+
+    @Test fun undoRestoresResultsDeletedWithAnEvent() {
+        val result = dev.neomeet.core.results.Result(avaFree, SwimTime.of(1, 3), splits = listOf(SwimTime.of(seconds = 31)))
+        file.repository.saveResult(result)
+        val reloaded = MeetEditor(RepositoryStore(file.repository))
+        assertNull(reloaded.deleteEvent(free.id))
+        assertTrue(file.repository.results().isEmpty())
+        assertNull(reloaded.undo())
+        assertEquals(listOf(result), file.repository.results())
+    }
+
+    @Test fun undoAndRedoAreRecordedInTheHistory() {
+        editor.saveTeam(Team(TeamId("rt"), "RT", "Riptide"))
+        editor.undo()
+        editor.redo()
+        assertEquals(
+            listOf("Add team RT (Riptide)", "Undo: Add team RT (Riptide)", "Redo: Add team RT (Riptide)"),
+            file.repository.batches().takeLast(3).map { it.description },
+        )
+    }
+
+    @Test fun aNewEditClearsRedoAndOrderIsLastInFirstOut() {
+        editor.saveTeam(Team(TeamId("t1"), "T1", "One"))
+        editor.saveTeam(Team(TeamId("t2"), "T2", "Two"))
+        assertNull(editor.undo())
+        assertEquals("Add team T2 (Two)", editor.redoDescription)
+        assertEquals("Add team T1 (One)", editor.undoDescription)
+        editor.saveTeam(Team(TeamId("t3"), "T3", "Three"))
+        assertNull(editor.redoDescription)
+        assertEquals("There's nothing to redo", editor.redo())
+        assertNull(editor.undo())
+        assertNull(editor.undo())
+        assertNull(editor.undoDescription)
+        assertEquals("There's nothing to undo", editor.undo())
+        assertEquals(setOf("AQ", "BS"), session.teams.map { it.code }.toSet())
+    }
+
+    @Test fun refusedAndFailedEditsAreNotUndoable() {
+        assertNotNull(editor.saveTeam(Team(TeamId("x"), "AQ", "Duplicate")))
+        assertNull(editor.undoDescription)
+    }
+
+    @Test fun undoHistoryIsLimited() {
+        val small = MeetEditor(RepositoryStore(file.repository), maxUndo = 2)
+        repeat(3) { small.saveTeam(Team(TeamId("t$it"), "T$it", "Team $it")) }
+        assertNull(small.undo())
+        assertNull(small.undo())
+        assertEquals("There's nothing to undo", small.undo())
+        assertEquals(1, small.session.teams.count { it.code.startsWith("T") })
+    }
+
+    @Test fun undoRefusesIfTheRecordsChangedBehindItsBack() {
+        editor.saveTeam(aq.copy(name = "Aqua"))
+        editor.saveTeam(Team(TeamId("rt"), "RT", "Riptide"))
+        file.repository.saveTeam(aq.copy(name = "Changed elsewhere")) // not through the editor
+        assertNull(editor.undo(), "undoing an unrelated record is still safe")
+        val message = editor.undo()
+        assertTrue(message!!.startsWith("Can't undo \"Edit team AQ (Aqua)\""), message)
+        assertEquals("Changed elsewhere", file.repository.teams().single { it.id == aq.id }.name, "nothing overwritten")
+        assertEquals("Changed elsewhere", session.team(aq.id)!!.name, "view refreshed")
+        assertNull(editor.undoDescription)
+        assertNull(editor.redoDescription)
+    }
+
+    @Test fun deletionsAnnounceThemselvesForAnUndoPrompt() {
+        editor.saveTeam(Team(TeamId("rt"), "RT", "Riptide"))
+        assertNull(editor.lastNotice)
+        editor.deleteAthlete(ava.id)
+        assertEquals("Deleted Ava Adams", editor.lastNotice!!.notice)
+    }
+
     @Test fun storeFailuresAreReportedAndTheViewStaysInSync() {
         // Bypass the editor's own check so the database constraint fires (and the transaction rolls back).
         val store = object : dev.neomeet.app.edit.MeetStore by RepositoryStore(file.repository) {

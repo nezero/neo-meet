@@ -60,6 +60,7 @@ written straight to disk, and there is no "Save" step. To carry on a meet on ano
 - The SQLite header holds `application_id` = `NEOM`, which lets the app reject other SQLite databases. `user_version` holds the schema version.
 - The rollback journal is used instead of WAL. That keeps the meet in a single file with no `-wal`/`-shm` side files that could be left behind when the file is copied.
 - Opening an older file upgrades it in place, after first saving a copy next to it as `name.v<old>.neomeet`. A file from a newer app version is refused, never modified.
+- **Undo/redo** is computed per action as a `MeetDiff` (`:core`) and applied as a new recorded action. **Automatic backups** go to the per-user app-data folder (`BackupStore`), not next to the meet.
 - **Change history:** every write is also recorded in `change_batch` / `change_log` inside the file, in the same transaction, as versioned JSON (`dev.neomeet.data.history.Change`). Replaying it from an empty meet rebuilds the meet at any point. To inspect a file:
   `./gradlew :data:meetHistory --args="log /abs/path/meet.neomeet"` (also `record`, `show`, `verify`, `restore`; it works on a copy, so the file is never modified).
 

@@ -12,6 +12,7 @@ main-window.md
 meet-setup.md
 entries.md
 heat-sheets.md
+undo-backups.md | Undo and backups
 
 # Reference
 keyboard-shortcuts.md

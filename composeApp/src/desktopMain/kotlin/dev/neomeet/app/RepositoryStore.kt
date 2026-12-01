@@ -11,6 +11,7 @@ import dev.neomeet.core.model.Meet
 import dev.neomeet.core.model.MeetSnapshot
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
+import dev.neomeet.core.results.Result
 import dev.neomeet.data.MeetRepository
 
 /** [MeetStore] backed by the open meet file: every edit is committed to disk immediately. */
@@ -26,4 +27,6 @@ class RepositoryStore(private val repository: MeetRepository) : MeetStore {
     override fun deleteEvent(id: EventId) = repository.deleteEvent(id)
     override fun saveEntry(entry: Entry) = repository.saveEntry(entry)
     override fun deleteEntry(id: EntryId) = repository.deleteEntry(id)
+    override fun saveResult(result: Result) = repository.saveResult(result)
+    override fun deleteResult(entryId: EntryId) = repository.deleteResult(entryId)
 }

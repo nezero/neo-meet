@@ -2,6 +2,8 @@ package dev.neomeet.app.ui
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -156,6 +158,32 @@ class EditingUiTest {
         assertEquals("Keyboard Club", file.repository.teams().single { it.code == "KB" }.name)
     }
 
+    @Test fun deletingOffersUndo() = withApp { file, editor ->
+        val event = editor.session.events.first()
+        val entry = editor.session.entriesFor(event.id).minBy { editor.session.swimmerName(it.swimmer) }
+        val name = editor.session.swimmerName(entry.swimmer)
+        onNodeWithTag("delete $name").performClick()
+        onNodeWithTag("confirm").performClick()
+        onNodeWithText("Removed $name from event ${event.number}").assertExists()
+        assertTrue(file.repository.entries().none { it.id == entry.id })
+        onNodeWithText("Undo").performClick()
+        waitForIdle()
+        assertTrue(file.repository.entries().any { it.id == entry.id }, "Undo in the prompt restored the entry")
+        assertEquals("Remove $name from event ${event.number}", editor.redoDescription)
+    }
+
+    @Test fun dialogsAreTrackedSoUndoShortcutsCanBeDisabled() = withApp { _, _ ->
+        assertEquals(false, OpenDialogs.any)
+        onNodeWithTag("nav Teams").performClick()
+        onNodeWithTag("Add team").performClick()
+        waitForIdle()
+        onNodeWithTag("Code").assertExists()
+        assertEquals(true, OpenDialogs.any)
+        onNodeWithText("Cancel").performClick()
+        waitForIdle()
+        assertEquals(false, OpenDialogs.any)
+    }
+
     @Test fun cancelLeavesTheMeetUnchanged() = withApp { file, _ ->
         val before = file.repository.snapshot()
         onNodeWithTag("nav Teams").performClick()
@@ -195,5 +223,27 @@ class NewMeetUiTest {
             onNodeWithTag("nav Meet").performClick()
             onAllNodesWithText("Meet setup").fetchSemanticsNodes().let { assertTrue(it.isEmpty(), "setup opens only once") }
         }
+    }
+}
+
+@OptIn(ExperimentalTestApi::class)
+class RestoreBackupDialogTest {
+    @Test fun restoreIsEnabledOnceABackupIsChosen() = runComposeUiTest {
+        var restored: Int? = null
+        setContent {
+            RestoreBackupDialog(
+                listOf(BackupChoice("Today at 09:35:00", "after change 12 · 40 KB"), BackupChoice("Today at 09:30:00", "after change 9 · 39 KB")),
+                onRestore = { restored = it }, onOpenFolder = {}, onDismiss = {},
+            )
+        }
+        onNodeWithTag("restore").assertIsNotEnabled()
+        onNodeWithTag("backup 1").performClick()
+        onNodeWithTag("restore").assertIsEnabled().performClick()
+        assertEquals(1, restored)
+    }
+
+    @Test fun saysSoWhenThereAreNoBackups() = runComposeUiTest {
+        setContent { RestoreBackupDialog(emptyList(), {}, {}, {}) }
+        onNodeWithText("There are no backups of this meet yet.").assertExists()
     }
 }

@@ -1,7 +1,5 @@
 package dev.neomeet.app
 
-import java.awt.Desktop
-import java.net.URI
 import java.nio.file.Path
 import kotlin.io.path.exists
 
@@ -18,25 +16,10 @@ object UserGuide {
     fun open(page: Path? = indexPage()): String? {
         page ?: return "The user guide isn't included in this build of Neo Meet."
         return try {
-            browse(page.toUri())
+            SystemOpener.browse(page.toUri())
             null
         } catch (e: Exception) {
             "Couldn't open the user guide in a web browser (${e.message}). You can open it directly: $page"
         }
-    }
-
-    private fun browse(uri: URI) {
-        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-            Desktop.getDesktop().browse(uri)
-            return
-        }
-        // Some Linux desktops don't support java.awt.Desktop; fall back to the platform opener.
-        val os = System.getProperty("os.name").lowercase()
-        val command = when {
-            "win" in os -> listOf("rundll32", "url.dll,FileProtocolHandler", uri.toString())
-            "mac" in os -> listOf("open", uri.toString())
-            else -> listOf("xdg-open", uri.toString())
-        }
-        ProcessBuilder(command).start()
     }
 }

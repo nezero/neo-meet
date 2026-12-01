@@ -76,12 +76,21 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 - **Every change goes through `MeetEditor`** (`edit/MeetEditor.kt`). It checks rules that span records (unique team code, unique event number per round, duplicate entries, relay vs individual), writes in **one** `MeetStore` transaction, then rebuilds `session` from the store, so the view always equals the file. Edits return `null` on success or a user-facing message; they never throw. Screens must not call the repository directly.
 - `MeetStore` is an interface in `commonMain` because `commonMain` can't see `:data`. `RepositoryStore` (`desktopMain`) adapts `MeetRepository` to it.
 - **Text-input validation lives in form classes** (`edit/Forms.kt`: `MeetForm`, `TeamForm`, `AthleteForm`, `EventForm`, `EntryForm`). They hold raw text and return `FormResult.Valid` or `Invalid(field → message)`. Unit-test them in `commonTest`. Dialogs (`ui/EditDialogs.kt`) only wire fields to forms.
+- **Undo/redo** lives in `MeetEditor`: every successful `write(...)` stores an `Action(description, MeetDiff)` (`:core` `MeetDiff.between(before, after)`). Undo applies `diff.reversed()` through the store as a new action "Undo: …" (so the change history records it); redo applies the diff. Before applying it re-reads the store and checks `isAppliedTo`; on mismatch it refuses and clears both stacks. Apply order: delete results/entries → upsert parents→children → delete events/athletes/teams. New store writes must go through `write(...)` to be undoable. Deletions pass a `notice` → the "Undo" snackbar in `App`.
+- `OpenDialogs.Track()` must be called by every dialog (FormDialog, ConfirmDialog, MessageDialog, RestoreBackupDialog do). Main disables Undo/Redo menu items while any dialog is open so a shortcut can't change the meet under a form.
 - Eligibility problems on entries are **warnings, not errors** (the referee can allow exceptions). Hard rules (duplicates, wrong entry type) are refused by `MeetEditor`.
 - Deletes: deleting an athlete deletes their individual entries and removes them from relay legs; a team can only be deleted once it has no athletes (`teamDeleteBlocker`); deleting an event cascades. Confirm dialogs state the impact.
 - Screens remember **ids**, not records, for selection (records are replaced on every reload). `Main.kt` wraps `App` in `key(editor)` so a different meet starts with fresh screen state.
 - **UI tests** (`desktopTest/.../ui/EditingUiTest.kt`) run headless with `runComposeUiTest` and check the result in the meet file. Find nodes by test tag: nav rail `nav Events`; text fields use their label (`Team name`); chips `Label=Option` (`Gender=F`); dialog buttons `save`, `confirm`; inline error `formError`; row buttons `edit AQ` / `delete AQ`. Rows of a `LazyColumn` that are off-screen aren't in the tree: search or scroll first.
 - Material 3 `AlertDialog` doesn't close on Escape on desktop. `FormDialog` handles Escape itself. Enter in a field saves via `KeyboardActions(onDone)`.
 - **Screenshots** (`Screenshots.kt`) render the app headless at 1280×800 and crop dialogs. They only run with `-Pscreenshots=<dir>`. The guide's images in `userguide/content/images/app/` come from it: regenerate them when a screen the guide shows changes, and look at them (Read the PNGs) to check layout.
+
+## Automatic backups (`composeApp/desktopMain/Backups.kt`)
+
+- `BackupStore` writes `VACUUM INTO` copies to the per-user app-data folder (`BackupStore.defaultRoot()`; not next to the meet, so a failed USB stick doesn't take the backups with it), one folder per meet (`<name>-<sha256 of path, 8 hex>`), files `<name> yyyy-MM-dd HH.mm.ss a<last action id>.neomeet`, newest 20 kept.
+- "Changed since the last backup" = the newest backup's `a<id>` differs from `repository.lastBatchId()`; no other state is needed.
+- `MeetController` backs up after opening, in `closeMeet()`, and via `backupIfChanged()` which `Main` calls every `BACKUP_INTERVAL_MS` (5 min) on the UI thread. Failures are reported once per failing streak. Restoring copies the backup to a **new** file and opens it; never overwrite the open meet.
+- Tests must pass a temp-dir `BackupStore` (the controller's default is `null` = no backups) so they never write to the real user folder.
 
 ## Persistence rules (`:data`)
 
@@ -125,7 +134,8 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 ## Known approximations / open decisions
 
 - `CourseConverter` uses approximate factors, not an official conversion table (tracked in TODO.md).
-- There's no undo yet; every Save is final (backups via Save Copy As). Undo should wrap `MeetEditor` operations.
+- Undo history is per session (cleared when the meet closes); the change history is permanent.
+- Menu accelerators (Ctrl+Z) vs. Compose text-field undo haven't been checked on a real display.
 - Dates are typed as `YYYY-MM-DD` only (no locale formats or date picker yet).
 - Relay legs (who swims each leg) can't be edited in the UI yet; relay entries are team + letter.
 - New meets default to today, SCY, 8 lanes, named after the file (`MeetController.emptyMeet`).

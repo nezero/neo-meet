@@ -10,6 +10,7 @@ import dev.neomeet.core.model.Meet
 import dev.neomeet.core.model.MeetSnapshot
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
+import dev.neomeet.core.results.Result
 
 /**
  * Where edits are written. On the desktop this is the open meet file's `MeetRepository`, so every
@@ -29,4 +30,6 @@ interface MeetStore {
     fun deleteEvent(id: EventId)
     fun saveEntry(entry: Entry)
     fun deleteEntry(id: EntryId)
+    fun saveResult(result: Result)
+    fun deleteResult(entryId: EntryId)
 }

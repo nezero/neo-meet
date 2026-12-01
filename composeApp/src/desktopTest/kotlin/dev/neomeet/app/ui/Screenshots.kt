@@ -40,7 +40,9 @@ class Screenshots {
         out.mkdirs()
         runDesktopComposeUiTest(1280, 800) {
             MeetFile.inMemory(SampleMeet.create()).use { file ->
-                setContent { App(MeetEditor(RepositoryStore(file.repository))) }
+                setContent {
+                    App(MeetEditor(RepositoryStore(file.repository)), backupStatus = "Today at 09:35:12 (kept on this computer; File → Restore from Backup)")
+                }
 
                 shot(out, "events-entries")
                 onNodeWithTag("Add entry").performClick()
@@ -50,6 +52,11 @@ class Screenshots {
                 onNodeWithTag("Seed time").performTextInput("1:02.34")
                 shot(out, "entry-dialog")
                 onNodeWithText("Cancel").performClick()
+
+                onNodeWithTag("delete Adams, Maya").performClick()
+                onNodeWithTag("confirm").performClick()
+                shot(out, "undo-prompt")
+                onNodeWithText("Undo").performClick()
 
                 onNodeWithText("Heat sheet").performClick()
                 shot(out, "events-heat-sheet")
@@ -79,6 +86,28 @@ class Screenshots {
                 onNodeWithTag("nav Teams").performClick()
                 shot(out, "teams")
             }
+        }
+    }
+
+    @Test fun restoreDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            setContent {
+                NeoMeetTheme {
+                    RestoreBackupDialog(
+                        listOf(
+                            BackupChoice("Today at 10:15:03", "after change 214 · 172 KB"),
+                            BackupChoice("Today at 10:10:01", "after change 197 · 168 KB"),
+                            BackupChoice("Today at 09:05:12", "after change 152 · 160 KB"),
+                            BackupChoice("Yesterday at 17:42:40", "after change 98 · 141 KB"),
+                        ),
+                        {}, {}, {},
+                    )
+                }
+            }
+            onNodeWithTag("backup 1").performClick()
+            shot(out, "restore-dialog")
         }
     }
 

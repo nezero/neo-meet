@@ -4,7 +4,7 @@ This page covers creating a meet and adding its teams, athletes and events. To e
 
 Every change is saved to the meet file as soon as you click **Save**. There's no separate save step.
 
-> **Warning:** There's no undo yet. Deleting a team, athlete, event or entry can't be reversed. Before a big change, use **File → Save Copy As…** to keep a backup (see [Meet files](meet-files.md#making-a-copy)).
+> **Tip:** Changed or deleted something by mistake? Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> (<kbd>⌘</kbd>+<kbd>Z</kbd> on a Mac) to undo it. See [Undo and backups](undo-backups.md).
 
 ## Working in the editing windows
 

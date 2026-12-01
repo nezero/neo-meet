@@ -1,5 +1,6 @@
 package dev.neomeet.app
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -10,19 +11,26 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.neomeet.app.edit.MeetEditor
 import dev.neomeet.app.ui.AthletesScreen
+import dev.neomeet.app.ui.MessageDialog
 import dev.neomeet.app.ui.EventsScreen
 import dev.neomeet.app.ui.MeetScreen
 import dev.neomeet.app.ui.NeoMeetTheme
@@ -35,33 +43,51 @@ enum class Screen(val label: String, val icon: ImageVector) {
     TEAMS("Teams", Icons.Filled.Face),
 }
 
-/** The main window for an open meet. [startWithSetup] opens meet setup first, for a meet that was just created. */
+/**
+ * The main window for an open meet. [startWithSetup] opens meet setup first, for a meet that was just
+ * created. [backupStatus] describes the latest automatic backup, shown on the Meet screen.
+ */
 @Composable
-fun App(editor: MeetEditor, startWithSetup: Boolean = false) {
+fun App(editor: MeetEditor, startWithSetup: Boolean = false, backupStatus: String? = null) {
     NeoMeetTheme {
         Surface(Modifier.fillMaxSize()) {
             var screen by remember { mutableStateOf(if (startWithSetup) Screen.MEET else Screen.EVENTS) }
             var editingMeet by remember { mutableStateOf(startWithSetup) }
-            Row(Modifier.fillMaxSize()) {
-                NavigationRail {
-                    Screen.entries.forEach { s ->
-                        NavigationRailItem(
-                            selected = s == screen,
-                            onClick = { screen = s },
-                            icon = { Icon(s.icon, contentDescription = s.label) },
-                            label = { Text(s.label) },
-                            modifier = Modifier.testTag("nav ${s.label}"),
-                        )
+            var undoFailure by remember { mutableStateOf<String?>(null) }
+            val snackbar = remember { SnackbarHostState() }
+
+            // After a deletion, offer to undo it straight away.
+            val notice = editor.lastNotice
+            LaunchedEffect(notice) {
+                if (notice?.notice == null) return@LaunchedEffect
+                val result = snackbar.showSnackbar(notice.notice, actionLabel = "Undo", withDismissAction = true, duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed && editor.isNextUndo(notice)) undoFailure = editor.undo()
+            }
+
+            Box(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxSize()) {
+                    NavigationRail {
+                        Screen.entries.forEach { s ->
+                            NavigationRailItem(
+                                selected = s == screen,
+                                onClick = { screen = s },
+                                icon = { Icon(s.icon, contentDescription = s.label) },
+                                label = { Text(s.label) },
+                                modifier = Modifier.testTag("nav ${s.label}"),
+                            )
+                        }
+                    }
+                    VerticalDivider()
+                    when (screen) {
+                        Screen.MEET -> MeetScreen(editor, editingMeet, backupStatus) { editingMeet = it }
+                        Screen.EVENTS -> EventsScreen(editor)
+                        Screen.ATHLETES -> AthletesScreen(editor)
+                        Screen.TEAMS -> TeamsScreen(editor)
                     }
                 }
-                VerticalDivider()
-                when (screen) {
-                    Screen.MEET -> MeetScreen(editor, editingMeet) { editingMeet = it }
-                    Screen.EVENTS -> EventsScreen(editor)
-                    Screen.ATHLETES -> AthletesScreen(editor)
-                    Screen.TEAMS -> TeamsScreen(editor)
-                }
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
             }
+            undoFailure?.let { MessageDialog("Couldn't undo", it) { undoFailure = null } }
         }
     }
 }

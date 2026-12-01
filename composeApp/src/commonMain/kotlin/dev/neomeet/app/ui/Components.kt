@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +42,26 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 
 /**
+ * How many dialogs are open. While one is, the window's Undo/Redo menu items are disabled so a
+ * shortcut can't change the meet underneath a half-filled form.
+ */
+object OpenDialogs {
+    var count by mutableStateOf(0)
+        private set
+
+    val any: Boolean get() = count > 0
+
+    /** Call at the top of every dialog. */
+    @Composable
+    fun Track() {
+        DisposableEffect(Unit) {
+            count++
+            onDispose { count-- }
+        }
+    }
+}
+
+/**
  * A dialog holding an editing form. Pressing Enter in a text field saves; Escape or Cancel closes
  * without saving. [error] is shown above the buttons, and the dialog stays open so it can be fixed.
  */
@@ -53,6 +74,7 @@ fun FormDialog(
     saveLabel: String = "Save",
     content: @Composable () -> Unit,
 ) {
+    OpenDialogs.Track()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -175,6 +197,7 @@ fun <T> SearchPicker(
 /** Asks before a destructive action. */
 @Composable
 fun ConfirmDialog(title: String, text: String, confirmLabel: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    OpenDialogs.Track()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -189,6 +212,7 @@ fun ConfirmDialog(title: String, text: String, confirmLabel: String, onConfirm: 
 /** Shows a message with an OK button, e.g. why something couldn't be deleted. */
 @Composable
 fun MessageDialog(title: String, message: String, onDismiss: () -> Unit) {
+    OpenDialogs.Track()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },

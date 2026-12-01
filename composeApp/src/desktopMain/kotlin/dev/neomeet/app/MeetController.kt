@@ -13,6 +13,8 @@ import dev.neomeet.data.MeetFile
 import dev.neomeet.data.MeetFileException
 import java.nio.file.Path
 import kotlin.io.path.absolute
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.name
 
@@ -23,6 +25,8 @@ import kotlin.io.path.name
 class MeetController(
     private val recentStore: RecentMeetsStore,
     private val sampleFactory: () -> MeetSnapshot = { SampleMeet.create() },
+    /** Where automatic backups go; `null` turns them off (tests). */
+    val backups: BackupStore? = null,
 ) {
     var file: MeetFile? by mutableStateOf(null)
         private set
@@ -38,6 +42,13 @@ class MeetController(
         private set
     var recent: List<Path> by mutableStateOf(recentStore.load())
         private set
+
+    /** The newest automatic backup of the open meet, if any. */
+    var lastBackup: Backup? by mutableStateOf(null)
+        private set
+
+    /** Set while automatic backups are failing, so the error is reported once, not every few minutes. */
+    private var backupFailing = false
 
     val title: String get() = file?.path?.let { "${it.name} — Neo Meet" } ?: "Neo Meet"
 
@@ -64,9 +75,57 @@ class MeetController(
     }
 
     fun closeMeet() {
+        backupIfChanged()
         file?.close()
         file = null
         editor = null
+        lastBackup = null
+    }
+
+    // --- Automatic backups ------------------------------------------------------------------
+
+    /**
+     * Backs up the open meet if it changed since its newest backup. Called when a meet is opened,
+     * every few minutes while it's open ([BACKUP_INTERVAL_MS]), and when it's closed.
+     */
+    fun backupIfChanged() {
+        val store = backups ?: return
+        val current = file ?: return
+        try {
+            store.backupIfChanged(current)?.let { lastBackup = it }
+            backupFailing = false
+        } catch (e: Exception) {
+            if (!backupFailing) error = "Automatic backup failed: ${e.userMessage()}. Your meet is still saved; use File → Save Copy As to make a copy."
+            backupFailing = true
+        }
+    }
+
+    /** Backups of the open meet, newest first. */
+    fun backupsOfOpenMeet(): List<Backup> {
+        val path = file?.path ?: return emptyList()
+        return backups?.list(path).orEmpty()
+    }
+
+    /** The open meet's backup folder (it may not exist yet). */
+    fun backupFolder(): Path? = file?.path?.let { backups?.folderFor(it) }
+
+    /**
+     * Restores [backup] as a new meet file at [target] and opens it. The current meet file is left as
+     * it is, so nothing is lost if the wrong backup was picked.
+     */
+    fun restoreBackup(backup: Backup, target: Path) {
+        if (target.exists()) {
+            error = MeetFileException.AlreadyExists(target).message
+            return
+        }
+        try {
+            target.absolute().parent?.createDirectories()
+            backup.path.copyTo(target)
+        } catch (e: Exception) {
+            error = e.userMessage()
+            return
+        }
+        open(target)
     }
 
     /** Shows [message] in the error dialog. */
@@ -97,6 +156,8 @@ class MeetController(
         file = opened
         editor = loaded
         isNewMeet = isNew
+        lastBackup = backups?.list(opened.path!!)?.firstOrNull()
+        backupIfChanged()
         val normalized = path.normalized()
         updateRecent(listOf(normalized) + recent.filterNot { it == normalized })
     }
@@ -110,6 +171,7 @@ class MeetController(
 
     companion object {
         const val MAX_RECENT = 8
+        const val BACKUP_INTERVAL_MS = 5 * 60 * 1000L
 
         private fun Path.normalized(): Path = absolute().normalize()
 

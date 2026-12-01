@@ -88,7 +88,7 @@ private fun plural(n: Int, one: String, many: String = "${one}s") = "$n ${if (n 
 // --- Meet --------------------------------------------------------------------------------------
 
 @Composable
-fun MeetScreen(editor: MeetEditor, editing: Boolean, onEditingChange: (Boolean) -> Unit) {
+fun MeetScreen(editor: MeetEditor, editing: Boolean, backupStatus: String? = null, onEditingChange: (Boolean) -> Unit) {
     val session = editor.session
     val meet = session.meet
     Column(Modifier.fillMaxSize()) {
@@ -112,6 +112,7 @@ fun MeetScreen(editor: MeetEditor, editing: Boolean, onEditingChange: (Boolean) 
             Detail("Age-up date", meet.ageUpDate.toString())
             Detail("Lanes used", meet.pool.usableLanes.joinToString(", "))
             Detail("Individual events per athlete", meet.maxIndividualEntriesPerAthlete?.toString() ?: "No limit")
+            backupStatus?.let { Detail("Automatic backup", it) }
         }
     }
     if (editing) MeetDialog(editor) { onEditingChange(false) }

@@ -31,7 +31,7 @@ When you start Neo Meet, it reopens the meet you used last.
 
 Use it to:
 
-- take a **backup** before a big change, such as reseeding a session,
+- take your own **backup** before a big change, such as reseeding a session (Neo Meet also makes [automatic backups](undo-backups.md#automatic-backups)),
 - send the meet to someone else,
 - keep a snapshot of the meet at the end of each day.
 
@@ -50,6 +50,10 @@ You can make a copy at any time, even in the middle of a session.
 When you open a meet created by an older version of Neo Meet, it's upgraded to the current format automatically. Before upgrading, Neo Meet saves a copy of the original next to it, named like `Winter Invite.v1.neomeet`. You can delete that copy once you're happy with the upgrade.
 
 A meet saved by a **newer** version of Neo Meet can't be opened by an older version. Neo Meet tells you to update and leaves the file untouched.
+
+## Automatic backups
+
+Neo Meet also backs up the open meet automatically, on this computer. See [Undo and backups](undo-backups.md#automatic-backups).
 
 ## Change history
 

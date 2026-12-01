@@ -8,7 +8,7 @@ The file you tried to open isn't a Neo Meet meet. It might be a different kind o
 
 - Check that you picked the right file.
 - If a copy came from a USB stick or a download, copy it again. It may not have copied completely.
-- Open a backup made with **File → Save Copy As…** if you have one.
+- Restore an automatic backup (see [Restore from a backup](undo-backups.md#restore-from-a-backup)), or open a copy made with **File → Save Copy As…**.
 
 ## "… was saved by a newer version of Neo Meet"
 
@@ -53,6 +53,21 @@ Warnings point out entries that break the meet's usual rules, such as the wrong 
 ## The swimmer I want isn't in the Add entry list
 
 The list leaves out athletes already entered in the event, and those outside the event's age group or gender. Tick **Show all athletes** to see everyone not yet entered. If the athlete isn't there either, add them on the **Athletes** screen first.
+
+## "Can't undo …: the meet has changed since"
+
+The records that change touched were changed in another way afterwards, so undoing it could overwrite newer work. Neo Meet doesn't undo it, and clears the undo history. Make the correction by hand instead.
+
+## "Automatic backup failed"
+
+Neo Meet couldn't write a backup, for example because the computer's disk is full or the backups folder can't be written to. Your meet is still saved as normal. Neo Meet tells you once and keeps trying every few minutes.
+
+- Free up space on the computer's main disk.
+- Make your own copy with **File → Save Copy As…** in the meantime.
+
+## Undo is greyed out
+
+There's nothing to undo yet, an editing window is open, or the meet was just opened (undo history starts fresh each time a meet is opened).
 
 ## The user guide doesn't open
 
