@@ -180,7 +180,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Points split evenly between tied swimmers
 - [x] Max scorers per team (individual and relay); non-scoring swimmers don't take a scoring place
 - [x] Team standings with tied ranks
-- [ ] **P0** Team score screen: by gender, by age group, combined; live update as results arrive
+- [x] **P0** Team score screen: by gender, by age group, combined; live update as results arrive (Scores screen, Team Scores report, scoring preset in meet setup, schema v8)
 - [ ] **P1** High-point individual awards by age group (with tie-breaking rules)
 - [ ] **P1** Dual / tri / quad meet scoring (head-to-head team pairs)
 - [ ] **P1** Diving scores counted into team totals

@@ -112,5 +112,11 @@ class MeetFileTest {
         }
     }
 
-    @Test fun schemaVersionIsSeven() = assertEquals(7, MeetFile.SCHEMA_VERSION, "2 change history, 3 saved undo, 4 sessions, 5 relay alternates, 6 entry limits, 7 stored seeding")
+    @Test fun schemaVersionIsEight() = assertEquals(8, MeetFile.SCHEMA_VERSION, "2 change history, 3 saved undo, 4 sessions, 5 relay alternates, 6 entry limits, 7 stored seeding, 8 team scoring")
+
+    @Test fun unknownScoringMeansTheDefault() {
+        assertEquals(dev.neomeet.core.scoring.ScoringPreset.DEFAULT, dev.neomeet.data.history.scoringPreset(null))
+        assertEquals(dev.neomeet.core.scoring.ScoringPreset.DEFAULT, dev.neomeet.data.history.scoringPreset("SOMETHING_NEW"))
+        assertEquals(dev.neomeet.core.scoring.ScoringPreset.NONE, dev.neomeet.data.history.scoringPreset("NONE"))
+    }
 }

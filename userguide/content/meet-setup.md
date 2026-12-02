@@ -35,6 +35,7 @@ To change the meet's settings later, go to the **Meet** screen and click **Edit 
 | Lanes | Number of lanes in the pool, from 1 to 12. |
 | Lanes not used | Lanes to leave empty when seeding, separated by commas, for example `1, 8`. |
 | Lane numbering | Whether the pool's lanes are numbered from 1 or from 0. |
+| Team scoring | How team points are counted: 16 places, 8 places, dual meet, or none. See [Team scores](scores.md). |
 | Entry limits: Individual events | The most individual events one athlete may enter in the whole meet. Relays don't count. |
 | Entry limits: Per day | The most individual events one athlete may swim on any one day. Only events in a [session](#sessions) count, because the session gives the event its day. |
 | Entry limits: Relays | The most relays one athlete may swim a leg of. Being an alternate doesn't count. |

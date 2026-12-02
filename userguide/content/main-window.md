@@ -1,6 +1,6 @@
 # The main window
 
-When a meet is open, the bar on the left switches between the six main screens: **Meet**, **Events**, **Sessions**, **Run**, **Athletes** and **Teams**. The window title shows the name of the open meet file.
+When a meet is open, the bar on the left switches between the main screens: **Meet**, **Events**, **Sessions**, **Run**, **Scores**, **Athletes** and **Teams**. The window title shows the name of the open meet file.
 
 ## Several windows
 
@@ -73,6 +73,10 @@ Event names follow the usual convention: gender, age group, distance, unit, then
 ## Run
 
 Where results are typed in on meet day, heat by heat, with places worked out as you go. See [Running the meet](run.md).
+
+## Scores
+
+Team standings under the meet's scoring, for the whole meet or one gender or age group, updated as results come in. See [Team scores](scores.md).
 
 ## Athletes
 

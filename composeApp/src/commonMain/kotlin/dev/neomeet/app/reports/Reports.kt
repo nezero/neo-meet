@@ -23,6 +23,9 @@ enum class ReportKind(val title: String) {
 
     /** One page per lane for its timers: every seeded heat in that lane, with space for their watch times. */
     LANE_TIMER_SHEETS("Lane Timer Sheets"),
+
+    /** Team standings: all events, then by gender and age group. */
+    TEAM_SCORES("Team Scores"),
 }
 
 /** What to print: which report, for the whole meet or one session, and how heats are seeded. */
@@ -41,6 +44,7 @@ object Reports {
         val dates = if (meet.endDate == meet.startDate) "${meet.startDate}" else "${meet.startDate} – ${meet.endDate}"
         val title = request.kind.title + (request.sessionId?.let { id -> session.session(id)?.let { " · Session ${it.number}" } } ?: "")
         val method = if (request.circleSeed) SeedingMethod.Circle(3) else SeedingMethod.Standard
+        if (request.kind == ReportKind.TEAM_SCORES) return Report(title, meet.name, dates, teamScores(session))
         if (request.kind == ReportKind.LANE_TIMER_SHEETS) {
             return Report(title, meet.name, dates, laneTimerSheets(session, groups(session, request.sessionId).flatMap { it.second }))
         }
@@ -50,7 +54,7 @@ object Reports {
                     ReportKind.HEAT_SHEET -> heatSheet(session, event, method)
                     ReportKind.PSYCH_SHEET -> psychSheet(session, event)
                     ReportKind.RESULTS -> results(session, event)
-                    ReportKind.LANE_TIMER_SHEETS -> emptyList()
+                    ReportKind.LANE_TIMER_SHEETS, ReportKind.TEAM_SCORES -> emptyList()
                 }
             }
         }.dropHeadingsWithoutContent()
@@ -155,6 +159,23 @@ object Reports {
             if (rows.isEmpty()) null else listOf(Block.Heading("Lane $lane", "Write each swimmer's time from your watch", level = 1), Block.Table(null, columns, rows, writeIn = true))
         }.flatten()
         return listOfNotNull(note) + sheets.ifEmpty { listOf(Block.Note("No seeded heats to print. Seed the events first.")) }
+    }
+
+    /** Standings for all events, then for each gender and age group (when the meet has more than one). */
+    private fun teamScores(session: MeetSession): List<Block> {
+        if (session.meet.scoring.rules == null) return listOf(Block.Note("This meet has no team scoring."))
+        val columns = listOf(Column("Place", 0.6f, Align.RIGHT), Column("Team", 3.5f), Column("Scoring swims", 1.2f, Align.RIGHT), Column("Points", 1f, Align.RIGHT))
+        return dev.neomeet.app.ui.scoreFilters(session).flatMap { (label, filter) ->
+            val rows = session.teamStandings(filter).map { s ->
+                val team = session.team(s.teamId)
+                listOf("${s.rank}", team?.let { "${it.code}  ${it.name}" } ?: s.teamId.value, "${s.scoringSwims}", dev.neomeet.app.ui.formatPoints(s.points))
+            }
+            val counted = session.events.filter(filter::includes)
+            listOf(
+                Block.Heading(label, "${counted.count { session.resultsFor(it.id).isNotEmpty() }} of ${counted.size} events scored · ${session.meet.scoring.label}"),
+                Block.Table(null, columns, rows),
+            )
+        }
     }
 
     /** Session headings whose events printed nothing (e.g. no results yet) are dropped. */

@@ -15,6 +15,7 @@ importing.md | Importing entries
 heat-sheets.md
 printing.md | Printing and PDFs
 run.md | Running the meet
+scores.md | Team scores
 undo-backups.md | Undo and backups
 
 # Reference

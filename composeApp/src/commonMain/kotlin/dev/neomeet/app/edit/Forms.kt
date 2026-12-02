@@ -142,6 +142,7 @@ data class MeetForm(
     val maxEntriesPerDay: String = "",
     /** Blank means no limit. */
     val maxRelays: String = "",
+    val scoring: dev.neomeet.core.scoring.ScoringPreset = dev.neomeet.core.scoring.ScoringPreset.DEFAULT,
 ) {
     fun validate(): FormResult<Meet> {
         val p = Problems()
@@ -173,6 +174,7 @@ data class MeetForm(
                 maxIndividualEntriesPerAthlete = max,
                 maxIndividualEntriesPerDay = perDay,
                 maxRelaysPerAthlete = relays,
+                scoring = scoring,
             )
         }
     }
@@ -200,6 +202,7 @@ data class MeetForm(
             maxIndividualEntries = meet.maxIndividualEntriesPerAthlete?.toString() ?: "",
             maxEntriesPerDay = meet.maxIndividualEntriesPerDay?.toString() ?: "",
             maxRelays = meet.maxRelaysPerAthlete?.toString() ?: "",
+            scoring = meet.scoring,
         )
     }
 }

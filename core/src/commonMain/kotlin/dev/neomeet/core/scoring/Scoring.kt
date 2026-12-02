@@ -1,5 +1,9 @@
 package dev.neomeet.core.scoring
 
+import dev.neomeet.core.model.AgeGroup
+import dev.neomeet.core.model.Event
+import dev.neomeet.core.model.EventGender
+import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.results.RankedResult
 
@@ -43,6 +47,62 @@ data class ScoringRules(
             maxIndividualScorersPerTeam = 3,
             maxRelayScorersPerTeam = 2,
         )
+    }
+}
+
+/** The team scoring a meet uses, chosen in meet setup. */
+enum class ScoringPreset(val label: String, val rules: ScoringRules?) {
+    NONE("No team scoring", null),
+    CHAMPIONSHIP_16("16 places (20-17-16…), relays double", ScoringRules.CHAMPIONSHIP_16),
+    CHAMPIONSHIP_8("8 places (9-7-6…), relays double", ScoringRules.CHAMPIONSHIP_8),
+    DUAL_MEET("Dual meet (6-4-3-2-1, relays 8-4-2)", ScoringRules.DUAL_MEET),
+    ;
+
+    companion object {
+        val DEFAULT = CHAMPIONSHIP_16
+    }
+}
+
+/** Which events count towards a team score: all of them, or one gender's, or one age group's. */
+data class ScoreFilter(val gender: EventGender? = null, val ageGroup: AgeGroup? = null) {
+    fun includes(event: Event): Boolean =
+        (gender == null || event.gender == gender) && (ageGroup == null || event.ageGroup == ageGroup)
+}
+
+/** A team's total, with how many of its swims scored. */
+data class TeamStanding(val teamId: TeamId, val points: Double, val rank: Int, val scoringSwims: Int)
+
+/** Team standings over a whole meet (or part of it, see [ScoreFilter]). */
+object TeamScores {
+    /**
+     * @param rankedOf the placed results of an event (`Ranker.rank`).
+     * @param teams every team, so teams without points are listed too (with 0).
+     */
+    fun standings(
+        events: List<Event>,
+        rankedOf: (EventId) -> List<RankedResult>,
+        rules: ScoringRules,
+        teams: List<TeamId>,
+        filter: ScoreFilter = ScoreFilter(),
+    ): List<TeamStanding> {
+        val scored = events.filter(filter::includes).flatMap { Scorer.scoreEvent(rankedOf(it.id), it.isRelay, rules) }
+        val points = teams.associateWith { 0.0 }.toMutableMap()
+        val swims = teams.associateWith { 0 }.toMutableMap()
+        scored.forEach {
+            val team = it.ranked.result.entry.teamId
+            points[team] = (points[team] ?: 0.0) + it.points
+            if (it.points > 0) swims[team] = (swims[team] ?: 0) + 1
+        }
+        val sorted = points.entries.sortedByDescending { it.value }
+        var rank = 0
+        var previous: Double? = null
+        return sorted.mapIndexed { index, (team, total) ->
+            if (total != previous) {
+                rank = index + 1
+                previous = total
+            }
+            TeamStanding(team, total, rank, swims[team] ?: 0)
+        }
     }
 }
 

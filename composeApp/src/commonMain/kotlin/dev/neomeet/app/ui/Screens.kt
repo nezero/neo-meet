@@ -124,6 +124,7 @@ fun MeetScreen(editor: MeetEditor, editing: Boolean, backupStatus: String? = nul
             Detail("Individual events per athlete", meet.maxIndividualEntriesPerAthlete?.toString() ?: "No limit")
             Detail("Individual events per day", meet.maxIndividualEntriesPerDay?.toString() ?: "No limit")
             Detail("Relays per athlete", meet.maxRelaysPerAthlete?.toString() ?: "No limit")
+            Detail("Team scoring", meet.scoring.label)
             backupStatus?.let { Detail("Automatic backup", it) }
         }
     }

@@ -152,6 +152,10 @@ sealed interface Change {
 
 // --- Records: flat, primitive, stable -----------------------------------------------------------
 
+/** A stored scoring preset name; unknown or missing names mean the default. */
+fun scoringPreset(name: String?): dev.neomeet.core.scoring.ScoringPreset =
+    dev.neomeet.core.scoring.ScoringPreset.entries.firstOrNull { it.name == name } ?: dev.neomeet.core.scoring.ScoringPreset.DEFAULT
+
 @Serializable
 data class MeetRecord(
     val name: String,
@@ -167,6 +171,8 @@ data class MeetRecord(
     val maxEntriesPerDay: Int? = null,
     /** Added in schema 6. */
     val maxRelays: Int? = null,
+    /** Team scoring preset name. Added in schema 8; `null` = the default. */
+    val scoring: String? = null,
 ) {
     fun toDomain() = Meet(
         name = name,
@@ -178,13 +184,14 @@ data class MeetRecord(
         maxIndividualEntriesPerAthlete = maxIndividualEntries,
         maxIndividualEntriesPerDay = maxEntriesPerDay,
         maxRelaysPerAthlete = maxRelays,
+        scoring = scoringPreset(scoring),
     )
 
     companion object {
         fun of(m: Meet) = MeetRecord(
             m.name, m.startDate.toString(), m.endDate.toString(), m.ageUpDate.toString(), m.course.name,
             m.pool.laneCount, m.pool.firstLaneNumber, m.pool.excludedLanes.sorted(), m.maxIndividualEntriesPerAthlete,
-            m.maxIndividualEntriesPerDay, m.maxRelaysPerAthlete,
+            m.maxIndividualEntriesPerDay, m.maxRelaysPerAthlete, m.scoring.name,
         )
     }
 }

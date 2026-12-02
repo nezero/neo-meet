@@ -50,6 +50,7 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePd
                         ReportKind.PSYCH_SHEET -> "Every event's entries ranked by seed time, fastest first. Times from other courses are converted for ranking."
                         ReportKind.RESULTS -> "Places and times of every event that has results, with DQ reasons."
                         ReportKind.LANE_TIMER_SHEETS -> "A page for each lane listing every heat swum in it, with space for three watch times. Only seeded events are included."
+                        ReportKind.TEAM_SCORES -> "Team standings for all events, then by gender and by age group. Always the whole meet."
                     },
                 )
             }

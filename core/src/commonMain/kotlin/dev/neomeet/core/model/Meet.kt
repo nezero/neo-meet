@@ -16,6 +16,8 @@ data class Meet(
     val maxIndividualEntriesPerDay: Int? = null,
     /** Maximum relays an athlete swims a leg of, for the whole meet, if limited. */
     val maxRelaysPerAthlete: Int? = null,
+    /** How team scores are counted. */
+    val scoring: dev.neomeet.core.scoring.ScoringPreset = dev.neomeet.core.scoring.ScoringPreset.DEFAULT,
 ) {
     init {
         require(maxIndividualEntriesPerDay == null || maxIndividualEntriesPerDay > 0)

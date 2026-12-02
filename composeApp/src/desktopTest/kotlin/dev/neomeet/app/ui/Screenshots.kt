@@ -263,6 +263,29 @@ class Screenshots {
         }
     }
 
+    /** The Scores screen after the first six events are swum. */
+    @Test fun scoresScreen() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            MeetFile.inMemory(SampleMeet.create()).use { file ->
+                val editor = MeetEditor(RepositoryStore(file.repository))
+                val events = editor.session.events.take(6).map { it.id }
+                editor.seedEvents(events, dev.neomeet.core.seeding.SeedingMethod.Standard)
+                events.forEach { id ->
+                    editor.session.entriesFor(id).forEach { e ->
+                        val seed = editor.session.effectiveSeed(e) ?: SwimTime.of(1, 40)
+                        val swum = SwimTime((seed.hundredths * (0.97 + (e.id.value.hashCode() and 7) / 100.0)).toInt())
+                        editor.saveResult(e.id, swum, dev.neomeet.core.results.ResultStatus.OK)
+                    }
+                }
+                setContent { App(editor) }
+                onNodeWithTag("nav Scores").performClick()
+                shot(out, "scores")
+            }
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

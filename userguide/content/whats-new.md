@@ -13,6 +13,7 @@ The first preview of Neo Meet.
 - **Change history.** Every meet file records every change and when it was made, so a meet can be rebuilt as it was at any earlier moment. See [Change history](meet-files.md#change-history).
 - **Add many events at once.** Type the age groups and swims (`8&U, 9-10` and `50 free, 100 back`) and Neo Meet creates every combination for girls and boys, numbered in order. See [Adding several events at once](meet-setup.md#adding-several-events-at-once).
 - **Import entries.** Read coaches' entry files from Hy-Tek Team Manager (`.hy3`, `.zip`) or SDIF (`.cl2`), with a summary of what will change first. Importing a corrected file again updates the entries. See [Importing entries](importing.md).
+- **Team scores.** Choose 16-place, 8-place or dual-meet scoring; the **Scores** screen shows the standings, overall and by gender and age group, as results come in. See [Team scores](scores.md).
 - **Run the meet.** The **Run** screen takes results heat by heat from the keyboard: times (`5987` = 59.87), NS, DNF, DFS, SCR and DQ with a reason. Places are worked out as you go. See [Running the meet](run.md).
 - **Seeding.** Seed one event, a session or the whole meet to fix its heats and lanes; late entries wait outside the heats until you reseed. See [Seeding: fixing the heats](heat-sheets.md#seeding-fixing-the-heats).
 - **Print heat sheets, psych sheets, results and lane timer sheets.** Print them on any printer or save them as PDF files, for the whole meet or one session (<kbd>Ctrl</kbd>+<kbd>P</kbd>). See [Printing and PDFs](printing.md).
@@ -26,5 +27,7 @@ The first preview of Neo Meet.
 
 ### Coming next
 
-- Team scoring
-- Printing results, lane timer sheets and labels
+- Prelims and finals, with finals seeded automatically
+- Scratches, and moving swimmers between lanes
+- Timing console connections and backup times
+- Printing labels

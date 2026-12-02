@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -37,6 +38,7 @@ import dev.neomeet.app.ui.EventsScreen
 import dev.neomeet.app.ui.MeetScreen
 import dev.neomeet.app.ui.SessionsScreen
 import dev.neomeet.app.ui.RunScreen
+import dev.neomeet.app.ui.ScoresScreen
 import dev.neomeet.app.ui.NeoMeetTheme
 import dev.neomeet.app.ui.TeamsScreen
 
@@ -45,6 +47,7 @@ enum class Screen(val label: String, val icon: ImageVector) {
     EVENTS("Events", Icons.AutoMirrored.Filled.List),
     SESSIONS("Sessions", Icons.Filled.DateRange),
     RUN("Run", Icons.Filled.PlayArrow),
+    SCORES("Scores", Icons.Filled.Star),
     ATHLETES("Athletes", Icons.Filled.Person),
     TEAMS("Teams", Icons.Filled.Face),
 }
@@ -100,6 +103,7 @@ fun App(
                         Screen.EVENTS -> EventsScreen(editor)
                         Screen.SESSIONS -> SessionsScreen(editor)
                         Screen.RUN -> RunScreen(editor)
+                        Screen.SCORES -> ScoresScreen(editor)
                         Screen.ATHLETES -> AthletesScreen(editor)
                         Screen.TEAMS -> TeamsScreen(editor)
                     }

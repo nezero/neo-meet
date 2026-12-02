@@ -110,3 +110,38 @@ class ScorerTest {
         assertFailsWith<IllegalArgumentException> { ScoringRules(emptyList(), emptyList(), maxIndividualScorersPerTeam = 0) }
     }
 }
+
+class TeamScoresTest {
+    private val rules = ScoringRules(individualPoints = listOf(5.0, 3.0, 1.0), relayPoints = listOf(10.0, 6.0))
+    private fun event(id: String, gender: dev.neomeet.core.model.EventGender, age: dev.neomeet.core.model.AgeGroup) =
+        dev.neomeet.core.model.Event(dev.neomeet.core.model.EventId(id), 1, gender, age, 50, dev.neomeet.core.model.Stroke.FREESTYLE)
+    private fun res(entry: String, team: String, time: String) = dev.neomeet.core.results.Result(
+        dev.neomeet.core.model.Entry(
+            dev.neomeet.core.model.EntryId(entry), dev.neomeet.core.model.EventId("?"),
+            dev.neomeet.core.model.Swimmer.Individual(dev.neomeet.core.model.AthleteId(entry), TeamId(team)),
+        ),
+        dev.neomeet.core.time.SwimTime.parse(time),
+    )
+
+    private val girls = event("g", dev.neomeet.core.model.EventGender.FEMALE, dev.neomeet.core.model.AgeGroup.range(11, 12))
+    private val boys = event("b", dev.neomeet.core.model.EventGender.MALE, dev.neomeet.core.model.AgeGroup.andUnder(10))
+    private val results = mapOf(
+        "g" to listOf(res("g1", "AQ", "30.00"), res("g2", "BS", "31.00"), res("g3", "AQ", "32.00")),
+        "b" to listOf(res("b1", "BS", "30.00"), res("b2", "BS", "31.00")),
+    )
+    private val teams = listOf(TeamId("AQ"), TeamId("BS"), TeamId("RT"))
+    private fun standings(filter: ScoreFilter = ScoreFilter()) =
+        TeamScores.standings(listOf(girls, boys), { Ranker.rank(results.getValue(it.value)) }, rules, teams, filter)
+
+    @Test fun combinedAndFiltered() {
+        assertEquals(listOf(TeamStanding(TeamId("BS"), 11.0, 1, 3), TeamStanding(TeamId("AQ"), 6.0, 2, 2), TeamStanding(TeamId("RT"), 0.0, 3, 0)), standings())
+        assertEquals(6.0, standings(ScoreFilter(gender = dev.neomeet.core.model.EventGender.FEMALE)).first().points)
+        assertEquals(TeamId("AQ"), standings(ScoreFilter(gender = dev.neomeet.core.model.EventGender.FEMALE)).first().teamId)
+        assertEquals(8.0, standings(ScoreFilter(ageGroup = dev.neomeet.core.model.AgeGroup.andUnder(10))).first().points)
+    }
+
+    @Test fun tiedTeamsShareARank() {
+        val tie = TeamScores.standings(listOf(girls), { listOf(res("a", "AQ", "30.00"), res("b", "BS", "30.00")).let(Ranker::rank) }, rules, teams)
+        assertEquals(listOf(1, 1, 3), tie.map { it.rank })
+    }
+}

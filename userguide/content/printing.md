@@ -10,6 +10,7 @@ Neo Meet prints heat sheets, psych sheets, results and lane timer sheets straigh
    - **Psych Sheet**: every event's entries ranked by seed time, fastest first, before seeding.
    - **Results**: places and times of every event that has results.
    - **Lane Timer Sheets**: a page for each lane, for its timers.
+   - **Team Scores**: the team standings (see [Team scores](scores.md)).
 3. If the meet has [sessions](meet-setup.md#sessions), choose **Whole meet** or one session.
 4. For a heat sheet, choose the **Seeding**: **Standard**, or **Circle seed fastest 3 heats** (see [Heat sheets and seeding](heat-sheets.md)).
 5. Click **Print…** to choose a printer in your computer's print window, or **Save as PDF…** to choose where to save the file. A saved PDF opens straight away so you can check it.

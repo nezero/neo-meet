@@ -103,6 +103,7 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
             FormField("Lanes not used", form.excludedLanes, { form = form.copy(excludedLanes = it) }, state[MeetForm.EXCLUDED_FIELD], ::save, m, "e.g. 1, 8")
         }
         ChoiceChips("Lane numbering", listOf(1, 0), form.firstLane, { if (it == 1) "Starts at 1" else "Starts at 0" }, { form = form.copy(firstLane = it) })
+        ChoiceChips("Team scoring", dev.neomeet.core.scoring.ScoringPreset.entries, form.scoring, { it.label }, { form = form.copy(scoring = it) })
         Text("Entry limits per athlete (individual events in total, individual events per day, relays). Leave empty for no limit.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FieldRow { m ->
             FormField("Individual events", form.maxIndividualEntries, { form = form.copy(maxIndividualEntries = it) }, state[MeetForm.MAX_ENTRIES_FIELD], ::save, m, "No limit")

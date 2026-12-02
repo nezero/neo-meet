@@ -128,3 +128,47 @@ class EntryImportTest {
         assertEquals(read, EntryFileLoader.load(dir.resolve("plain.hy3")))
     }
 }
+
+class TeamScoresAppTest {
+    private val file = MeetFile.inMemory(SampleMeet.create())
+    private val editor = MeetEditor(RepositoryStore(file.repository))
+
+    @AfterTest fun close() = file.close()
+
+    /** Event 1 (girls 10 & under): every swimmer gets a time, fastest first in entry order. */
+    private fun swimEvent1() {
+        val e1 = dev.neomeet.core.model.EventId("E1")
+        editor.seedEvents(listOf(e1), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        editor.session.entriesFor(e1).forEachIndexed { i, e ->
+            editor.saveResult(e.id, SwimTime.of(1, 10 + i), dev.neomeet.core.results.ResultStatus.OK)
+        }
+    }
+
+    @Test fun standingsFollowTheMeetsScoring() {
+        swimEvent1()
+        val session = editor.session
+        val standings = session.teamStandings()
+        assertEquals(session.teams.size, standings.size, "every team is listed")
+        val e1 = session.entriesFor(dev.neomeet.core.model.EventId("E1"))
+        val winner = e1.first().teamId
+        assertEquals(winner, standings.first().teamId)
+        // 16-place scoring, at most 4 scorers per team: the totals add up to the points handed out.
+        assertEquals(session.pointsOf(dev.neomeet.core.model.EventId("E1")).values.sum(), standings.sumOf { it.points })
+        assertTrue(session.teamStandings(dev.neomeet.core.scoring.ScoreFilter(gender = dev.neomeet.core.model.EventGender.MALE)).all { it.points == 0.0 })
+
+        assertNull(editor.saveMeet(session.meet.copy(scoring = dev.neomeet.core.scoring.ScoringPreset.NONE)))
+        assertEquals(emptyList(), editor.session.teamStandings())
+        assertEquals(dev.neomeet.core.scoring.ScoringPreset.NONE, file.repository.meet()!!.scoring)
+    }
+
+    @Test fun teamScoresReport() {
+        swimEvent1()
+        val report = dev.neomeet.app.reports.Reports.build(editor.session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.TEAM_SCORES))
+        val headings = report.blocks.filterIsInstance<dev.neomeet.app.reports.Block.Heading>()
+        assertEquals("All events", headings.first().text)
+        assertEquals("1 of 24 events scored · 16 places (20-17-16…), relays double", headings.first().detail)
+        assertTrue(headings.any { it.text == "Girls" } && headings.any { it.text == "10 & Under" })
+        val table = report.blocks.filterIsInstance<dev.neomeet.app.reports.Block.Table>().first()
+        assertEquals(editor.session.teams.size, table.rows.size)
+    }
+}

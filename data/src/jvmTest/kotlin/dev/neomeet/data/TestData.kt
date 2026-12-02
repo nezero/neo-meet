@@ -35,6 +35,7 @@ object TestData {
         maxIndividualEntriesPerAthlete = 5,
         maxIndividualEntriesPerDay = 3,
         maxRelaysPerAthlete = 2,
+        scoring = dev.neomeet.core.scoring.ScoringPreset.DUAL_MEET,
     )
 
     val sharks = Team(TeamId("BS"), "BS", "Bay Sharks", "PC")

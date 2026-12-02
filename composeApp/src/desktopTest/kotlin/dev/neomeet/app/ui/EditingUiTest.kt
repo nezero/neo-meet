@@ -261,6 +261,21 @@ class EditingUiTest {
         onNodeWithText(added.title(dev.neomeet.core.model.Course.SCY)).assertIsDisplayed()
     }
 
+    @Test fun scoresUpdateAsResultsComeIn() = withApp { _, editor ->
+        onNodeWithTag("nav Scores").performClick()
+        onNodeWithText("16 places (20-17-16…), relays double. Scored so far: 0 of 24 events.").assertExists()
+        val e1 = dev.neomeet.core.model.EventId("E1")
+        runOnIdle {
+            editor.seedEvents(listOf(e1), dev.neomeet.core.seeding.SeedingMethod.Standard)
+            val winner = editor.session.entriesFor(e1).first()
+            assertNull(editor.saveResult(winner.id, dev.neomeet.core.time.SwimTime.of(1, 5), dev.neomeet.core.results.ResultStatus.OK))
+        }
+        val code = editor.session.team(editor.session.entriesFor(e1).first().teamId)!!.code
+        onNodeWithTag("points $code", useUnmergedTree = true).assertTextEquals("20")
+        onNodeWithTag("Events=Boys").performClick()
+        onNodeWithTag("points $code", useUnmergedTree = true).assertTextEquals("0")
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

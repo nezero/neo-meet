@@ -55,6 +55,19 @@ class MeetSession(
     /** The event's results with places (valid swims by time; ties share a place; exhibition and DQ etc. unplaced). */
     fun ranked(eventId: EventId): List<dev.neomeet.core.results.RankedResult> = dev.neomeet.core.results.Ranker.rank(resultsFor(eventId))
 
+    /** Team standings under the meet's scoring (empty if it has none), for all events or those [filter] picks. */
+    fun teamStandings(filter: dev.neomeet.core.scoring.ScoreFilter = dev.neomeet.core.scoring.ScoreFilter()): List<dev.neomeet.core.scoring.TeamStanding> {
+        val rules = meet.scoring.rules ?: return emptyList()
+        return dev.neomeet.core.scoring.TeamScores.standings(events, ::ranked, rules, teams.map { it.id }, filter)
+    }
+
+    /** Points each scored swim earned, by entry, under the meet's scoring. */
+    fun pointsOf(eventId: EventId): Map<EntryId, Double> {
+        val rules = meet.scoring.rules ?: return emptyMap()
+        val event = event(eventId) ?: return emptyMap()
+        return dev.neomeet.core.scoring.Scorer.scoreEvent(ranked(eventId), event.isRelay, rules).associate { it.ranked.result.entry.id to it.points }
+    }
+
     /** Whether the event's heats are stored (seeded); until then heat sheets are a preview. */
     fun isSeeded(eventId: EventId): Boolean = entriesFor(eventId).any { it.isSeeded }
 
