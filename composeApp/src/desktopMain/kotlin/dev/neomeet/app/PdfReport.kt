@@ -35,6 +35,7 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
     private val rowHeight = 13f
     private val captionHeight = 17f
     private val detailHeight = 11f
+    private val writeInHeight = 26f
     private val headingHeight = 22f
     private val sessionHeight = 34f
     private val gap = 6f
@@ -93,8 +94,8 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
     private inner class EventTitle(val text: String, val detail: String?) : Piece { override val height = headingHeight }
     private inner class Caption(val text: String) : Piece { override val height = captionHeight }
     private inner class HeaderRow(val columns: List<Column>) : Piece { override val height = rowHeight }
-    private inner class Row(val columns: List<Column>, val cells: List<String>, val detail: String?) : Piece {
-        override val height = rowHeight + if (detail != null) detailHeight else 0f
+    private inner class Row(val columns: List<Column>, val cells: List<String>, val detail: String?, val writeIn: Boolean = false) : Piece {
+        override val height = (if (writeIn) writeInHeight else rowHeight) + if (detail != null) detailHeight else 0f
     }
     private inner class Note(val text: String) : Piece { override val height = rowHeight + gap }
     private inner class Gap : Piece { override val height = gap }
@@ -149,7 +150,7 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
                     caption?.let(::place)
                     place(HeaderRow(block.columns))
                     block.rows.forEachIndexed { r, cells ->
-                        val row = Row(block.columns, cells, block.details.getOrNull(r))
+                        val row = Row(block.columns, cells, block.details.getOrNull(r), block.writeIn)
                         if (room() < row.height) {
                             // Continue the table on the next page with its caption and column titles.
                             newPage()
@@ -178,9 +179,10 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
 
     /** How much of [table] must fit before the page ends: a whole heat if it fits a page, else the titles and 3 rows. */
     private fun tableStart(table: Block.Table, afterHeading: Boolean): Float {
-        val whole = (if (table.caption != null) captionHeight else 0f) + rowHeight * (table.rows.size + 1) + detailHeight * table.details.count { it != null }
+        val perRow = if (table.writeIn) writeInHeight else rowHeight
+        val whole = (if (table.caption != null) captionHeight else 0f) + rowHeight + perRow * table.rows.size + detailHeight * table.details.count { it != null }
         val keepWhole = table.caption != null && whole <= bodyHeight - (if (afterHeading) headingHeight else 0f)
-        return if (keepWhole) whole else (if (table.caption != null) captionHeight else 0f) + rowHeight * (minOf(table.rows.size, 3) + 1)
+        return if (keepWhole) whole else (if (table.caption != null) captionHeight else 0f) + rowHeight + perRow * minOf(table.rows.size, 3)
     }
 
     // --- Drawing --------------------------------------------------------------------------------
@@ -218,7 +220,8 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
                 line(out, top - rowHeight + 1f, width = 0.4f)
             }
             is Row -> {
-                cells(out, regular, piece.columns, piece.cells, top)
+                // Write-in rows sit their text near the bottom, on the line where times are written.
+                cells(out, regular, piece.columns, piece.cells, if (piece.writeIn) top - (writeInHeight - rowHeight) else top)
                 piece.detail?.let {
                     // Under the second column (the name), in small type.
                     val total = piece.columns.sumOf { c -> c.width.toDouble() }.toFloat()

@@ -30,6 +30,8 @@ sealed interface Block {
         val rows: List<List<String>>,
         /** An optional smaller line under each row (e.g. a relay's swimmers); empty, or one per row. */
         val details: List<String?> = emptyList(),
+        /** Rows get room to write in by hand (lane timer sheets). */
+        val writeIn: Boolean = false,
     ) : Block {
         init {
             require(rows.all { it.size == columns.size }) { "Every row needs one cell per column" }

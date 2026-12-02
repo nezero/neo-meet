@@ -241,6 +241,28 @@ class Screenshots {
         }
     }
 
+    /** First pages of a results report and a lane timer sheet, with event 1 seeded and swum. */
+    @Test fun resultsAndLaneSheetPages() {
+        val out = dir ?: return
+        out.mkdirs()
+        MeetFile.inMemory(SampleMeet.create()).use { file ->
+            val editor = MeetEditor(RepositoryStore(file.repository))
+            val e1 = dev.neomeet.core.model.EventId("E1")
+            editor.seedEvents(editor.session.sessions.first().eventIds, dev.neomeet.core.seeding.SeedingMethod.Standard)
+            val times = listOf("1:41.22", "1:29.80", "1:31.05", "1:24.61", "1:22.40", "1:16.93", "1:23.04", "1:26.70", "1:30.12")
+            editor.session.heats(e1).flatMap { it.lanes }.forEachIndexed { i, l ->
+                if (i == 4) editor.saveResult(l.entry.id, SwimTime.parse(times[i]), dev.neomeet.core.results.ResultStatus.DISQUALIFIED, "One-hand touch")
+                else editor.saveResult(l.entry.id, SwimTime.parse(times[i]), dev.neomeet.core.results.ResultStatus.OK)
+            }
+            for ((name, kind) in listOf("results-page" to dev.neomeet.app.reports.ReportKind.RESULTS, "lane-sheet-page" to dev.neomeet.app.reports.ReportKind.LANE_TIMER_SHEETS)) {
+                val report = dev.neomeet.app.reports.Reports.build(editor.session, dev.neomeet.app.reports.ReportRequest(kind, editor.session.sessions.first().id))
+                dev.neomeet.app.PdfReport(org.apache.pdfbox.pdmodel.common.PDRectangle.LETTER).document(report).use { doc ->
+                    ImageIO.write(org.apache.pdfbox.rendering.PDFRenderer(doc).renderImageWithDPI(0, 100f), "png", File(out, "$name.png"))
+                }
+            }
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

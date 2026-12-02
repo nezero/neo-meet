@@ -17,6 +17,12 @@ enum class ReportKind(val title: String) {
 
     /** Every event's entries ranked by seed time, before seeding. */
     PSYCH_SHEET("Psych Sheet"),
+
+    /** Places and times of every event with results. */
+    RESULTS("Results"),
+
+    /** One page per lane for its timers: every seeded heat in that lane, with space for their watch times. */
+    LANE_TIMER_SHEETS("Lane Timer Sheets"),
 }
 
 /** What to print: which report, for the whole meet or one session, and how heats are seeded. */
@@ -35,15 +41,21 @@ object Reports {
         val dates = if (meet.endDate == meet.startDate) "${meet.startDate}" else "${meet.startDate} – ${meet.endDate}"
         val title = request.kind.title + (request.sessionId?.let { id -> session.session(id)?.let { " · Session ${it.number}" } } ?: "")
         val method = if (request.circleSeed) SeedingMethod.Circle(3) else SeedingMethod.Standard
+        if (request.kind == ReportKind.LANE_TIMER_SHEETS) {
+            return Report(title, meet.name, dates, laneTimerSheets(session, groups(session, request.sessionId).flatMap { it.second }))
+        }
         val blocks = groups(session, request.sessionId).flatMap { (heading, events) ->
             listOfNotNull(heading) + events.flatMap { event ->
                 when (request.kind) {
                     ReportKind.HEAT_SHEET -> heatSheet(session, event, method)
                     ReportKind.PSYCH_SHEET -> psychSheet(session, event)
+                    ReportKind.RESULTS -> results(session, event)
+                    ReportKind.LANE_TIMER_SHEETS -> emptyList()
                 }
             }
-        }
-        return Report(title, meet.name, dates, blocks.ifEmpty { listOf(Block.Note("There are no events to print.")) })
+        }.dropHeadingsWithoutContent()
+        val empty = if (request.kind == ReportKind.RESULTS) "There are no results yet." else "There are no events to print."
+        return Report(title, meet.name, dates, blocks.ifEmpty { listOf(Block.Note(empty)) })
     }
 
     /** Events in swimming order, under their session's heading (when the meet has sessions). */
@@ -94,6 +106,63 @@ object Reports {
         }
         return listOf(eventHeading(session, event), Block.Table(null, swimmerColumns(event, first = Column("#", 0.55f, Align.RIGHT)), rows, details(session, event, ranked)))
     }
+
+    /** An event's places and times; events without results are left out. */
+    private fun results(session: MeetSession, event: Event): List<Block> {
+        val ranked = session.ranked(event.id)
+        if (ranked.isEmpty()) return emptyList()
+        val columns = swimmerColumns(event, first = Column("Place", 0.6f, Align.RIGHT)).let { it.dropLast(1) + Column("Seed", 1.1f, Align.RIGHT) + Column("Time", 1.3f, Align.RIGHT) }
+        val rows = ranked.map { r ->
+            val result = r.result
+            val time = when (result.status) {
+                dev.neomeet.core.results.ResultStatus.OK -> (if (result.entry.exhibition) "x" else "") + result.time!!.format()
+                else -> result.status.code + (result.time?.let { " ${it.format()}" } ?: "")
+            }
+            listOf(r.place?.toString().orEmpty()) + swimmerCells(session, result.entry).dropLast(1) + seedText(result.entry) + time
+        }
+        val details = ranked.map { r ->
+            listOfNotNull(
+                r.result.dqReason?.let { "DQ: $it" },
+                (r.result.entry.swimmer as? Swimmer.Relay)?.let(session::relaySwimmers),
+            ).joinToString("   ").ifEmpty { null }
+        }
+        return listOf(eventHeading(session, event), Block.Table(null, columns, rows, details.takeIf { d -> d.any { it != null } }.orEmpty()))
+    }
+
+    /**
+     * One page per lane: every heat swum in that lane (seeded events only, in swimming order), with
+     * blank columns for the timers' watch times.
+     */
+    private fun laneTimerSheets(session: MeetSession, events: List<Event>): List<Block> {
+        val seeded = events.filter { session.isSeeded(it.id) }
+        val notSeeded = events.filter { !session.isSeeded(it.id) && session.entriesFor(it.id).isNotEmpty() }
+        val note = notSeeded.takeIf { it.isNotEmpty() }
+            ?.let { Block.Note("Not seeded yet, so not on these sheets: event " + it.joinToString(", ") { e -> "${e.number}" }) }
+        val columns = listOf(
+            Column("Event", 0.6f, Align.RIGHT), Column("Heat", 0.5f, Align.RIGHT), Column("Swimmer", 2.6f), Column("Team", 0.7f),
+            Column("Watch 1", 1f), Column("Watch 2", 1f), Column("Watch 3", 1f),
+        )
+        val blank = "________"
+        val lanes = session.meet.pool.usableLanes
+        val sheets = lanes.mapNotNull { lane ->
+            val rows = seeded.flatMap { event ->
+                session.heats(event.id).mapNotNull { heat ->
+                    heat.lanes.firstOrNull { it.lane == lane }?.let { (_, entry) ->
+                        listOf("${event.number}", "${heat.number}", session.swimmerName(entry.swimmer), session.team(entry.teamId)?.code.orEmpty(), blank, blank, blank)
+                    }
+                }
+            }
+            if (rows.isEmpty()) null else listOf(Block.Heading("Lane $lane", "Write each swimmer's time from your watch", level = 1), Block.Table(null, columns, rows, writeIn = true))
+        }.flatten()
+        return listOfNotNull(note) + sheets.ifEmpty { listOf(Block.Note("No seeded heats to print. Seed the events first.")) }
+    }
+
+    /** Session headings whose events printed nothing (e.g. no results yet) are dropped. */
+    private fun List<Block>.dropHeadingsWithoutContent(): List<Block> = filterIndexed { i, block ->
+        !(block is Block.Heading && block.level == 1 && (getOrNull(i + 1) == null || (getOrNull(i + 1) as? Block.Heading)?.level == 1))
+    }
+
+    private fun seedText(entry: Entry) = entry.seedTime.formatSeed() + (entry.seedCourse?.let { " ${it.code}" } ?: "")
 
     /** Relays list their swimmers under each row. */
     private fun details(session: MeetSession, event: Event, entries: List<Entry>): List<String?> =

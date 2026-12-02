@@ -48,6 +48,8 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePd
                     when (kind) {
                         ReportKind.HEAT_SHEET -> "Heats and lanes for every event, in swimming order. Seeded the same way as the heat sheet on the Events screen."
                         ReportKind.PSYCH_SHEET -> "Every event's entries ranked by seed time, fastest first. Times from other courses are converted for ranking."
+                        ReportKind.RESULTS -> "Places and times of every event that has results, with DQ reasons."
+                        ReportKind.LANE_TIMER_SHEETS -> "A page for each lane listing every heat swum in it, with space for three watch times. Only seeded events are included."
                     },
                 )
             }

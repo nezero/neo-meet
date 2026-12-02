@@ -1,6 +1,6 @@
 # Printing and PDFs
 
-Neo Meet prints heat sheets and psych sheets straight to any printer, or saves them as PDF files to email, post online or print later.
+Neo Meet prints heat sheets, psych sheets, results and lane timer sheets straight to any printer, or saves them as PDF files to email, post online or print later.
 
 ## Print or save a report
 
@@ -8,6 +8,8 @@ Neo Meet prints heat sheets and psych sheets straight to any printer, or saves t
 2. Choose the report:
    - **Heat Sheet**: the heats and lanes of every event, in swimming order.
    - **Psych Sheet**: every event's entries ranked by seed time, fastest first, before seeding.
+   - **Results**: places and times of every event that has results.
+   - **Lane Timer Sheets**: a page for each lane, for its timers.
 3. If the meet has [sessions](meet-setup.md#sessions), choose **Whole meet** or one session.
 4. For a heat sheet, choose the **Seeding**: **Standard**, or **Circle seed fastest 3 heats** (see [Heat sheets and seeding](heat-sheets.md)).
 5. Click **Print…** to choose a printer in your computer's print window, or **Save as PDF…** to choose where to save the file. A saved PDF opens straight away so you can check it.
@@ -26,6 +28,18 @@ Printing and saving use the same layout, so the paper copy matches the PDF.
 - Seeded events print their fixed heats. Events that aren't seeded yet print the preview, marked **Not seeded yet**, so seed them first (see [Seeding: fixing the heats](heat-sheets.md#seeding-fixing-the-heats)). Entries added after seeding are listed as **Not in a heat**.
 - On a psych sheet, swimmers with equal times share a place, and swimmers with no time (NT) are listed last without a place.
 - Paper is US Letter in the US, Canada and Mexico, and A4 elsewhere, based on your computer's region.
+
+## Results
+
+![A results page](images/app/results-page.png)
+
+Each event with results lists its swimmers by place, with their seed and final time. Ties share a place. Exhibition times are marked with an `x` and take no place. DQ, NS, DNF, DFS and SCR come last with their code, and a DQ's reason is printed under it. Events without results yet are left out, so you can print results during the meet. See [Running the meet](run.md).
+
+## Lane timer sheets
+
+![A lane timer sheet](images/app/lane-sheet-page.png)
+
+Each lane gets its own page, listing every heat swum in that lane in order: event, heat, swimmer and team, with room to write three watch times. Only **seeded** events are included, because their heats are fixed. Events with entries that aren't seeded yet are listed at the start of the first page, so seed them before printing.
 
 > **Note:** Names are printed with the standard PDF font, which covers English and Western European letters (é, ñ, ö, ß…). Other letters, such as Ł or Chinese characters, print as `?` for now.
 

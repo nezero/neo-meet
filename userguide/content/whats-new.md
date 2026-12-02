@@ -15,7 +15,7 @@ The first preview of Neo Meet.
 - **Import entries.** Read coaches' entry files from Hy-Tek Team Manager (`.hy3`, `.zip`) or SDIF (`.cl2`), with a summary of what will change first. Importing a corrected file again updates the entries. See [Importing entries](importing.md).
 - **Run the meet.** The **Run** screen takes results heat by heat from the keyboard: times (`5987` = 59.87), NS, DNF, DFS, SCR and DQ with a reason. Places are worked out as you go. See [Running the meet](run.md).
 - **Seeding.** Seed one event, a session or the whole meet to fix its heats and lanes; late entries wait outside the heats until you reseed. See [Seeding: fixing the heats](heat-sheets.md#seeding-fixing-the-heats).
-- **Print heat sheets and psych sheets.** Print them on any printer or save them as PDF files, for the whole meet or one session (<kbd>Ctrl</kbd>+<kbd>P</kbd>). See [Printing and PDFs](printing.md).
+- **Print heat sheets, psych sheets, results and lane timer sheets.** Print them on any printer or save them as PDF files, for the whole meet or one session (<kbd>Ctrl</kbd>+<kbd>P</kbd>). See [Printing and PDFs](printing.md).
 - **Sessions.** Group events into sessions with a day, warm-up times and a start time, and put the events of each session in swimming order. One click renumbers the events to match. See [Sessions](meet-setup.md#sessions).
 - **Entries.** Enter athletes and relay teams with seed times in any course, and mark exhibition swims. Name each relay's swimmers leg by leg, with alternates. Warnings flag age group, gender, entry limit and qualifying time problems without blocking you. Entry limits can be set for the whole meet, per day, per session and for relays. See [Entries](entries.md).
 - **Events, athletes and teams.** Browse every event with its entry count, search athletes by name or team, and see each team's size. See [The main window](main-window.md).
@@ -25,5 +25,5 @@ The first preview of Neo Meet.
 
 ### Coming next
 
-- Team scoring and printed results
+- Team scoring
 - Printing results, lane timer sheets and labels

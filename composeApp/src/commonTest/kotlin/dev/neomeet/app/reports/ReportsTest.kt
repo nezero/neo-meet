@@ -108,6 +108,45 @@ class ReportsTest {
         assertEquals(Block.Note("No entries"), report.blocks.last())
     }
 
+    /** The sample meet with event 1 seeded and swum: three times and a DQ. */
+    private fun swum(): MeetSession {
+        val snapshot = SampleMeet.create()
+        val seeded = MeetSession(snapshot).seed(EventId("E1"), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        val entries = seeded.flatMap { h -> h.lanes.map { it.entry.seededAt(h.number, it.lane) } }
+        val results = entries.take(4).mapIndexed { i, e ->
+            if (i == 3) dev.neomeet.core.results.Result(e, SwimTime.parse("1:15.00"), dev.neomeet.core.results.ResultStatus.DISQUALIFIED, dqReason = "One-hand touch")
+            else dev.neomeet.core.results.Result(e, SwimTime.parse(listOf("1:20.00", "1:18.00", "1:20.00")[i]))
+        }
+        return MeetSession(snapshot.copy(entries = snapshot.entries.filter { it.eventId != EventId("E1") } + entries, results = results))
+    }
+
+    @Test fun resultsListPlacesAndOnlyEventsWithResults() {
+        val session = swum()
+        val report = Reports.build(session, ReportRequest(ReportKind.RESULTS))
+        assertEquals(listOf("Session 1: Saturday Morning"), report.headings(1).map { it.text }, "a session with no results is left out")
+        assertEquals(listOf("Event 1  Girls 10 & Under 100 Yard Freestyle"), report.headings(2).map { it.text })
+        val table = report.tables().single()
+        assertEquals(listOf("Place", "Name", "Age", "Team", "Seed", "Time"), table.columns.map { it.title })
+        assertEquals(listOf("1", "2", "2", ""), table.rows.map { it[0] }, "ties share a place; a DQ has none")
+        assertEquals("DQ 1:15.00", table.rows.last().last())
+        assertEquals("DQ: One-hand touch", table.details.last())
+        assertEquals(listOf<Block>(Block.Note("There are no results yet.")), Reports.build(sample, ReportRequest(ReportKind.RESULTS)).blocks)
+    }
+
+    @Test fun laneTimerSheetsHaveAPagePerLane() {
+        val session = swum()
+        val report = Reports.build(session, ReportRequest(ReportKind.LANE_TIMER_SHEETS, SessionId("S1")))
+        assertEquals("Lane Timer Sheets · Session 1", report.title)
+        assertEquals(Block.Note("Not seeded yet, so not on these sheets: event " + (2..12).joinToString(", ")), report.blocks.first())
+        val lanes = report.headings(1).map { it.text }
+        val used = session.heats(EventId("E1")).flatMap { h -> h.lanes.map { it.lane } }.toSet().sorted()
+        assertEquals(used.map { "Lane $it" }, lanes, "only lanes with a swimmer")
+        val firstLane = report.tables().first()
+        assertEquals(listOf("Event", "Heat", "Swimmer", "Team", "Watch 1", "Watch 2", "Watch 3"), firstLane.columns.map { it.title })
+        assertTrue(firstLane.rows.all { it[0] == "1" && it[4] == "________" })
+        assertEquals(session.entriesFor(EventId("E1")).size, report.tables().sumOf { it.rows.size })
+    }
+
     @Test fun aMeetWithoutEventsSaysSo() {
         val none = MeetSession(MeetSnapshot(small.meet))
         assertEquals(listOf<Block>(Block.Note("There are no events to print.")), Reports.build(none, ReportRequest(ReportKind.HEAT_SHEET)).blocks)
