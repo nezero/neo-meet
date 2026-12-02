@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.neomeet.app.MeetSession
 import dev.neomeet.app.edit.MeetEditor
+import dev.neomeet.app.reports.whenText
 import dev.neomeet.core.model.Athlete
 import dev.neomeet.core.model.Entry
 import dev.neomeet.core.model.Event
@@ -525,20 +526,7 @@ fun SessionsScreen(editor: MeetEditor) {
     failure?.let { MessageDialog("Couldn't change the session", it) { failure = null } }
 }
 
-/** "Saturday 2026-12-12 · Warm-up 07:30–08:45 · Starts 09:00"; [short] leaves out the warm-up. */
-private fun sessionWhen(s: Session, short: Boolean = false): String = buildList {
-    add("${s.day.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }} ${s.day}")
-    if (!short) {
-        val from = s.warmUpStart?.display()
-        val to = s.warmUpEnd?.display()
-        when {
-            from != null && to != null -> add("Warm-up $from–$to")
-            from != null -> add("Warm-up from $from")
-            to != null -> add("Warm-up until $to")
-        }
-    }
-    s.startTime?.let { add("Starts ${it.display()}") }
-}.joinToString(" · ")
+private fun sessionWhen(s: Session, short: Boolean = false) = s.whenText(short)
 
 @Composable
 private fun SessionDetail(

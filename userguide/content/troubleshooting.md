@@ -96,6 +96,14 @@ Neo Meet couldn't write to the [second backup folder](undo-backups.md#a-second-b
 
 There's nothing to undo yet, or an editing window is open. Undo is also cleared when a meet is opened if the meet was changed in a way that makes undoing unsafe (see [Things to know](undo-backups.md#things-to-know)).
 
+## Some letters print as "?"
+
+The PDF font Neo Meet uses covers English and Western European letters. Names with other letters, such as Ł, Ş or Chinese characters, print with `?` in their place for now. The names are stored correctly in the meet.
+
+## The print window doesn't appear, or nothing prints
+
+**File → Print or Save as PDF… → Print…** opens your computer's own print window. Check that a printer is installed and set as the default. As a workaround, click **Save as PDF…** and print the PDF from your PDF viewer.
+
 ## The user guide doesn't open
 
 <kbd>F1</kbd> opens the guide in your web browser. If nothing happens:

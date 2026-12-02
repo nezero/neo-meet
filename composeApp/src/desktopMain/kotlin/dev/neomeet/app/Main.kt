@@ -20,6 +20,8 @@ import androidx.compose.ui.window.rememberWindowState
 import dev.neomeet.app.ui.BackupSettingsDialog
 import dev.neomeet.app.ui.NeoMeetTheme
 import dev.neomeet.app.ui.OpenDialogs
+import dev.neomeet.app.ui.PrintDialog
+import dev.neomeet.app.reports.Reports
 import dev.neomeet.app.ui.RestoreBackupDialog
 import dev.neomeet.app.ui.RecentMeet
 import dev.neomeet.app.ui.WelcomeScreen
@@ -115,6 +117,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         var shownScreen by remember { mutableStateOf<Screen?>(null) }
         val meetFolder = controller.file?.path?.absolute()?.parent
         var editingBackupSettings by remember { mutableStateOf(false) }
+        var printing by remember { mutableStateOf(false) }
 
         val editor = if (number == 1) controller.editor else remember(controller.file) { controller.newEditor() }
         // Undo/redo shortcuts must not change the meet underneath an open dialog (in any window).
@@ -136,6 +139,8 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     val suggested = controller.file?.path?.name?.removeSuffix(".${MeetFile.EXTENSION}")?.let { "$it copy.${MeetFile.EXTENSION}" }
                     chooseMeetFile(window, "Save Copy As", save = true, suggestedName = suggested, folder = meetFolder)?.let(controller::saveCopyAs)
                 }
+                Separator()
+                Item("Print or Save as PDF…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printing = true }
                 Separator()
                 Item("Restore from Backup…", enabled = controller.file != null) { restoring = controller.backupsOfOpenMeet() }
                 Item("Open Backups Folder", enabled = controller.file != null, onClick = ::openBackupsFolder)
@@ -201,6 +206,31 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             }
         }
 
+        if (printing && editor != null) {
+            NeoMeetTheme {
+                PrintDialog(
+                    editor.session,
+                    onPrint = { request ->
+                        printing = false
+                        val report = Reports.build(editor.session, request)
+                        runCatching { PdfReport().print(report, "${report.meetName} ${report.title}") }
+                            .onFailure { controller.reportError("Couldn't print: ${it.message ?: it::class.simpleName}") }
+                    },
+                    onSavePdf = { request ->
+                        printing = false
+                        val report = Reports.build(editor.session, request)
+                        val stem = controller.file?.path?.name?.removeSuffix(".${MeetFile.EXTENSION}") ?: "Meet"
+                        chooseFile(window, "Save as PDF", "$stem ${report.title.replace(" · ", " ")}.pdf", "pdf", meetFolder)?.let { path ->
+                            runCatching { PdfReport().save(report, path) }
+                                .onSuccess { runCatching { SystemOpener.openFile(path) } } // showing it is a bonus
+                                .onFailure { controller.reportError("Couldn't save the PDF: ${it.message ?: it::class.simpleName}") }
+                        }
+                    },
+                    onDismiss = { printing = false },
+                )
+            }
+        }
+
         if (editingBackupSettings) {
             NeoMeetTheme {
                 BackupSettingsDialog(
@@ -259,6 +289,17 @@ private fun chooseFolder(parent: Frame, title: String): Path? {
         isAcceptAllFileFilterUsed = false
     }
     return if (chooser.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.toPath() else null
+}
+
+/** Native save dialog for any file type; adds [extension] if it's missing. Returns `null` if cancelled. */
+private fun chooseFile(parent: Frame, title: String, suggestedName: String, extension: String, folder: Path?): Path? {
+    val dialog = FileDialog(parent, title, FileDialog.SAVE)
+    folder?.let { dialog.directory = it.toString() }
+    dialog.file = suggestedName
+    dialog.isVisible = true
+    val name = dialog.file ?: return null
+    val path = Path.of(dialog.directory, name)
+    return if (name.endsWith(".$extension", ignoreCase = true)) path else path.resolveSibling("$name.$extension")
 }
 
 /**

@@ -27,6 +27,7 @@ kotlin {
                 implementation(projects.data)
                 implementation(compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutines.swing)
+                implementation(libs.pdfbox) // heat sheets and psych sheets as PDF, and printing them
             }
         }
         named("desktopTest") {

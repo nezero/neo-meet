@@ -416,3 +416,21 @@ class BackupSettingsDialogTest {
         assertNull(saved!!.secondFolder)
     }
 }
+
+@OptIn(ExperimentalTestApi::class)
+class PrintDialogTest {
+    @Test fun choosesTheReportAndWhatToPrint() = runComposeUiTest {
+        val session = dev.neomeet.app.MeetSession(SampleMeet.create())
+        var printed: dev.neomeet.app.reports.ReportRequest? = null
+        var saved: dev.neomeet.app.reports.ReportRequest? = null
+        setContent { PrintDialog(session, onPrint = { printed = it }, onSavePdf = { saved = it }, onDismiss = {}) }
+        onNodeWithTag("Seeding=Circle seed fastest 3 heats").performClick()
+        onNodeWithTag("Events=Session 2").performClick()
+        onNodeWithTag("print").performClick()
+        assertEquals(dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.HEAT_SHEET, dev.neomeet.core.model.SessionId("S2"), circleSeed = true), printed)
+        onNodeWithTag("Report=Psych Sheet").performClick()
+        onNodeWithTag("Seeding=Standard").assertDoesNotExist()
+        onNodeWithTag("savePdf").performClick()
+        assertEquals(dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.PSYCH_SHEET, dev.neomeet.core.model.SessionId("S2")), saved, "seeding only applies to heat sheets")
+    }
+}

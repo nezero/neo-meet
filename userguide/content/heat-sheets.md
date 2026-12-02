@@ -1,6 +1,6 @@
 # Heat sheets and seeding
 
-Seeding puts swimmers into heats and lanes based on their entry (seed) times. Neo Meet follows the standard rules used in competitive swimming. To see it, go to the **Events** screen, select an event and click the **Heat sheet** tab.
+Seeding puts swimmers into heats and lanes based on their entry (seed) times. Neo Meet follows the standard rules used in competitive swimming. To see it, go to the **Events** screen, select an event and click the **Heat sheet** tab. To print the whole meet's heat sheet or save it as a PDF, see [Printing and PDFs](printing.md).
 
 ## Reading a heat sheet
 

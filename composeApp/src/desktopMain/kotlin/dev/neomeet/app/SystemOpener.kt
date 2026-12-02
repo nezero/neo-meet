@@ -4,7 +4,7 @@ import java.awt.Desktop
 import java.net.URI
 import java.nio.file.Path
 
-/** Opens web pages and folders with the operating system's default program. */
+/** Opens web pages, folders and files with the operating system's default program. */
 object SystemOpener {
     /** Opens [uri] in the default browser. Throws if that isn't possible. */
     fun browse(uri: URI) {
@@ -23,6 +23,9 @@ object SystemOpener {
         }
         platformOpen(folder.toString())
     }
+
+    /** Opens a file (e.g. a PDF) in its default program. Throws if that isn't possible. */
+    fun openFile(file: Path) = openFolder(file)
 
     // Some Linux desktops don't support java.awt.Desktop; fall back to the platform opener.
     private fun platformOpen(target: String) {

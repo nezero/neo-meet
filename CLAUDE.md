@@ -34,7 +34,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 |---|---|---|
 | `:core` | JVM, wasm | Pure domain logic: `model/` (incl. `Session`/`Schedule`), `time/`, `seeding/`, `results/`, `scoring/`, `validation/`. No I/O, no UI. |
 | `:data` | JVM | SQLDelight schema (`src/commonMain/sqldelight`), `MeetRepository` (row ↔ domain mapping + change history), `history/Change` (history record format), `MeetFile` (open/create/copy/rebuild `.neomeet` files, `jvmMain`), `tools/MeetHistoryTool` (CLI). |
-| `:composeApp` | JVM (`desktop`) | `commonMain`: `ui/` (screens, edit dialogs, form components, theme), `edit/` (`MeetEditor`, `MeetStore`, `Forms`), `MeetSession`, `SampleMeet`, `BackupSettings`. `desktopMain`: `Main.kt` (window, File/Edit/Help menus), `MeetController`, `RepositoryStore`, `RecentMeets`, `Backups`, `BackupSettingsStore`, `UserGuide`. |
+| `:composeApp` | JVM (`desktop`) | `commonMain`: `ui/` (screens, edit dialogs, form components, theme), `edit/` (`MeetEditor`, `MeetStore`, `Forms`), `reports/` (`Report` model, `Reports` builders), `MeetSession`, `SampleMeet`, `BackupSettings`. `desktopMain`: `Main.kt` (window, File/Edit/Window/Help menus), `MeetController`, `RepositoryStore`, `RecentMeets`, `Backups`, `BackupSettingsStore`, `PdfReport`, `UserGuide`. |
 | `:userguide` | JVM | Markdown → static HTML user guide generator. Content in `userguide/content/`, theme in `userguide/theme/`. |
 
 `:core` keeps its wasm target so that a web results viewer can be added later without a rewrite.
@@ -106,6 +106,13 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - **UI tests** (`desktopTest/.../ui/EditingUiTest.kt`) run headless with `runComposeUiTest` and check the result in the meet file. Find nodes by test tag: nav rail `nav Events`; text fields use their label (`Team name`); chips `Label=Option` (`Gender=F`); dialog buttons `save`, `confirm`; inline error `formError`; row buttons `edit AQ` / `delete AQ`. Rows of a `LazyColumn` that are off-screen aren't in the tree: search or scroll first.
 - Material 3 `AlertDialog` doesn't close on Escape on desktop. `FormDialog` handles Escape itself. Enter in a field saves via `KeyboardActions(onDone)`.
 - **Screenshots** (`Screenshots.kt`) render the app headless at 1280×800 and crop dialogs. They only run with `-Pscreenshots=<dir>`. The guide's images in `userguide/content/images/app/` come from it: regenerate them when a screen the guide shows changes, and look at them (Read the PNGs) to check layout.
+
+## Reports and printing
+
+- `reports/Reports.build(session, ReportRequest)` turns the meet into a `Report`: plain blocks (session/event `Heading`s, `Table`s with a caption, `Note`s), no page positions. Unit-test report **content** there (`ReportsTest`).
+- `PdfReport` (desktop, Apache PDFBox) does the page layout and writes the PDF; **printing sends that same PDF** (`PDFPageable` + `PrinterJob`), so paper and PDF match. Layout rules: a session starts a new page; headings never end a page; a heat (captioned table) stays whole when it fits and a moved heat repeats its event title "(continued)"; uncaptioned lists (psych sheet) split with their titles repeated. `PdfReportTest` checks the text of real PDFs (`PDFTextStripper`; note it lists the footer third).
+- Fonts are the built-in Helvetica (WinAnsi): characters it can't encode become "?". Paper: Letter in Letter countries, else A4 (`defaultPageSize`).
+- To look at a page, `Screenshots.heatSheetPage` renders page 1 to PNG (`PDFRenderer`).
 
 ## Automatic backups (`composeApp/desktopMain/Backups.kt`)
 

@@ -154,6 +154,19 @@ class Screenshots {
         }
     }
 
+    /** The first page of the sample meet's heat sheet PDF, for the printing page of the guide. */
+    @Test fun heatSheetPage() {
+        val out = dir ?: return
+        out.mkdirs()
+        val report = dev.neomeet.app.reports.Reports.build(
+            dev.neomeet.app.MeetSession(SampleMeet.create()),
+            dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.HEAT_SHEET),
+        )
+        dev.neomeet.app.PdfReport(org.apache.pdfbox.pdmodel.common.PDRectangle.LETTER).document(report).use { doc ->
+            ImageIO.write(org.apache.pdfbox.rendering.PDFRenderer(doc).renderImageWithDPI(0, 100f), "png", File(out, "heat-sheet-page.png"))
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

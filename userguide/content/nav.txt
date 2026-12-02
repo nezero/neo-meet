@@ -12,6 +12,7 @@ main-window.md
 meet-setup.md
 entries.md
 heat-sheets.md
+printing.md | Printing and PDFs
 undo-backups.md | Undo and backups
 
 # Reference

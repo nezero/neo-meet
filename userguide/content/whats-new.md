@@ -11,6 +11,7 @@ The first preview of Neo Meet.
 - **Several windows.** **Window → New Window** opens the meet in another window, for example to keep events on one screen and athletes on another. Changes show up in every window straight away. See [Several windows](main-window.md#several-windows).
 - **Change history.** Every meet file records every change and when it was made, so a meet can be rebuilt as it was at any earlier moment. See [Change history](meet-files.md#change-history).
 - **Add many events at once.** Type the age groups and swims (`8&U, 9-10` and `50 free, 100 back`) and Neo Meet creates every combination for girls and boys, numbered in order. See [Adding several events at once](meet-setup.md#adding-several-events-at-once).
+- **Print heat sheets and psych sheets.** Print them on any printer or save them as PDF files, for the whole meet or one session (<kbd>Ctrl</kbd>+<kbd>P</kbd>). See [Printing and PDFs](printing.md).
 - **Sessions.** Group events into sessions with a day, warm-up times and a start time, and put the events of each session in swimming order. One click renumbers the events to match. See [Sessions](meet-setup.md#sessions).
 - **Entries.** Enter athletes and relay teams with seed times in any course, and mark exhibition swims. Warnings flag age group, gender, entry limit and qualifying time problems without blocking you. See [Entries](entries.md).
 - **Events, athletes and teams.** Browse every event with its entry count, search athletes by name or team, and see each team's size. See [The main window](main-window.md).
@@ -23,4 +24,4 @@ The first preview of Neo Meet.
 - Relay swimmers (who swims each leg)
 - Importing entries from team manager files
 - Entering results, placing and team scoring
-- Printing heat sheets, results and labels
+- Printing results, lane timer sheets and labels

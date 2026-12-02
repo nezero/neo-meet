@@ -1,0 +1,280 @@
+package dev.neomeet.app
+
+import dev.neomeet.app.reports.Align
+import dev.neomeet.app.reports.Block
+import dev.neomeet.app.reports.Column
+import dev.neomeet.app.reports.Report
+import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.pdmodel.PDPage
+import org.apache.pdfbox.pdmodel.PDPageContentStream
+import org.apache.pdfbox.pdmodel.common.PDRectangle
+import org.apache.pdfbox.pdmodel.font.PDType1Font
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts
+import org.apache.pdfbox.printing.PDFPageable
+import java.awt.print.PrinterJob
+import java.nio.file.Path
+import java.util.Locale
+import kotlin.io.path.absolute
+import kotlin.io.path.createDirectories
+
+/**
+ * Lays a [Report] out on pages and writes it as a PDF, or prints it. Printing sends the same PDF to
+ * the printer, so paper and PDF match.
+ *
+ * Text uses the built-in PDF fonts (Helvetica), which need nothing installed and cover Western
+ * European letters. Other characters print as "?" (embedding a Unicode font is a TODO).
+ */
+class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
+    private val regular = PDType1Font(Standard14Fonts.FontName.HELVETICA)
+    private val bold = PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD)
+
+    private val margin = 40f
+    private val headerHeight = 34f
+    private val footerHeight = 22f
+    private val bodySize = 9.5f
+    private val rowHeight = 13f
+    private val captionHeight = 17f
+    private val headingHeight = 22f
+    private val sessionHeight = 34f
+    private val gap = 6f
+
+    private val left get() = margin
+    private val right get() = pageSize.width - margin
+    private val bodyTop get() = pageSize.height - margin - headerHeight
+    private val bodyBottom get() = margin + footerHeight
+    private val bodyHeight get() = bodyTop - bodyBottom
+
+    /** Writes [report] to [path] as a PDF (replacing a file that's already there). */
+    fun save(report: Report, path: Path) {
+        path.absolute().parent?.createDirectories()
+        document(report).use { doc -> java.nio.file.Files.newOutputStream(path).use(doc::save) }
+    }
+
+    /** Shows the system print dialog and prints [report]. Returns `false` if the user cancelled. */
+    fun print(report: Report, jobName: String): Boolean = document(report).use { doc ->
+        val job = PrinterJob.getPrinterJob()
+        job.jobName = jobName
+        job.setPageable(PDFPageable(doc))
+        if (!job.printDialog()) return false
+        job.print()
+        true
+    }
+
+    /** The laid-out PDF. The caller closes it. */
+    fun document(report: Report): PDDocument {
+        val pages = paginate(report.blocks)
+        val doc = PDDocument()
+        try {
+            pages.forEachIndexed { i, layout ->
+                val page = PDPage(pageSize)
+                doc.addPage(page)
+                PDPageContentStream(doc, page).use { out ->
+                    drawFrame(out, report, layout.session, i + 1, pages.size)
+                    layout.items.forEach { (y, piece) -> draw(out, piece, y) }
+                }
+            }
+            doc.documentInformation.title = "${report.meetName} – ${report.title}"
+            doc.documentInformation.creator = "Neo Meet"
+        } catch (e: Throwable) {
+            doc.close()
+            throw e
+        }
+        return doc
+    }
+
+    // --- Layout ---------------------------------------------------------------------------------
+
+    private sealed interface Piece {
+        val height: Float
+    }
+
+    private inner class SessionTitle(val text: String, val detail: String?) : Piece { override val height = sessionHeight }
+    private inner class EventTitle(val text: String, val detail: String?) : Piece { override val height = headingHeight }
+    private inner class Caption(val text: String) : Piece { override val height = captionHeight }
+    private inner class HeaderRow(val columns: List<Column>) : Piece { override val height = rowHeight }
+    private inner class Row(val columns: List<Column>, val cells: List<String>) : Piece { override val height = rowHeight }
+    private inner class Note(val text: String) : Piece { override val height = rowHeight + gap }
+    private inner class Gap : Piece { override val height = gap }
+
+    /** One page: the session it's in (for the page header) and its pieces with their top y. */
+    private class PageLayout(var session: String?) {
+        val items = mutableListOf<Pair<Float, Piece>>()
+    }
+
+    private fun paginate(blocks: List<Block>): List<PageLayout> {
+        var session: String? = null
+        val pages = mutableListOf(PageLayout(session))
+        var y = bodyTop
+        fun newPage() {
+            pages += PageLayout(session)
+            y = bodyTop
+        }
+        fun place(piece: Piece) {
+            pages.last().items += y to piece
+            y -= piece.height
+        }
+        fun room() = y - bodyBottom
+        fun pageIsEmpty() = pages.last().items.isEmpty()
+        var eventTitle = ""
+
+        blocks.forEachIndexed { index, block ->
+            when (block) {
+                is Block.Heading -> {
+                    val piece: Piece = if (block.level == 1) SessionTitle(block.text, block.detail) else EventTitle(block.text, block.detail)
+                    // A session starts a new page; any heading keeps with the start of what follows it.
+                    if (block.level == 1 && !pageIsEmpty()) newPage()
+                    val next = blocks.getOrNull(index + 1)?.let(::minimumStart) ?: 0f
+                    if (room() < piece.height + next && !pageIsEmpty()) newPage()
+                    if (block.level == 1) {
+                        session = block.text
+                        pages.last().session = session
+                        eventTitle = ""
+                    }
+                    place(piece)
+                    if (block.level == 2) eventTitle = block.text
+                }
+                is Block.Table -> {
+                    val caption = block.caption?.let(::Caption)
+                    // A heat (a table with a caption) stays on one page when it can; a long list just
+                    // needs its column titles and a few rows before the page ends.
+                    val afterHeading = index > 0 && blocks[index - 1] is Block.Heading
+                    if (room() < tableStart(block, afterHeading) && !pageIsEmpty()) {
+                        newPage()
+                        // A heat that moved to a new page says which event it belongs to.
+                        if (!afterHeading && eventTitle.isNotEmpty()) place(EventTitle("$eventTitle (continued)", null))
+                    }
+                    caption?.let(::place)
+                    place(HeaderRow(block.columns))
+                    block.rows.forEach { cells ->
+                        if (room() < rowHeight) {
+                            // Continue the table on the next page with its caption and column titles.
+                            newPage()
+                            place(Caption("${listOf(eventTitle, block.caption.orEmpty()).filter { it.isNotEmpty() }.joinToString(", ")} (continued)"))
+                            place(HeaderRow(block.columns))
+                        }
+                        place(Row(block.columns, cells))
+                    }
+                    if (room() >= gap) place(Gap())
+                }
+                is Block.Note -> {
+                    if (room() < rowHeight + gap) newPage()
+                    place(Note(block.text))
+                }
+            }
+        }
+        return pages
+    }
+
+    /** Space the start of [block] needs, so a heading isn't stranded above it. */
+    private fun minimumStart(block: Block): Float = when (block) {
+        is Block.Heading -> if (block.level == 1) 0f else headingHeight
+        is Block.Table -> tableStart(block, afterHeading = false)
+        is Block.Note -> rowHeight
+    }
+
+    /** How much of [table] must fit before the page ends: a whole heat if it fits a page, else the titles and 3 rows. */
+    private fun tableStart(table: Block.Table, afterHeading: Boolean): Float {
+        val whole = (if (table.caption != null) captionHeight else 0f) + rowHeight * (table.rows.size + 1)
+        val keepWhole = table.caption != null && whole <= bodyHeight - (if (afterHeading) headingHeight else 0f)
+        return if (keepWhole) whole else (if (table.caption != null) captionHeight else 0f) + rowHeight * (minOf(table.rows.size, 3) + 1)
+    }
+
+    // --- Drawing --------------------------------------------------------------------------------
+
+    private fun drawFrame(out: PDPageContentStream, report: Report, session: String?, page: Int, pages: Int) {
+        val top = pageSize.height - margin
+        text(out, bold, 12f, report.meetName, left, top - 12f, right - left - 160f)
+        textRight(out, bold, 12f, report.title, right, top - 12f)
+        text(out, regular, 9f, report.meetDates, left, top - 25f, (right - left) / 2)
+        session?.let { textRight(out, regular, 9f, it, right, top - 25f) }
+        line(out, top - headerHeight + 4f)
+        val bottom = margin
+        line(out, bottom + footerHeight - 8f)
+        text(out, regular, 8f, "Neo Meet", left, bottom + 2f, 100f)
+        textRight(out, regular, 8f, "Page $page of $pages", right, bottom + 2f)
+    }
+
+    private fun draw(out: PDPageContentStream, piece: Piece, top: Float) {
+        when (piece) {
+            is SessionTitle -> {
+                out.setNonStrokingColor(0.90f, 0.90f, 0.93f)
+                out.addRect(left, top - 30f, right - left, 28f)
+                out.fill()
+                out.setNonStrokingColor(0f, 0f, 0f)
+                text(out, bold, 12.5f, piece.text, left + 6f, top - 13f, right - left - 12f)
+                piece.detail?.let { text(out, regular, 9f, it, left + 6f, top - 25f, right - left - 12f) }
+            }
+            is EventTitle -> {
+                text(out, bold, 11f, piece.text, left, top - 15f, right - left - 150f)
+                piece.detail?.let { textRight(out, regular, 9f, it, right, top - 15f) }
+            }
+            is Caption -> text(out, bold, bodySize, piece.text, left, top - 12f, right - left)
+            is HeaderRow -> {
+                cells(out, bold, piece.columns, piece.columns.map { it.title }, top)
+                line(out, top - rowHeight + 1f, width = 0.4f)
+            }
+            is Row -> cells(out, regular, piece.columns, piece.cells, top)
+            is Note -> text(out, regular, bodySize, piece.text, left, top - 10f, right - left)
+            is Gap -> {}
+        }
+    }
+
+    private fun cells(out: PDPageContentStream, font: PDType1Font, columns: List<Column>, cells: List<String>, top: Float) {
+        val total = columns.sumOf { it.width.toDouble() }.toFloat()
+        val padding = 6f
+        var x = left
+        columns.forEachIndexed { i, column ->
+            val width = (right - left) * column.width / total
+            val baseline = top - 10f
+            when (column.align) {
+                Align.LEFT -> text(out, font, bodySize, cells[i], x, baseline, width - padding)
+                Align.RIGHT -> textRight(out, font, bodySize, fit(font, bodySize, cells[i], width - padding), x + width - padding, baseline)
+            }
+            x += width
+        }
+    }
+
+    private fun text(out: PDPageContentStream, font: PDType1Font, size: Float, text: String, x: Float, y: Float, maxWidth: Float) {
+        out.beginText()
+        out.setFont(font, size)
+        out.newLineAtOffset(x, y)
+        out.showText(fit(font, size, text, maxWidth))
+        out.endText()
+    }
+
+    private fun textRight(out: PDPageContentStream, font: PDType1Font, size: Float, text: String, x: Float, y: Float) {
+        val safe = printable(font, text)
+        text(out, font, size, safe, x - width(font, size, safe), y, Float.MAX_VALUE)
+    }
+
+    private fun line(out: PDPageContentStream, y: Float, width: Float = 0.6f) {
+        out.setLineWidth(width)
+        out.moveTo(left, y)
+        out.lineTo(right, y)
+        out.stroke()
+    }
+
+    private fun width(font: PDType1Font, size: Float, text: String) = font.getStringWidth(text) / 1000f * size
+
+    /** [text] shortened with "…" to fit [maxWidth]. */
+    private fun fit(font: PDType1Font, size: Float, text: String, maxWidth: Float): String {
+        val safe = printable(font, text)
+        if (width(font, size, safe) <= maxWidth) return safe
+        var end = safe.length
+        while (end > 0 && width(font, size, safe.take(end) + "…") > maxWidth) end--
+        return safe.take(end) + "…"
+    }
+
+    /** Replaces characters the built-in font can't show with "?". */
+    private fun printable(font: PDType1Font, text: String): String = buildString {
+        text.forEach { c ->
+            append(if (runCatching { font.encode(c.toString()) }.isSuccess) c else '?')
+        }
+    }
+
+    companion object {
+        /** US Letter in the US, Canada and other Letter countries; A4 elsewhere. */
+        fun defaultPageSize(locale: Locale = Locale.getDefault()): PDRectangle =
+            if (locale.country in setOf("US", "CA", "MX", "PH", "CL", "CO", "VE", "GT", "PR")) PDRectangle.LETTER else PDRectangle.A4
+    }
+}

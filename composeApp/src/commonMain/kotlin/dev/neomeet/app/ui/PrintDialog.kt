@@ -1,0 +1,63 @@
+package dev.neomeet.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import dev.neomeet.app.MeetSession
+import dev.neomeet.app.reports.ReportKind
+import dev.neomeet.app.reports.ReportRequest
+import dev.neomeet.core.model.Session
+
+/**
+ * Chooses a report (heat sheet or psych sheet), for the whole meet or one session, then prints it
+ * ([onPrint]) or saves it as a PDF ([onSavePdf]). Both close the dialog.
+ */
+@Composable
+fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePdf: (ReportRequest) -> Unit, onDismiss: () -> Unit) {
+    OpenDialogs.Track()
+    var kind by remember { mutableStateOf(ReportKind.HEAT_SHEET) }
+    var only by remember { mutableStateOf<Session?>(null) }
+    var circle by remember { mutableStateOf(false) }
+    fun request() = ReportRequest(kind, only?.id, circle && kind == ReportKind.HEAT_SHEET)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Print or save as PDF") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ChoiceChips("Report", ReportKind.entries, kind, { it.title }, { kind = it })
+                if (session.sessions.isNotEmpty()) {
+                    ChoiceChips("Events", listOf<Session?>(null) + session.sessions, only, { it?.let { s -> "Session ${s.number}" } ?: "Whole meet" }, { only = it })
+                }
+                if (kind == ReportKind.HEAT_SHEET) {
+                    ChoiceChips("Seeding", listOf(false, true), circle, { if (it) "Circle seed fastest 3 heats" else "Standard" }, { circle = it })
+                }
+                Text(
+                    when (kind) {
+                        ReportKind.HEAT_SHEET -> "Heats and lanes for every event, in swimming order. Seeded the same way as the heat sheet on the Events screen."
+                        ReportKind.PSYCH_SHEET -> "Every event's entries ranked by seed time, fastest first. Times from other courses are converted for ranking."
+                    },
+                )
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { onSavePdf(request()) }, modifier = Modifier.testTag("savePdf")) { Text("Save as PDF…") }
+                Button(onClick = { onPrint(request()) }, modifier = Modifier.testTag("print")) { Text("Print…") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

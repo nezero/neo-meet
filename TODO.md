@@ -65,7 +65,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P2** HiDPI / small-screen QA: usable at 1366×768 and on 4K displays at 200 %
 
 ## 0c. Laptop / deck workflow
-- [ ] **P0** Printing: heat sheets, lane timer sheets, results and labels straight to any system printer, plus PDF export
+- [ ] **P0** Printing: heat sheets, lane timer sheets, results and labels straight to any system printer, plus PDF export (heat sheets and psych sheets done: File → Print or Save as PDF)
+- [ ] **P1** Embed a Unicode font in PDFs (today non-Western-European letters print as "?")
 - [ ] **P1** Second window on another screen: announcer view, scoreboard or results display for a projector/TV
 - [ ] **P1** Resilience: autosave every change, so a crash or lost power loses nothing; reopen the last meet on start
 - [ ] **P1** Serial (USB-to-RS232) and network connections to timing consoles, with port auto-detection
@@ -193,8 +194,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P2** Record certificate printing
 
 ## 9. Reports and printing
-- [ ] **P0** Psych sheet (entries ranked by seed time per event)
-- [ ] **P0** Heat sheet / meet program (by session, in 1 to 3 columns, with records and time standards)
+- [x] **P0** Psych sheet (entries ranked by seed time per event)
+- [ ] **P0** Heat sheet / meet program (by session, in 1 to 3 columns, with records and time standards). Done: by session, one column; to do: 2–3 columns, records, time standards
 - [ ] **P0** Lane timer sheets
 - [ ] **P0** Results (by event, by session, by team) with splits, DQ descriptions and exhibition marks
 - [ ] **P0** Team scores report
