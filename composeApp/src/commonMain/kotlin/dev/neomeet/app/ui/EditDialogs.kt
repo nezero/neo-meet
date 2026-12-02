@@ -103,10 +103,12 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
             FormField("Lanes not used", form.excludedLanes, { form = form.copy(excludedLanes = it) }, state[MeetForm.EXCLUDED_FIELD], ::save, m, "e.g. 1, 8")
         }
         ChoiceChips("Lane numbering", listOf(1, 0), form.firstLane, { if (it == 1) "Starts at 1" else "Starts at 0" }, { form = form.copy(firstLane = it) })
-        FormField(
-            "Individual events per athlete", form.maxIndividualEntries, { form = form.copy(maxIndividualEntries = it) },
-            state[MeetForm.MAX_ENTRIES_FIELD], ::save, hint = "No limit",
-        )
+        Text("Entry limits per athlete (individual events in total, individual events per day, relays). Leave empty for no limit.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FieldRow { m ->
+            FormField("Individual events", form.maxIndividualEntries, { form = form.copy(maxIndividualEntries = it) }, state[MeetForm.MAX_ENTRIES_FIELD], ::save, m, "No limit")
+            FormField("Per day", form.maxEntriesPerDay, { form = form.copy(maxEntriesPerDay = it) }, state[MeetForm.MAX_PER_DAY_FIELD], ::save, m, "No limit")
+            FormField("Relays", form.maxRelays, { form = form.copy(maxRelays = it) }, state[MeetForm.MAX_RELAYS_FIELD], ::save, m, "No limit")
+        }
     }
 }
 
@@ -372,7 +374,7 @@ private fun RelaySwimmers(session: dev.neomeet.app.MeetSession, event: Event, ed
             noSelectionText = if (form.legs.size < dev.neomeet.core.model.Swimmer.Relay.LEGS) "Click a swimmer to give them the next leg" else "Click a swimmer to add them as an alternate",
         )
     }
-    session.relayWarnings(event, dev.neomeet.core.model.Swimmer.Relay(teamId, 'A', form.legs, form.alternates)).forEach {
+    session.relayWarnings(event, dev.neomeet.core.model.Swimmer.Relay(teamId, 'A', form.legs, form.alternates), editing).forEach {
         Text("Warning: $it", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("entryWarning"))
     }
 }
@@ -439,6 +441,10 @@ fun SessionDialog(editor: MeetEditor, session: Session?, onClose: () -> Unit, on
             FormField("Warm-up ends", form.warmUpEnd, { form = form.copy(warmUpEnd = it) }, state[SessionForm.WARM_UP_END_FIELD], ::save, m, "e.g. 08:45")
             FormField("Session starts", form.startTime, { form = form.copy(startTime = it) }, state[SessionForm.START_FIELD], ::save, m, "e.g. 09:00")
         }
+        FormField(
+            "Individual events per athlete in this session", form.maxEntries, { form = form.copy(maxEntries = it) },
+            state[SessionForm.MAX_ENTRIES_FIELD], ::save, hint = "No limit",
+        )
         Hint(
             if (meet.startDate == meet.endDate) "The meet is on ${meet.startDate}. Times are optional; type 24-hour (17:45) or AM/PM (5:45 PM)."
             else "The meet runs from ${meet.startDate} to ${meet.endDate}. Times are optional; type 24-hour (17:45) or AM/PM (5:45 PM).",

@@ -6,6 +6,8 @@ import dev.neomeet.core.model.Course
 import dev.neomeet.core.model.Event
 import dev.neomeet.core.model.EventGender
 import dev.neomeet.core.model.Meet
+import dev.neomeet.core.model.Schedule
+import kotlinx.datetime.LocalDate
 import dev.neomeet.core.time.AgeCalculator
 import dev.neomeet.core.time.CourseConverter
 import dev.neomeet.core.time.SwimTime
@@ -16,6 +18,8 @@ sealed interface EntryProblem {
     data class GenderNotEligible(val eventGender: EventGender) : EntryProblem
     data class AlreadyEntered(val eventNumber: Int) : EntryProblem
     data class IndividualEntryLimitExceeded(val limit: Int) : EntryProblem
+    data class DailyEntryLimitExceeded(val limit: Int, val day: LocalDate) : EntryProblem
+    data class SessionEntryLimitExceeded(val limit: Int, val session: String) : EntryProblem
     data class NoQualifyingTime(val qualifyingTime: SwimTime) : EntryProblem
     data class SlowerThanQualifyingTime(val seedTime: SwimTime, val qualifyingTime: SwimTime) : EntryProblem
 }
@@ -28,6 +32,8 @@ class EntryValidator(
 
     /**
      * @param currentEvents events the athlete is already entered in.
+     * @param schedule the meet's sessions, for the per-day and per-session limits (only events in a
+     *   session have a day; others don't count towards those limits).
      * @return all problems found; an empty list means the entry is acceptable.
      */
     fun validate(
@@ -36,6 +42,7 @@ class EntryValidator(
         seedTime: SwimTime?,
         seedCourse: Course = meet.course,
         currentEvents: List<Event> = emptyList(),
+        schedule: Schedule? = null,
     ): List<EntryProblem> = buildList {
         if (event.isRelay) add(EntryProblem.RelayEventForIndividual(event.number))
 
@@ -48,6 +55,17 @@ class EntryValidator(
         meet.maxIndividualEntriesPerAthlete?.let { limit ->
             val individualCount = currentEvents.count { !it.isRelay && it.id != event.id }
             if (!event.isRelay && individualCount >= limit) add(EntryProblem.IndividualEntryLimitExceeded(limit))
+        }
+
+        val session = schedule?.sessionOf(event.id)
+        if (!event.isRelay && session != null) {
+            val others = currentEvents.filter { !it.isRelay && it.id != event.id }.mapNotNull { schedule.sessionOf(it.id) }
+            meet.maxIndividualEntriesPerDay?.let { limit ->
+                if (others.count { it.day == session.day } >= limit) add(EntryProblem.DailyEntryLimitExceeded(limit, session.day))
+            }
+            session.maxIndividualEntries?.let { limit ->
+                if (others.count { it.id == session.id } >= limit) add(EntryProblem.SessionEntryLimitExceeded(limit, session.title))
+            }
         }
 
         event.qualifyingTime?.let { standard ->

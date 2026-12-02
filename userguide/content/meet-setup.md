@@ -35,7 +35,11 @@ To change the meet's settings later, go to the **Meet** screen and click **Edit 
 | Lanes | Number of lanes in the pool, from 1 to 12. |
 | Lanes not used | Lanes to leave empty when seeding, separated by commas, for example `1, 8`. |
 | Lane numbering | Whether the pool's lanes are numbered from 1 or from 0. |
-| Individual events per athlete | The most individual events one athlete may enter. Leave it empty for no limit. Relays don't count. |
+| Entry limits: Individual events | The most individual events one athlete may enter in the whole meet. Relays don't count. |
+| Entry limits: Per day | The most individual events one athlete may swim on any one day. Only events in a [session](#sessions) count, because the session gives the event its day. |
+| Entry limits: Relays | The most relays one athlete may swim a leg of. Being an alternate doesn't count. |
+
+Leave a limit empty for no limit. Going over a limit gives a warning, not an error (see [Warnings](entries.md#warnings)).
 
 > **Note:** If you change the course after entries have been made, existing seed times keep the course they were swum in. For example, after changing a yards meet to long course, a seed time of 1:05.00 is still treated as a yards time and converted for seeding. Qualifying times are not converted, so check them after changing the course.
 
@@ -135,6 +139,7 @@ A session is a block of the meet with its own warm-up and start time, such as **
 | Session number | Sessions are numbered in the order they're swum. Each number can be used once. |
 | Day | One of the meet's days, typed as `YYYY-MM-DD`. |
 | Session name | Optional, e.g. **Saturday Morning**. The session is called **Session 1: Saturday Morning**, or just **Session 1** without a name. |
+| Individual events per athlete in this session | Optional. The most individual events one athlete may swim in this session. |
 | Warm-up starts, Warm-up ends, Session starts | Optional. Type 24-hour times like `07:30` or `17:45`, or `5:45 PM`. Warm-up must end after it starts, and the session can't start before warm-up ends. |
 
 ### Putting events in a session

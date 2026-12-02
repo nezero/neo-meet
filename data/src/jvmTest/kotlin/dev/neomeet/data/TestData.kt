@@ -33,6 +33,8 @@ object TestData {
         pool = PoolConfig(10, firstLaneNumber = 0, excludedLanes = setOf(0, 9)),
         ageUpDate = LocalDate(2026, 12, 1),
         maxIndividualEntriesPerAthlete = 5,
+        maxIndividualEntriesPerDay = 3,
+        maxRelaysPerAthlete = 2,
     )
 
     val sharks = Team(TeamId("BS"), "BS", "Bay Sharks", "PC")
@@ -64,6 +66,7 @@ object TestData {
         dev.neomeet.core.model.SessionId("s1"), 1, meet.startDate, "Saturday Morning",
         kotlinx.datetime.LocalTime(7, 30), kotlinx.datetime.LocalTime(8, 45), kotlinx.datetime.LocalTime(9, 0),
         listOf(back50.id, free100.id),
+        maxIndividualEntries = 2,
     )
     /** No name, no times, no events. */
     val afternoon = dev.neomeet.core.model.Session(dev.neomeet.core.model.SessionId("s2"), 2, meet.startDate)

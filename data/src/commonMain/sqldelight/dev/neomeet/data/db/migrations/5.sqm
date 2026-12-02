@@ -1,0 +1,5 @@
+-- Version 5 → 6: entry limits per day, per session and for relays.
+
+ALTER TABLE meet ADD COLUMN max_entries_per_day INTEGER;
+ALTER TABLE meet ADD COLUMN max_relays INTEGER;
+ALTER TABLE session ADD COLUMN max_individual_entries INTEGER;

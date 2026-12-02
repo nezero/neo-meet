@@ -94,6 +94,7 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
   - Records that vanish in a `refresh` are remembered (`goneElsewhere`); saving one is refused ("… was deleted in another window …") so an open edit form can't re-create it. Otherwise the last save wins.
   - `OpenDialogs` is global, so a dialog in any window disables Undo/Redo in all of them. Errors show in every window.
 - `OpenDialogs.Track()` must be called by every dialog (FormDialog, ConfirmDialog, MessageDialog, RestoreBackupDialog do). Main disables Undo/Redo menu items while any dialog is open so a shortcut can't change the meet under a form.
+- Entry limits (meet total, per day, per session, relays) are warnings too. Day and session limits count only events that are in a session (the session gives the day); relay limits count legs, not alternate places.
 - Eligibility problems on entries are **warnings, not errors** (the referee can allow exceptions). Hard rules (duplicates, wrong entry type) are refused by `MeetEditor`.
 - **Sessions** (`:core` `Session`, `Schedule`; Sessions screen). A session owns its events as an ordered `eventIds` list (stored in `session_event`, `event_id UNIQUE`); events don't know their session. Rules:
   - The editor's `saveWithEvents` takes events out of other sessions **before** saving the session that gains them, or the unique index fails. `apply(diff)` does the same for undo/redo: first delete removed sessions and save each session that loses events with only the events it keeps, then (after events are upserted) save the rest.

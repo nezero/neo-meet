@@ -163,6 +163,10 @@ data class MeetRecord(
     val firstLane: Int,
     val excludedLanes: List<Int>,
     val maxIndividualEntries: Int?,
+    /** Added in schema 6. */
+    val maxEntriesPerDay: Int? = null,
+    /** Added in schema 6. */
+    val maxRelays: Int? = null,
 ) {
     fun toDomain() = Meet(
         name = name,
@@ -172,12 +176,15 @@ data class MeetRecord(
         pool = PoolConfig(laneCount, firstLane, excludedLanes.toSet()),
         ageUpDate = LocalDate.parse(ageUpDate),
         maxIndividualEntriesPerAthlete = maxIndividualEntries,
+        maxIndividualEntriesPerDay = maxEntriesPerDay,
+        maxRelaysPerAthlete = maxRelays,
     )
 
     companion object {
         fun of(m: Meet) = MeetRecord(
             m.name, m.startDate.toString(), m.endDate.toString(), m.ageUpDate.toString(), m.course.name,
             m.pool.laneCount, m.pool.firstLaneNumber, m.pool.excludedLanes.sorted(), m.maxIndividualEntriesPerAthlete,
+            m.maxIndividualEntriesPerDay, m.maxRelaysPerAthlete,
         )
     }
 }
@@ -250,18 +257,20 @@ data class SessionRecord(
     val warmUpEnd: String?,
     val startTime: String?,
     val eventIds: List<String>,
+    /** Added in schema 6. */
+    val maxIndividualEntries: Int? = null,
 ) {
     fun toDomain() = Session(
         SessionId(id), number, LocalDate.parse(day), name,
         warmUpStart?.let(LocalTime::parse), warmUpEnd?.let(LocalTime::parse), startTime?.let(LocalTime::parse),
-        eventIds.map(::EventId),
+        eventIds.map(::EventId), maxIndividualEntries,
     )
 
     companion object {
         fun of(s: Session) = SessionRecord(
             s.id.value, s.number, s.day.toString(), s.name,
             s.warmUpStart?.toString(), s.warmUpEnd?.toString(), s.startTime?.toString(),
-            s.eventIds.map { it.value },
+            s.eventIds.map { it.value }, s.maxIndividualEntries,
         )
     }
 }

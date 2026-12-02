@@ -143,6 +143,8 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             first_lane = meet.pool.firstLaneNumber.toLong(),
             excluded_lanes = meet.pool.excludedLanes.sorted().joinToString(","),
             max_individual_entries = meet.maxIndividualEntriesPerAthlete?.toLong(),
+            max_entries_per_day = meet.maxIndividualEntriesPerDay?.toLong(),
+            max_relays = meet.maxRelaysPerAthlete?.toLong(),
         )
     }
 
@@ -291,7 +293,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
         val events = db.sessionQueries.selectAllEvents().executeAsList()
             .groupBy({ it.session_id }, { EventId(it.event_id) })
         return db.sessionQueries.selectAll().executeAsList().map { s ->
-            SessionRecord(s.id, s.number.toInt(), s.day, s.name, s.warm_up_start, s.warm_up_end, s.start_time, emptyList())
+            SessionRecord(s.id, s.number.toInt(), s.day, s.name, s.warm_up_start, s.warm_up_end, s.start_time, emptyList(), s.max_individual_entries?.toInt())
                 .toDomain().copy(eventIds = events[s.id].orEmpty())
         }
     }
@@ -302,7 +304,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
      */
     fun saveSession(session: Session) = logged(Change.SessionSaved(SessionRecord.of(session))) {
         val r = SessionRecord.of(session)
-        db.sessionQueries.upsert(r.id, r.number.toLong(), r.day, r.name, r.warmUpStart, r.warmUpEnd, r.startTime)
+        db.sessionQueries.upsert(r.id, r.number.toLong(), r.day, r.name, r.warmUpStart, r.warmUpEnd, r.startTime, r.maxIndividualEntries?.toLong())
         db.sessionQueries.deleteEvents(r.id)
         r.eventIds.forEachIndexed { i, event -> db.sessionQueries.insertEvent(r.id, (i + 1).toLong(), event) }
     }
@@ -440,6 +442,8 @@ private fun MeetRow.toDomain() = Meet(
     ),
     ageUpDate = LocalDate.parse(age_up_date),
     maxIndividualEntriesPerAthlete = max_individual_entries?.toInt(),
+    maxIndividualEntriesPerDay = max_entries_per_day?.toInt(),
+    maxRelaysPerAthlete = max_relays?.toInt(),
 )
 
 private fun TeamRow.toDomain() = Team(TeamId(id), code, name, lsc)

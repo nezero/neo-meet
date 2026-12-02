@@ -6,7 +6,9 @@ CREATE TABLE session (
     name TEXT NOT NULL DEFAULT '',
     warm_up_start TEXT,
     warm_up_end TEXT,
-    start_time TEXT
+    start_time TEXT,
+    -- Added in schema 6.
+    max_individual_entries INTEGER
 );
 
 -- The events of a session in swimming order. An event is in at most one session; deleting the
@@ -25,15 +27,16 @@ selectAllEvents:
 SELECT * FROM session_event ORDER BY session_id, position;
 
 upsert:
-INSERT INTO session (id, number, day, name, warm_up_start, warm_up_end, start_time)
-VALUES (?, ?, ?, ?, ?, ?, ?)
+INSERT INTO session (id, number, day, name, warm_up_start, warm_up_end, start_time, max_individual_entries)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     number = excluded.number,
     day = excluded.day,
     name = excluded.name,
     warm_up_start = excluded.warm_up_start,
     warm_up_end = excluded.warm_up_end,
-    start_time = excluded.start_time;
+    start_time = excluded.start_time,
+    max_individual_entries = excluded.max_individual_entries;
 
 deleteEvents:
 DELETE FROM session_event WHERE session_id = ?;

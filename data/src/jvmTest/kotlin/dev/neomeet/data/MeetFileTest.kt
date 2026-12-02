@@ -112,5 +112,5 @@ class MeetFileTest {
         }
     }
 
-    @Test fun schemaVersionIsFive() = assertEquals(5, MeetFile.SCHEMA_VERSION, "2 added the change history, 3 the saved undo history, 4 sessions, 5 relay alternates")
+    @Test fun schemaVersionIsSix() = assertEquals(6, MeetFile.SCHEMA_VERSION, "2 change history, 3 saved undo, 4 sessions, 5 relay alternates, 6 entry limits per day/session/relays")
 }

@@ -93,7 +93,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Sessions: session number, day, start time, warm-up times, events in a session, reorder events (Sessions screen; schema v4)
 - [x] **P1** Renumber events in session order (one click, undoable)
 - [ ] **P2** Drag and drop to reorder events in a session, and to move them between sessions
-- [ ] **P1** Entry limits per session and per day, plus relay-only limits
+- [x] **P1** Entry limits per session and per day, plus relay-only limits (warnings; schema v6)
 - [ ] **P1** Entry fees (per individual event, relay, athlete surcharge, team fee) and entry deadlines
 - [ ] **P1** Masters settings: age-up on Dec 31, relay age groups by summed age (72-99, 100-119…)
 - [ ] **P1** Multiple meet locations or pools (e.g. separate diving well)

@@ -136,6 +136,10 @@ data class MeetForm(
     val excludedLanes: String = "",
     /** Blank means no limit. */
     val maxIndividualEntries: String = "",
+    /** Blank means no limit. */
+    val maxEntriesPerDay: String = "",
+    /** Blank means no limit. */
+    val maxRelays: String = "",
 ) {
     fun validate(): FormResult<Meet> {
         val p = Problems()
@@ -154,6 +158,8 @@ data class MeetForm(
             if (excluded.containsAll(valid.toList())) p.add(EXCLUDED_FIELD, "At least one lane must stay in use")
         }
         val max = p.int(MAX_ENTRIES_FIELD, maxIndividualEntries, "Entry limit", 1..99, required = false)
+        val perDay = p.int(MAX_PER_DAY_FIELD, maxEntriesPerDay, "Daily limit", 1..99, required = false)
+        val relays = p.int(MAX_RELAYS_FIELD, maxRelays, "Relay limit", 1..99, required = false)
         return p.result {
             Meet(
                 name = name.trim(),
@@ -163,6 +169,8 @@ data class MeetForm(
                 pool = PoolConfig(lanes!!, firstLane, excluded),
                 ageUpDate = ageUp!!,
                 maxIndividualEntriesPerAthlete = max,
+                maxIndividualEntriesPerDay = perDay,
+                maxRelaysPerAthlete = relays,
             )
         }
     }
@@ -175,6 +183,8 @@ data class MeetForm(
         const val LANES_FIELD = "laneCount"
         const val EXCLUDED_FIELD = "excludedLanes"
         const val MAX_ENTRIES_FIELD = "maxIndividualEntries"
+        const val MAX_PER_DAY_FIELD = "maxEntriesPerDay"
+        const val MAX_RELAYS_FIELD = "maxRelays"
 
         fun of(meet: Meet) = MeetForm(
             name = meet.name,
@@ -186,6 +196,8 @@ data class MeetForm(
             firstLane = meet.pool.firstLaneNumber,
             excludedLanes = meet.pool.excludedLanes.sorted().joinToString(", "),
             maxIndividualEntries = meet.maxIndividualEntriesPerAthlete?.toString() ?: "",
+            maxEntriesPerDay = meet.maxIndividualEntriesPerDay?.toString() ?: "",
+            maxRelays = meet.maxRelaysPerAthlete?.toString() ?: "",
         )
     }
 }
@@ -440,6 +452,8 @@ data class SessionForm(
     val warmUpStart: String = "",
     val warmUpEnd: String = "",
     val startTime: String = "",
+    /** Blank means no limit. */
+    val maxEntries: String = "",
 ) {
     fun validate(id: SessionId, meet: Meet, eventIds: List<EventId> = emptyList()): FormResult<Session> {
         val p = Problems()
@@ -452,7 +466,8 @@ data class SessionForm(
         val we = p.time(WARM_UP_END_FIELD, warmUpEnd)
         val st = p.time(START_FIELD, startTime)
         Session.timeOrderProblem(ws, we, st)?.let { p.add(if (st != null) START_FIELD else WARM_UP_END_FIELD, it) }
-        return p.result { Session(id, n!!, d!!, name.trim(), ws, we, st, eventIds) }
+        val max = p.int(MAX_ENTRIES_FIELD, maxEntries, "Session limit", 1..99, required = false)
+        return p.result { Session(id, n!!, d!!, name.trim(), ws, we, st, eventIds, max) }
     }
 
     companion object {
@@ -461,10 +476,12 @@ data class SessionForm(
         const val WARM_UP_START_FIELD = "warmUpStart"
         const val WARM_UP_END_FIELD = "warmUpEnd"
         const val START_FIELD = "start"
+        const val MAX_ENTRIES_FIELD = "maxEntries"
 
         fun of(s: Session) = SessionForm(
             s.number.toString(), s.name, s.day.toString(),
             s.warmUpStart?.display().orEmpty(), s.warmUpEnd?.display().orEmpty(), s.startTime?.display().orEmpty(),
+            s.maxIndividualEntries?.toString().orEmpty(),
         )
 
         /** A new session: the next number, on the same day as the last session (or the meet's first day). */

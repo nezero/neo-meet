@@ -105,3 +105,38 @@ class EntryValidatorTest {
 
     @Test fun fixturesAreConsistent() = assertEquals(Fixtures.EVENT_ID, Fixtures.entry("x").eventId)
 }
+
+class DailyAndSessionLimitTest {
+    private val sat = kotlinx.datetime.LocalDate(2026, 12, 12)
+    private val sun = kotlinx.datetime.LocalDate(2026, 12, 13)
+    private val meet = dev.neomeet.core.model.Meet(
+        "M", sat, endDate = sun, course = dev.neomeet.core.model.Course.SCY, pool = dev.neomeet.core.model.PoolConfig(8),
+        maxIndividualEntriesPerDay = 2,
+    )
+    private val athlete = dev.neomeet.core.model.Athlete(dev.neomeet.core.model.AthleteId("a"), "A", "B", dev.neomeet.core.model.Gender.FEMALE, kotlinx.datetime.LocalDate(2014, 1, 1), dev.neomeet.core.model.TeamId("T"))
+    private fun event(n: Int, relay: Boolean = false) = dev.neomeet.core.model.Event(
+        dev.neomeet.core.model.EventId("e$n"), n, dev.neomeet.core.model.EventGender.FEMALE, dev.neomeet.core.model.AgeGroup.OPEN,
+        if (relay) 200 else 50, dev.neomeet.core.model.Stroke.FREESTYLE, isRelay = relay,
+    )
+    private val events = (1..7).map { event(it) } + event(8, relay = true)
+    private fun ids(vararg n: Int) = n.map { dev.neomeet.core.model.EventId("e$it") }
+    private val am = dev.neomeet.core.model.Session(dev.neomeet.core.model.SessionId("am"), 1, sat, "Morning", eventIds = ids(1, 2, 8), maxIndividualEntries = 1)
+    private val pm = dev.neomeet.core.model.Session(dev.neomeet.core.model.SessionId("pm"), 2, sat, eventIds = ids(3, 4))
+    private val sunday = dev.neomeet.core.model.Session(dev.neomeet.core.model.SessionId("su"), 3, sun, eventIds = ids(5))
+    private val schedule = dev.neomeet.core.model.Schedule(listOf(am, pm, sunday), events)
+    private fun check(event: Int, vararg current: Int) =
+        EntryValidator(meet).validate(athlete, events[event - 1], null, currentEvents = current.map { events[it - 1] }, schedule = schedule)
+
+    @Test fun perSession() {
+        assertEquals(listOf<EntryProblem>(EntryProblem.SessionEntryLimitExceeded(1, "Session 1: Morning")), check(2, 1))
+        assertEquals(emptyList(), check(2, 8), "relays don't count")
+        assertEquals(listOf<EntryProblem>(EntryProblem.AlreadyEntered(2)), check(2, 2), "the same event isn't counted against the limit")
+    }
+
+    @Test fun perDay() {
+        assertEquals(listOf<EntryProblem>(EntryProblem.DailyEntryLimitExceeded(2, sat)), check(4, 1, 3))
+        assertEquals(emptyList(), check(5, 1, 3), "another day")
+        assertEquals(emptyList(), check(6, 1, 3, 4), "events in no session have no day")
+        assertEquals(emptyList(), EntryValidator(meet).validate(athlete, events[3], null, currentEvents = listOf(events[0], events[2])), "without the schedule, no day limits")
+    }
+}

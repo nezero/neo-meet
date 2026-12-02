@@ -19,9 +19,12 @@ data class Session(
     val startTime: LocalTime? = null,
     /** The session's events in the order they're swum. */
     val eventIds: List<EventId> = emptyList(),
+    /** Maximum individual events per athlete in this session, if limited. */
+    val maxIndividualEntries: Int? = null,
 ) {
     init {
         require(number > 0) { "Session number must be positive" }
+        require(maxIndividualEntries == null || maxIndividualEntries > 0)
         require(eventIds.toSet().size == eventIds.size) { "An event can only be in a session once" }
         timeOrderProblem(warmUpStart, warmUpEnd, startTime)?.let { throw IllegalArgumentException(it) }
     }

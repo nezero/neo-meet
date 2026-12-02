@@ -86,3 +86,38 @@ class RelayHelpersTest {
         assertEquals(null, base.relaySwimmers(dev.neomeet.core.model.Swimmer.Relay(team, 'A')))
     }
 }
+
+class EntryLimitWarningsTest {
+    private val sample = SampleMeet.create()
+
+    @Test fun dailyAndSessionLimitsWarn() {
+        // Session 1 (Saturday) swims events 1-12; limit the session and the day to 1 individual event.
+        val sessions = sample.sessions.map { if (it.number == 1) it.copy(maxIndividualEntries = 1) else it }
+        val session = MeetSession(sample.copy(meet = sample.meet.copy(maxIndividualEntriesPerDay = 1), sessions = sessions))
+        // Someone with two Saturday events: re-checking one of them (as when editing it) counts the other.
+        val (athlete, saturday) = session.athletes.map { a -> a to session.individualEntriesOf(a.id).filter { session.event(it.eventId)!!.number <= 12 } }
+            .first { (_, entries) -> entries.size >= 2 }
+        val entry = saturday.first()
+        val warnings = session.entryWarnings(athlete.id, entry.eventId, entry.seedTime, entry.seedCourse, ignoring = entry.id)
+        assertTrue(warnings.any { "maximum of 1 individual events in Session 1: Saturday Morning" in it }, "$warnings")
+        assertTrue(warnings.any { "maximum of 1 individual events on 2026-12-12" in it }, "$warnings")
+        val sunday = session.individualEntriesOf(athlete.id).first { session.event(it.eventId)!!.number > 12 }
+        assertTrue(session.entryWarnings(athlete.id, sunday.eventId, sunday.seedTime, sunday.seedCourse, ignoring = sunday.id).none { "on 2026-12-1" in it }, "Sunday's limit counts Sunday only")
+    }
+
+    @Test fun relayLimitCountsLegsOnly() {
+        val team = sample.teams.first().id
+        fun relay(n: Int) = dev.neomeet.core.model.Event(dev.neomeet.core.model.EventId("R$n"), 90 + n, dev.neomeet.core.model.EventGender.MIXED, dev.neomeet.core.model.AgeGroup.OPEN, 200, dev.neomeet.core.model.Stroke.FREESTYLE, isRelay = true)
+        val swimmer = sample.athletes.first { it.teamId == team }.id
+        val other = sample.athletes.last { it.teamId == team }.id
+        val existing = listOf(
+            dev.neomeet.core.model.Entry(dev.neomeet.core.model.EntryId("x1"), relay(1).id, dev.neomeet.core.model.Swimmer.Relay(team, 'A', listOf(swimmer))),
+            dev.neomeet.core.model.Entry(dev.neomeet.core.model.EntryId("x2"), relay(2).id, dev.neomeet.core.model.Swimmer.Relay(team, 'A', alternates = listOf(other))),
+        )
+        val session = MeetSession(sample.copy(meet = sample.meet.copy(maxRelaysPerAthlete = 1), events = sample.events + (1..3).map(::relay), entries = sample.entries + existing))
+        val name = session.athlete(swimmer)!!.displayName
+        assertEquals(listOf("$name already swims the maximum of 1 relays"), session.relayWarnings(relay(3), dev.neomeet.core.model.Swimmer.Relay(team, 'A', listOf(swimmer, other))))
+        assertEquals(emptyList(), session.relayWarnings(relay(1), dev.neomeet.core.model.Swimmer.Relay(team, 'A', listOf(swimmer)), editing = dev.neomeet.core.model.EntryId("x1")), "its own relay doesn't count")
+        assertEquals(emptyList(), session.relayWarnings(relay(3), dev.neomeet.core.model.Swimmer.Relay(team, 'A', alternates = listOf(swimmer))), "alternates don't count")
+    }
+}

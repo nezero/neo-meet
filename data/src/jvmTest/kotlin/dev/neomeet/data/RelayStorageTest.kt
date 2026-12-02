@@ -67,3 +67,39 @@ class RelayStorageTest {
         }
     }
 }
+
+/** Schema 6: entry limits per day, per session and for relays. */
+@OptIn(kotlin.io.path.ExperimentalPathApi::class)
+class EntryLimitStorageTest {
+    private val dir: Path = createTempDirectory("neomeet-limits")
+
+    @AfterTest fun cleanUp() = dir.deleteRecursively()
+
+    @Test fun limitsRoundTripAndOldHistoryReads() = MeetFile.inMemory(snapshot).use { file ->
+        assertEquals(snapshot.meet, file.repository.meet())
+        assertEquals(2, file.repository.sessions().first().maxIndividualEntries)
+        val old = """{"type":"meet.save","meet":{"name":"M","startDate":"2026-01-10","endDate":"2026-01-10","ageUpDate":"2026-01-10","course":"SCY","laneCount":6,"firstLane":1,"excludedLanes":[],"maxIndividualEntries":null}}"""
+        val meet = (Change.decode(old) as Change.MeetSaved).meet.toDomain()
+        assertEquals(null, meet.maxIndividualEntriesPerDay)
+        assertEquals(null, meet.maxRelaysPerAthlete)
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun version5FileIsMigrated() {
+        val path = dir.resolve("v5.neomeet")
+        Path.of("src/commonMain/sqldelight/databases/5.db").copyTo(path)
+        DriverManager.getConnection("jdbc:sqlite:$path").use { c ->
+            val st = c.createStatement()
+            st.execute("PRAGMA application_id = ${MeetFile.APPLICATION_ID}")
+            st.execute("PRAGMA user_version = 5")
+            st.execute("INSERT INTO meet (id, name, start_date, end_date, age_up_date, course, lane_count, first_lane, max_individual_entries) VALUES (1, 'V5 Meet', '2026-01-10', '2026-01-10', '2026-01-10', 'SCM', 6, 1, 4)")
+        }
+        MeetFile.open(path).use {
+            val meet = it.repository.meet()!!
+            assertEquals(4, meet.maxIndividualEntriesPerAthlete)
+            assertEquals(null, meet.maxIndividualEntriesPerDay, "new limits start empty")
+            it.repository.saveMeet(meet.copy(maxRelaysPerAthlete = 3))
+            assertEquals(3, it.repository.meet()!!.maxRelaysPerAthlete)
+        }
+    }
+}

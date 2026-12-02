@@ -53,7 +53,8 @@ Tick **Exhibition** for a swimmer who swims the event but isn't placed or scored
 While you fill in an entry, Neo Meet checks it and shows a warning when:
 
 - the athlete is outside the event's age group, or doesn't match its gender,
-- the athlete already has the meet's maximum number of individual events,
+- the athlete already has the meet's maximum number of individual events, for the whole meet, for that day, or for that session (see [Meet setup](meet-setup.md#meet-setup) and [Sessions](meet-setup.md#sessions)),
+- a relay swimmer already swims the meet's maximum number of relays,
 - the event has a qualifying time and the seed time is slower, or there's no seed time.
 
 Warnings don't stop you saving. The meet referee may allow exceptions, so the decision is yours.

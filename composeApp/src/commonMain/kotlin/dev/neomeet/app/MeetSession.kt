@@ -79,13 +79,24 @@ class MeetSession(
     /** Whether the athlete's gender and age fit a relay event (the event's age group applies to each swimmer). */
     fun fitsRelay(athlete: Athlete, event: Event): Boolean = event.gender.accepts(athlete.gender) && ageOf(athlete) in event.ageGroup
 
-    /** Warnings about a relay's swimmers: age or gender outside the event. The referee may allow them. */
-    fun relayWarnings(event: Event, relay: Swimmer.Relay): List<String> = relay.swimmers.mapNotNull(::athlete).mapNotNull { a ->
-        when {
-            !event.gender.accepts(a.gender) -> "${a.displayName} doesn't match this event's gender"
-            ageOf(a) !in event.ageGroup -> "${a.displayName} is ${ageOf(a)}, outside the ${event.ageGroup.label} age group"
-            else -> null
+    /**
+     * Warnings about a relay's swimmers: age or gender outside the event, or a leg swimmer over the meet's
+     * relay limit. The referee may allow them. [editing] is the relay entry being edited, if any.
+     */
+    fun relayWarnings(event: Event, relay: Swimmer.Relay, editing: EntryId? = null): List<String> {
+        val fit = relay.swimmers.mapNotNull(::athlete).mapNotNull { a ->
+            when {
+                !event.gender.accepts(a.gender) -> "${a.displayName} doesn't match this event's gender"
+                ageOf(a) !in event.ageGroup -> "${a.displayName} is ${ageOf(a)}, outside the ${event.ageGroup.label} age group"
+                else -> null
+            }
         }
+        val limit = meet.maxRelaysPerAthlete ?: return fit
+        val overLimit = relay.legs.mapNotNull(::athlete).mapNotNull { a ->
+            val others = entries.count { it.id != editing && (it.swimmer as? Swimmer.Relay)?.legs?.contains(a.id) == true }
+            if (others >= limit) "${a.displayName} already swims the maximum of $limit relays" else null
+        }
+        return fit + overLimit
     }
 
     /** "Adams, Chen, Diaz, Evans" with alternates in brackets, or `null` if none are named. */
@@ -125,7 +136,7 @@ class MeetSession(
         val event = event(eventId) ?: return emptyList()
         val current = individualEntriesOf(athleteId).filter { it.id != ignoring }.mapNotNull { event(it.eventId) }
         return EntryValidator(meet, converter)
-            .validate(athlete, event, seedTime, seedCourse ?: meet.course, current)
+            .validate(athlete, event, seedTime, seedCourse ?: meet.course, current, schedule)
             .filterNot { it is EntryProblem.AlreadyEntered || it is EntryProblem.RelayEventForIndividual }
             .map { it.describe(athlete) }
     }
@@ -134,6 +145,8 @@ class MeetSession(
         is EntryProblem.AgeNotEligible -> "${athlete.displayName} is $age, outside the ${ageGroup.label} age group"
         is EntryProblem.GenderNotEligible -> "${athlete.displayName} doesn't match this event's gender"
         is EntryProblem.IndividualEntryLimitExceeded -> "${athlete.displayName} already has the maximum of $limit individual events"
+        is EntryProblem.DailyEntryLimitExceeded -> "${athlete.displayName} already has the maximum of $limit individual events on $day"
+        is EntryProblem.SessionEntryLimitExceeded -> "${athlete.displayName} already has the maximum of $limit individual events in $session"
         is EntryProblem.NoQualifyingTime -> "This event has a qualifying time of ${qualifyingTime.format()} and the entry has no time"
         is EntryProblem.SlowerThanQualifyingTime -> "The seed time (${seedTime.format()} in ${meet.course.name}) is slower than the qualifying time of ${qualifyingTime.format()}"
         is EntryProblem.AlreadyEntered -> "${athlete.displayName} is already entered in event $eventNumber"

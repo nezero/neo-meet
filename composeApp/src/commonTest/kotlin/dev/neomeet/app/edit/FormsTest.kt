@@ -27,6 +27,19 @@ import kotlin.test.assertTrue
 private fun <T> FormResult<T>.value(): T = assertIs<FormResult.Valid<T>>(this).value
 private fun FormResult<*>.errors(): Map<String, String> = assertIs<FormResult.Invalid>(this).errors
 
+class MeetEntryLimitsTest {
+    @Test fun limitsPerDayAndForRelays() {
+        val form = MeetForm(name = "M", startDate = "2026-12-12", maxIndividualEntries = "5", maxEntriesPerDay = "3", maxRelays = "2")
+        val meet = assertIs<FormResult.Valid<Meet>>(form.validate()).value
+        assertEquals(3, meet.maxIndividualEntriesPerDay)
+        assertEquals(2, meet.maxRelaysPerAthlete)
+        assertEquals(form.copy(endDate = "2026-12-12", ageUpDate = "2026-12-12"), MeetForm.of(meet))
+        val bad = assertIs<FormResult.Invalid>(form.copy(maxEntriesPerDay = "x", maxRelays = "100").validate()).errors
+        assertEquals(setOf(MeetForm.MAX_PER_DAY_FIELD, MeetForm.MAX_RELAYS_FIELD), bad.keys)
+        assertNull(assertIs<FormResult.Valid<Meet>>(form.copy(maxEntriesPerDay = "", maxRelays = " ").validate()).value.maxRelaysPerAthlete)
+    }
+}
+
 class MeetFormTest {
     private val valid = MeetForm(name = "Winter Open", startDate = "2026-12-12", endDate = "2026-12-13", laneCount = "8")
 
@@ -262,6 +275,16 @@ class SessionFormTest {
         assertEquals(mapOf(SessionForm.WARM_UP_END_FIELD to "Warm-up must end after it starts"), warmUp)
         val oneDay = meet.copy(endDate = meet.startDate)
         assertEquals("The meet is on 2026-12-12", assertIs<FormResult.Invalid>(SessionForm("1", "", "2026-12-13").validate(id, oneDay)).errors[SessionForm.DAY_FIELD])
+    }
+
+    @Test fun sessionEntryLimit() {
+        val s = assertIs<FormResult.Valid<dev.neomeet.core.model.Session>>(SessionForm("1", "", "2026-12-12", maxEntries = "2").validate(id, meet)).value
+        assertEquals(2, s.maxIndividualEntries)
+        assertEquals("2", SessionForm.of(s).maxEntries)
+        assertEquals(
+            "Session limit must be a whole number from 1 to 99",
+            assertIs<FormResult.Invalid>(SessionForm("1", "", "2026-12-12", maxEntries = "0").validate(id, meet)).errors[SessionForm.MAX_ENTRIES_FIELD],
+        )
     }
 
     @Test fun aNewSessionFollowsTheLastOne() {
