@@ -52,6 +52,9 @@ class MeetSession(
     /** Results of the event's swims, in no particular order. */
     fun resultsFor(eventId: EventId): List<Result> = entriesFor(eventId).mapNotNull { resultsByEntry[it.id] }
 
+    /** The event's results with places (valid swims by time; ties share a place; exhibition and DQ etc. unplaced). */
+    fun ranked(eventId: EventId): List<dev.neomeet.core.results.RankedResult> = dev.neomeet.core.results.Ranker.rank(resultsFor(eventId))
+
     /** Whether the event's heats are stored (seeded); until then heat sheets are a preview. */
     fun isSeeded(eventId: EventId): Boolean = entriesFor(eventId).any { it.isSeeded }
 

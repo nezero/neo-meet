@@ -346,3 +346,27 @@ class EventSeriesFormTest {
         assertEquals(EventSeriesForm(firstNumber = "2"), EventSeriesForm.next(listOf(free50)))
     }
 }
+
+class ResultInputTest {
+    private fun value(time: String?, status: dev.neomeet.core.results.ResultStatus = dev.neomeet.core.results.ResultStatus.OK) =
+        ResultInput.Value(time?.let(SwimTime::parse), status)
+
+    @Test fun timesAndCodes() {
+        assertEquals(value("59.87"), parseResultInput("5987"))
+        assertEquals(value("1:02.34"), parseResultInput(" 1:02.34 "))
+        assertEquals(value(null, dev.neomeet.core.results.ResultStatus.NO_SHOW), parseResultInput("ns"))
+        assertEquals(value(null, dev.neomeet.core.results.ResultStatus.DID_NOT_FINISH), parseResultInput("DNF"))
+        assertEquals(value("1:02.34", dev.neomeet.core.results.ResultStatus.DISQUALIFIED), parseResultInput("dq 10234"))
+        assertEquals(value(null, dev.neomeet.core.results.ResultStatus.SCRATCHED), parseResultInput("SCR"))
+        assertEquals(ResultInput.Clear, parseResultInput("  "))
+        listOf("xyz", "OK", "DQ abc", "1:2:3:4").forEach { assertEquals(ResultInput.Invalid, parseResultInput(it), it) }
+    }
+
+    @Test fun savedResultsShowAsTyped() {
+        val entry = dev.neomeet.core.model.Entry(EntryId("x"), EventId("e"), Swimmer.Individual(AthleteId("a"), TeamId("T")))
+        assertEquals("59.87", dev.neomeet.core.results.Result(entry, SwimTime.parse("59.87")).asInput())
+        assertEquals("DQ 1:02.34", dev.neomeet.core.results.Result(entry, SwimTime.parse("1:02.34"), dev.neomeet.core.results.ResultStatus.DISQUALIFIED).asInput())
+        assertEquals("NS", dev.neomeet.core.results.Result(entry, null, dev.neomeet.core.results.ResultStatus.NO_SHOW).asInput())
+        listOf("59.87", "DQ 1:02.34", "NS").forEach { assertTrue(parseResultInput(it) is ResultInput.Value) }
+    }
+}

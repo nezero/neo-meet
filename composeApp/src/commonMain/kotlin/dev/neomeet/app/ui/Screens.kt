@@ -220,7 +220,7 @@ fun EventsScreen(editor: MeetEditor) {
 
 /** Seeding state of one event, with Seed / Reseed / Clear seeding. */
 @Composable
-private fun SeedingBar(editor: MeetEditor, event: Event, method: SeedingMethod) {
+internal fun SeedingBar(editor: MeetEditor, event: Event, method: SeedingMethod) {
     val session = editor.session
     var failure by remember { mutableStateOf<String?>(null) }
     val seeded = session.isSeeded(event.id)

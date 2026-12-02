@@ -29,6 +29,13 @@ While you're typing in a text box, such as the athlete search, <kbd>Ctrl</kbd>+<
 | Save and close | <kbd>Enter</kbd> (in any text box) |
 | Close without saving | <kbd>Esc</kbd> |
 
+## Run screen
+
+| Action | Key |
+|---|---|
+| Save the result and go to the next lane (then the next heat and event) | <kbd>Enter</kbd> |
+| After a DQ: go to its reason | <kbd>Enter</kbd> |
+
 ## Help
 
 | Action | Key |

@@ -13,6 +13,7 @@ meet-setup.md
 entries.md
 heat-sheets.md
 printing.md | Printing and PDFs
+run.md | Running the meet
 undo-backups.md | Undo and backups
 
 # Reference

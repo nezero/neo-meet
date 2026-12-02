@@ -17,6 +17,8 @@ import dev.neomeet.core.model.Stroke
 import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
+import dev.neomeet.core.results.Result
+import dev.neomeet.core.results.ResultStatus
 import dev.neomeet.core.time.SwimTime
 import dev.neomeet.core.model.EventSeries
 import dev.neomeet.core.model.SeriesOrder
@@ -573,4 +575,37 @@ data class EventSeriesForm(
         /** Starts numbering after the last event. */
         fun next(events: List<Event>) = EventSeriesForm(firstNumber = ((events.maxOfOrNull { it.number } ?: 0) + 1).toString())
     }
+}
+
+// --- Result entry ------------------------------------------------------------------------------
+
+/** What was typed in a lane's result box on the Run screen. */
+sealed interface ResultInput {
+    /** Empty box: no result (removes one that was saved). */
+    data object Clear : ResultInput
+
+    data class Value(val time: SwimTime?, val status: ResultStatus) : ResultInput
+
+    data object Invalid : ResultInput
+}
+
+/**
+ * Reads a result as typed: a time (`5987` = 59.87, `1:02.34`), or a status code (`NS`, `DNF`, `DFS`,
+ * `SCR`, `DQ`), optionally followed by the time swum (`DQ 1:02.34`). A plain time is a valid swim.
+ */
+fun parseResultInput(text: String): ResultInput {
+    val t = text.trim().uppercase()
+    if (t.isEmpty()) return ResultInput.Clear
+    val code = t.takeWhile { it.isLetter() }
+    val rest = t.drop(code.length).trim()
+    if (code.isEmpty()) return SwimTime.parseOrNull(t)?.let { ResultInput.Value(it, ResultStatus.OK) } ?: ResultInput.Invalid
+    val status = ResultStatus.entries.firstOrNull { it != ResultStatus.OK && it.code == code } ?: return ResultInput.Invalid
+    if (rest.isEmpty()) return ResultInput.Value(null, status)
+    return SwimTime.parseOrNull(rest)?.let { ResultInput.Value(it, status) } ?: ResultInput.Invalid
+}
+
+/** A saved result as it's shown in its box (the reverse of [parseResultInput]). */
+fun Result.asInput(): String = when (status) {
+    ResultStatus.OK -> time!!.format()
+    else -> status.code + (time?.let { " ${it.format()}" } ?: "")
 }

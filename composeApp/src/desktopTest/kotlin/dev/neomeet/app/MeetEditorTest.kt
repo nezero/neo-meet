@@ -369,6 +369,23 @@ class MeetEditorTest {
         assertNull(file.verifyHistory())
     }
 
+    @Test fun resultsAreUndoableAndPlaced() {
+        val miaFree = Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
+        editor.saveEntry(miaFree)
+        val ok = dev.neomeet.core.results.ResultStatus.OK
+        assertUndoable("Result 1:02.10 for Adams, Ava in event 1") { editor.saveResult(avaFree.id, SwimTime.of(1, 2, 10), ok) }
+        editor.saveResult(avaFree.id, SwimTime.of(1, 2, 10), ok)
+        assertNull(editor.saveResult(avaFree.id, SwimTime.of(1, 2, 10), ok), "the same again: nothing to do")
+        assertEquals("Type a time, or a code such as NS or DQ", editor.saveResult(miaFree.id, null, ok))
+        assertUndoable("Result DQ 59.00 for Baker, Mia in event 1") {
+            editor.saveResult(miaFree.id, SwimTime.of(seconds = 59), dev.neomeet.core.results.ResultStatus.DISQUALIFIED, " Did not touch ")
+        }
+        editor.saveResult(miaFree.id, SwimTime.of(seconds = 59), dev.neomeet.core.results.ResultStatus.DISQUALIFIED, "Did not touch")
+        assertEquals("Did not touch", session.resultOf(miaFree.id)!!.dqReason)
+        assertEquals(listOf(1, null), session.ranked(free.id).map { it.place }, "a DQ takes no place")
+        assertUndoable("Remove result of Adams, Ava in event 1") { editor.deleteResult(avaFree.id) }
+    }
+
     @Test fun swumEventsKeepTheirHeats() {
         editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
         file.repository.saveResult(dev.neomeet.core.results.Result(session.entries.single { it.id == avaFree.id }, SwimTime.of(1, 2)))
@@ -576,6 +593,26 @@ class MeetEditorTest {
         kotlinx.coroutines.withTimeout(5_000) { while (session.team(TeamId("rt")) == null) kotlinx.coroutines.yield() }
         following.cancel()
         assertViewMatchesFile()
+    }
+
+    @Test fun aChangeNoticeDuringItsOwnWriteDoesntUpsetUndo() {
+        // As in the app's UI tests: the commit's notice reaches the editor before the write returns.
+        var editorRef: MeetEditor? = null
+        val eager = MeetEditor(object : dev.neomeet.app.edit.MeetStore by RepositoryStore(file.repository) {
+            override fun <R> transaction(description: String, body: () -> R): R =
+                file.repository.transaction(description, body).also { editorRef?.refresh() }
+        })
+        editorRef = eager
+        eager.saveTeam(Team(TeamId("t1"), "T1", "One"))
+        eager.saveTeam(Team(TeamId("t2"), "T2", "Two"))
+        assertNull(eager.undo())
+        assertEquals("Add team T1 (One)", eager.undoDescription)
+        assertEquals("Add team T2 (Two)", eager.redoDescription)
+        assertNull(eager.undo())
+        assertNull(eager.undoDescription)
+        assertNull(eager.redo())
+        assertEquals("Add team T1 (One)", eager.undoDescription)
+        assertEquals(reopened().undoDescription, eager.undoDescription, "memory and file agree")
     }
 
     @Test fun theUndoPromptOnlyUndoesItsOwnAction() {

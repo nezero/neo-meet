@@ -49,6 +49,9 @@ class MeetEditor(
     /** Everything in the meet, as last read from the store (includes results, which [session] doesn't expose). */
     private var snapshot: MeetSnapshot = store.snapshot()
 
+    /** How many of this editor's own writes are in progress (see [refresh]). */
+    private var busy = 0
+
     /** Ids of records that disappeared in a [refresh]: deleted by someone else. Saving one must not re-create it. */
     private val goneElsewhere = mutableSetOf<String>()
 
@@ -108,6 +111,10 @@ class MeetEditor(
      * editor last read it. Returns whether anything was reloaded.
      */
     fun refresh(): Boolean {
+        // A change notification can arrive in the middle of this editor's own write (the commit announces
+        // it at once); reloading then would swap the undo lists under the write. Its own writes are noted
+        // when they finish.
+        if (busy > 0) return false
         val revision = store.revision.value
         if (revision == seenRevision) return false
         val current = try {
@@ -257,6 +264,33 @@ class MeetEditor(
             events.forEach(store::saveEvent)
             target?.let { store.saveSession(it.withEvents(events.map { e -> e.id })) }
         }
+    }
+
+    // --- Results --------------------------------------------------------------------------------
+
+    /** Saves the result of one swim (replacing any earlier one). A valid swim needs a time. */
+    fun saveResult(entryId: EntryId, time: dev.neomeet.core.time.SwimTime?, status: dev.neomeet.core.results.ResultStatus, dqReason: String? = null): String? {
+        refresh()
+        val entry = session.entries.firstOrNull { it.id == entryId } ?: return "That entry no longer exists"
+        if (status == dev.neomeet.core.results.ResultStatus.OK && time == null) return "Type a time, or a code such as NS or DQ"
+        val result = dev.neomeet.core.results.Result(
+            entry, time, status, splits = session.resultOf(entryId)?.splits.orEmpty().filter { time == null || it <= time },
+            dqReason = dqReason?.trim()?.ifEmpty { null }.takeIf { status == dev.neomeet.core.results.ResultStatus.DISQUALIFIED },
+        )
+        if (result == session.resultOf(entryId)) return null
+        val what = when (status) {
+            dev.neomeet.core.results.ResultStatus.OK -> time!!.format()
+            else -> status.code + (time?.let { " ${it.format()}" } ?: "")
+        }
+        return write("Result $what for ${session.swimmerName(entry.swimmer)} in event ${session.event(entry.eventId)?.number}") { store.saveResult(result) }
+    }
+
+    /** Removes the result of one swim. */
+    fun deleteResult(entryId: EntryId): String? {
+        refresh()
+        val entry = session.entries.firstOrNull { it.id == entryId } ?: return null
+        if (session.resultOf(entryId) == null) return null
+        return write("Remove result of ${session.swimmerName(entry.swimmer)} in event ${session.event(entry.eventId)?.number}") { store.deleteResult(entryId) }
     }
 
     // --- Seeding --------------------------------------------------------------------------------
@@ -598,12 +632,17 @@ class MeetEditor(
      */
     private fun <R> ownTransaction(description: String, block: () -> R): R {
         var inside = 0L
-        val result = store.transaction(description) {
-            inside = store.revision.value
-            block()
+        busy++
+        try {
+            val result = store.transaction(description) {
+                inside = store.revision.value
+                block()
+            }
+            if (inside == seenRevision && store.revision.value <= inside + 1) seenRevision = store.revision.value
+            return result
+        } finally {
+            busy--
         }
-        if (inside == seenRevision && store.revision.value <= inside + 1) seenRevision = store.revision.value
-        return result
     }
 
     /** Refuses to save a record someone else deleted: saving would silently bring it back. */

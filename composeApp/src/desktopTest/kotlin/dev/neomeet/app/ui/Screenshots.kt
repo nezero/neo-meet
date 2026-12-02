@@ -192,6 +192,30 @@ class Screenshots {
         }
     }
 
+    /** The Run screen with event 1 seeded and part-way through heat 2. */
+    @Test fun runScreen() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            MeetFile.inMemory(SampleMeet.create()).use { file ->
+                val editor = MeetEditor(RepositoryStore(file.repository))
+                val e1 = dev.neomeet.core.model.EventId("E1")
+                editor.seedEvents(listOf(e1), dev.neomeet.core.seeding.SeedingMethod.Standard)
+                val heats = editor.session.heats(e1)
+                val times = listOf("1:41.22", "1:29.80", "1:31.05")
+                heats[0].lanes.forEachIndexed { i, l -> editor.saveResult(l.entry.id, SwimTime.parse(times[i]), dev.neomeet.core.results.ResultStatus.OK) }
+                val h2 = heats[1].lanes
+                editor.saveResult(h2[0].entry.id, SwimTime.parse("1:24.61"), dev.neomeet.core.results.ResultStatus.OK)
+                editor.saveResult(h2[1].entry.id, SwimTime.parse("1:22.40"), dev.neomeet.core.results.ResultStatus.DISQUALIFIED, "One-hand touch")
+                editor.saveResult(h2[2].entry.id, SwimTime.parse("1:16.93"), dev.neomeet.core.results.ResultStatus.OK)
+                setContent { App(editor) }
+                onNodeWithTag("nav Run").performClick()
+                onNodeWithTag("time ${editor.session.swimmerName(h2[3].entry.swimmer)}").performTextInput("12304")
+                shot(out, "run")
+            }
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

@@ -1,6 +1,6 @@
 # The main window
 
-When a meet is open, the bar on the left switches between the five main screens: **Meet**, **Events**, **Sessions**, **Athletes** and **Teams**. The window title shows the name of the open meet file.
+When a meet is open, the bar on the left switches between the six main screens: **Meet**, **Events**, **Sessions**, **Run**, **Athletes** and **Teams**. The window title shows the name of the open meet file.
 
 ## Several windows
 
@@ -69,6 +69,10 @@ Event names follow the usual convention: gender, age group, distance, unit, then
 - Youth age groups use **Girls** and **Boys**. Open and adult events use **Women** and **Men**. Events open to everyone use **Mixed**.
 - Age groups read like `8 & Under`, `11-12`, `15 & Over`. Open events leave the age group out.
 - The individual medley is shown as **IM**. Relays are shown as **Freestyle Relay** or **Medley Relay**.
+
+## Run
+
+Where results are typed in on meet day, heat by heat, with places worked out as you go. See [Running the meet](run.md).
 
 ## Athletes
 

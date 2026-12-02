@@ -160,7 +160,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 ## 6. Running the meet (Run module)
 - [x] Result model: time, status (OK / DQ / DNF / DFS / NS / SCR), cumulative splits, DQ reason
 - [x] Placing: ties share a place, exhibitions unplaced, invalid swims grouped by status
-- [ ] **P0** Run screen: current event/heat, lane grid, keyboard quick-entry of times (`5987` → 59.87)
+- [x] **P0** Run screen: current event/heat, lane grid, keyboard quick-entry of times (`5987` → 59.87), NS/DNF/DFS/SCR/DQ with reason, live places
 - [ ] **P0** DQ entry with rule-book codes (USA Swimming, NFHS, NCAA, World Aquatics) and descriptions
 - [ ] **P0** Advance heat / event, results publishing per event, "official" flag
 - [ ] **P0** Backup times: buttons and watches; choose the official time from pad/buttons/watch per rule book

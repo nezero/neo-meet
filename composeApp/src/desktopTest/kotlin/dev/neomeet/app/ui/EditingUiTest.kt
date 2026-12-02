@@ -13,6 +13,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
@@ -205,6 +207,45 @@ class EditingUiTest {
         assertEquals("Seed 12 events", file.repository.batches().last().description)
         runOnIdle { assertNull(editor.undo()) }
         assertEquals(setOf("E1"), file.repository.entries().filter { it.isSeeded }.map { it.eventId.value }.toSet(), "one undo")
+    }
+
+    @Test fun runAnEventFromTheKeyboard() = withApp { file, editor ->
+        onNodeWithTag("nav Run").performClick()
+        onNodeWithText("Seed this event to fix its heats before entering times.").assertExists()
+        onNodeWithTag("Seed event").performClick()
+        val heats = editor.session.heats(dev.neomeet.core.model.EventId("E1"))
+        val heat1 = heats[0].lanes.map { editor.session.swimmerName(it.entry.swimmer) }
+        // Heat 1: a time for everyone but the last, who doesn't show.
+        heat1.forEachIndexed { i, name ->
+            val field = onNodeWithTag("time $name")
+            field.performClick()
+            field.performTextInput(if (i == heat1.lastIndex) "ns" else "${1_20_00 + i * 50}")
+            field.performImeAction()
+        }
+        assertEquals(heat1.size, file.repository.results().size)
+        // Enter on the last lane moved on to heat 2.
+        val heat2 = heats[1].lanes.map { editor.session.swimmerName(it.entry.swimmer) }
+        onNodeWithTag("time ${heat2[0]}").assertIsFocused()
+        onNodeWithTag("time ${heat2[0]}").performTextInput("dq 1:00.00")
+        onNodeWithTag("time ${heat2[0]}").performImeAction()
+        onNodeWithTag("reason ${heat2[0]}").assertIsFocused()
+        onNodeWithTag("reason ${heat2[0]}").performTextInput("Did not touch")
+        onNodeWithTag("reason ${heat2[0]}").performImeAction()
+        val dq = file.repository.results().single { editor.session.swimmerName(it.entry.swimmer) == heat2[0] }
+        assertEquals(dev.neomeet.core.results.ResultStatus.DISQUALIFIED, dq.status)
+        assertEquals("Did not touch", dq.dqReason)
+        onNodeWithTag("time ${heat2[1]}").assertIsFocused()
+        onNodeWithTag("time ${heat2[1]}").performTextInput("abc")
+        onNodeWithTag("time ${heat2[1]}").performImeAction()
+        assertEquals(heat1.size + 1, file.repository.results().size, "not a time: nothing saved")
+        onNodeWithTag("heat 1").performClick()
+        onNodeWithTag("place ${heat1[0]}", useUnmergedTree = true).assertTextEquals("1")
+        onNodeWithTag("place ${heat1.last()}", useUnmergedTree = true).assertTextEquals("")
+        runOnIdle { assertEquals("Result DQ 1:00.00 for ${heat2[0]} in event 1", editor.undoDescription) }
+        runOnIdle { assertNull(editor.undo()) } // the reason
+        runOnIdle { assertNull(editor.undo()) } // the DQ
+        assertEquals(heat1.size, file.repository.results().size)
+        assertNull(file.verifyHistory())
     }
 
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
