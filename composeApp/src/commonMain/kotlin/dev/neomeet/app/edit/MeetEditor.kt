@@ -266,6 +266,19 @@ class MeetEditor(
         }
     }
 
+    // --- Importing ------------------------------------------------------------------------------
+
+    /** Applies an entry-file import (see [EntryImport.plan]) as one undoable action. */
+    fun importEntries(plan: ImportPlan): String? {
+        refresh()
+        if (plan.isEmpty) return null
+        return write("Import entries from ${plan.source}") {
+            plan.newTeams.forEach(store::saveTeam)
+            plan.newAthletes.forEach(store::saveAthlete)
+            (plan.newEntries + plan.changedEntries).forEach(store::saveEntry)
+        }
+    }
+
     // --- Results --------------------------------------------------------------------------------
 
     /** Saves the result of one swim (replacing any earlier one). A valid swim needs a time. */

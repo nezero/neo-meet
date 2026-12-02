@@ -22,6 +22,7 @@ import dev.neomeet.app.ui.ConfirmDialog
 import dev.neomeet.app.ui.NeoMeetTheme
 import dev.neomeet.app.ui.OpenDialogs
 import dev.neomeet.app.ui.PrintDialog
+import dev.neomeet.app.ui.ImportDialog
 import dev.neomeet.app.reports.Reports
 import dev.neomeet.app.ui.RestoreBackupDialog
 import dev.neomeet.app.ui.RecentMeet
@@ -119,6 +120,17 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         val meetFolder = controller.file?.path?.absolute()?.parent
         var editingBackupSettings by remember { mutableStateOf(false) }
         var printing by remember { mutableStateOf(false) }
+        var importing by remember { mutableStateOf<dev.neomeet.app.edit.ImportPlan?>(null) }
+        fun importDialog() {
+            val current = controller.editor ?: return // the same meet in every window
+            val path = chooseImportFile(window, meetFolder) ?: return
+            try {
+                val file = EntryFileLoader.load(path)
+                importing = dev.neomeet.app.edit.EntryImport.plan(current.session, file, path.name) { dev.neomeet.app.edit.randomId() }
+            } catch (e: Exception) {
+                controller.reportError("Couldn't read ${path.name}: ${e.message ?: e::class.simpleName}")
+            }
+        }
 
         val editor = if (number == 1) controller.editor else remember(controller.file) { controller.newEditor() }
         // Undo/redo shortcuts must not change the meet underneath an open dialog (in any window).
@@ -141,6 +153,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     chooseMeetFile(window, "Save Copy As", save = true, suggestedName = suggested, folder = meetFolder)?.let(controller::saveCopyAs)
                 }
                 Separator()
+                Item("Import Entries…", shortcut = shortcut(Key.I), enabled = controller.file != null, onClick = ::importDialog)
                 Item("Print or Save as PDF…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printing = true }
                 Separator()
                 Item("Restore from Backup…", enabled = controller.file != null) { restoring = controller.backupsOfOpenMeet() }
@@ -203,6 +216,19 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     },
                     onOpenFolder = ::openBackupsFolder,
                     onDismiss = { restoring = null },
+                )
+            }
+        }
+
+        importing?.let { plan ->
+            NeoMeetTheme {
+                ImportDialog(
+                    plan,
+                    onImport = {
+                        importing = null
+                        editor?.importEntries(plan)?.let(controller::reportError)
+                    },
+                    onDismiss = { importing = null },
                 )
             }
         }
@@ -304,6 +330,17 @@ private fun chooseFolder(parent: Frame, title: String): Path? {
         isAcceptAllFileFilterUsed = false
     }
     return if (chooser.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.toPath() else null
+}
+
+/** Native open dialog for entry files (.hy3, .cl2, .sd3, .zip). Returns `null` if cancelled. */
+private fun chooseImportFile(parent: Frame, folder: Path?): Path? {
+    val dialog = FileDialog(parent, "Import Entries", FileDialog.LOAD)
+    folder?.let { dialog.directory = it.toString() }
+    dialog.setFilenameFilter { _, name -> EntryFileLoader.extensions.any { name.endsWith(".$it", ignoreCase = true) } }
+    dialog.file = EntryFileLoader.extensions.joinToString(";") { "*.$it" } // the filter is ignored on Windows
+    dialog.isVisible = true
+    val name = dialog.file ?: return null
+    return Path.of(dialog.directory, name)
 }
 
 /** Native save dialog for any file type; adds [extension] if it's missing. Returns `null` if cancelled. */

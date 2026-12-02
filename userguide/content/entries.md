@@ -1,6 +1,6 @@
 # Entries
 
-An entry puts a swimmer, or a relay team, in an event with a seed time. Seed times decide the heats and lanes (see [Heat sheets and seeding](heat-sheets.md)).
+An entry puts a swimmer, or a relay team, in an event with a seed time. To bring in a team's entries from a Hy-Tek or SDIF file, see [Importing entries](importing.md). Seed times decide the heats and lanes (see [Heat sheets and seeding](heat-sheets.md)).
 
 ## See an event's entries
 

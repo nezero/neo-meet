@@ -216,6 +216,31 @@ class Screenshots {
         }
     }
 
+    @Test fun importDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            val session = dev.neomeet.app.MeetSession(SampleMeet.create())
+            val ev = { n: Int, g: dev.neomeet.core.model.EventGender, d: Int, s: dev.neomeet.core.model.Stroke ->
+                dev.neomeet.core.io.ImportedEvent(n, g, dev.neomeet.core.model.AgeGroup.range(11, 12), d, s, false)
+            }
+            val swimmers = listOf("Novak" to "Nina", "Ortiz" to "Lena", "Park" to "Hana", "Quist" to "Ella").mapIndexed { i, (last, first) ->
+                dev.neomeet.core.io.ImportedAthlete("$i", "NM", first, last, dev.neomeet.core.model.Gender.FEMALE, kotlinx.datetime.LocalDate(2014, 3, 1 + i))
+            }
+            val entries = swimmers.flatMap { a ->
+                listOf(
+                    dev.neomeet.core.io.ImportedEntry.Individual(ev(3, dev.neomeet.core.model.EventGender.FEMALE, 100, dev.neomeet.core.model.Stroke.FREESTYLE), a.key, SwimTime.parse("1:12.40"), null),
+                    dev.neomeet.core.io.ImportedEntry.Individual(ev(9, dev.neomeet.core.model.EventGender.FEMALE, 50, dev.neomeet.core.model.Stroke.BACKSTROKE), a.key, SwimTime.parse("38.10"), null),
+                )
+            } + dev.neomeet.core.io.ImportedEntry.Individual(ev(31, dev.neomeet.core.model.EventGender.FEMALE, 100, dev.neomeet.core.model.Stroke.BUTTERFLY), "0", SwimTime.parse("1:21.00"), null)
+            val file = dev.neomeet.core.io.EntryFile("Winter Invitational", listOf(dev.neomeet.core.io.ImportedTeam("NM", "Neo Mariners", "PC")), swimmers, entries)
+            var n = 0
+            val plan = dev.neomeet.app.edit.EntryImport.plan(session, file, "Neo Mariners entries.zip") { "p${++n}" }
+            setContent { NeoMeetTheme { ImportDialog(plan, {}, {}) } }
+            shot(out, "import-dialog")
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

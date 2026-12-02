@@ -112,6 +112,12 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - Material 3 `AlertDialog` doesn't close on Escape on desktop. `FormDialog` handles Escape itself. Enter in a field saves via `KeyboardActions(onDone)`.
 - **Screenshots** (`Screenshots.kt`) render the app headless at 1280×800 and crop dialogs. They only run with `-Pscreenshots=<dir>`. The guide's images in `userguide/content/images/app/` come from it: regenerate them when a screen the guide shows changes, and look at them (Read the PNGs) to check layout.
 
+## Importing entries
+
+- `:core` `io/`: `Hy3Reader` and `SdifReader` turn text into an `EntryFile` (plain imported records keyed as the file keys them); `EntryFiles.read` picks by the first record (`A1` = hy3, `A0` = SDIF). Column positions are 1-based (`String.field(start, length)`). Sources: SDIF v3 spec (usms.org/admin/sdifv3f.txt) and the open-source SwimComm/hytek-parser for `.hy3` (seed times there are decimal seconds; F3 leg number per slot). Neither has been tried on real exports yet: keep the TODO until it has.
+- `edit/EntryImport.plan(session, file)` matches against the meet (teams by code, swimmers by registration id or name + birth date, events by swim and then number, first round only) and returns an `ImportPlan` the dialog shows; `MeetEditor.importEntries` applies it as one action. Re-importing updates existing entries (keeping their heat).
+- `EntryFileLoader` (desktop) reads files as ISO-8859-1 and opens `.zip` bundles.
+
 ## Reports and printing
 
 - `reports/Reports.build(session, ReportRequest)` turns the meet into a `Report`: plain blocks (session/event `Heading`s, `Table`s with a caption, `Note`s), no page positions. Unit-test report **content** there (`ReportsTest`).

@@ -526,3 +526,21 @@ class PrintDialogTest {
         assertEquals(dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.PSYCH_SHEET, dev.neomeet.core.model.SessionId("S2")), saved, "seeding only applies to heat sheets")
     }
 }
+
+@OptIn(ExperimentalTestApi::class)
+class ImportDialogTest {
+    @Test fun showsWhatWillChange() = runComposeUiTest {
+        val plan = dev.neomeet.app.edit.ImportPlan(
+            "NM.hy3", listOf(dev.neomeet.core.model.Team(dev.neomeet.core.model.TeamId("t"), "NM", "Neo Mariners")), emptyList(), 3,
+            emptyList(), emptyList(), 2, listOf("Novak, Nina: no #40 Girls 11-12 400 IM in this meet"),
+        )
+        var imported = false
+        setContent { ImportDialog(plan, onImport = { imported = true }, onDismiss = {}) }
+        onNodeWithTag("importSummary").assertTextEquals(
+            "New teams: NM (Neo Mariners)\nNew swimmers: 0 (3 already in the meet)\nNew entries: 0\nEntries already in the meet as in the file: 2",
+        )
+        onNodeWithTag("importSkipped").assertTextEquals("Novak, Nina: no #40 Girls 11-12 400 IM in this meet")
+        onNodeWithTag("import").performClick()
+        assertTrue(imported)
+    }
+}

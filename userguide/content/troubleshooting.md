@@ -94,6 +94,14 @@ The event was seeded before the swimmer was entered, so they aren't in any heat 
 
 The event has been swum, so its heats are fixed. Remove its results first if you really need to seed it again.
 
+## "Couldn't read …" when importing entries
+
+The file isn't a Hy-Tek (`.hy3`) or SDIF (`.cl2`, `.sd3`) entry file, or the `.zip` doesn't contain one. Ask the coach to export entries again, as a Hy-Tek entry file or an SDIF file.
+
+## Some entries weren't imported
+
+The import summary lists each one with the reason. Usually the meet doesn't have that event yet: add it and import the file again; entries already imported are only updated. See [Entries that aren't imported](importing.md#entries-that-arent-imported).
+
 ## "Automatic backup failed"
 
 Neo Meet couldn't write a backup, for example because the computer's disk is full or the backups folder can't be written to. Your meet is still saved as normal. Neo Meet tells you once and keeps trying every few minutes.

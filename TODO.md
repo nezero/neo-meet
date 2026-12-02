@@ -131,7 +131,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Eligibility validation: age, gender, duplicate entry, individual entry limit, qualifying time (cross-course)
 - [x] **P0** Entry editor per event: add / edit / remove individual and relay entries, eligible-athlete picker, live eligibility warnings (warn, don't block)
 - [ ] **P0** Entry grid: fast keyboard entry of athletes × events with live validation
-- [ ] **P0** Import entries from Hy-Tek Team Manager files (`.hy3`, `.cl2`/SDIF, `.zip` entry bundles)
+- [x] **P0** Import entries from Hy-Tek Team Manager files (`.hy3`, `.cl2`/SDIF, `.zip` entry bundles): File → Import Entries; matching, update on re-import
+- [ ] **P1** Check the importers against real Team Manager / SDIF exports (built from the SDIF v3 spec and the hytek-parser layouts; no real files tested yet)
 - [ ] **P0** Scratches (before seeding, and deck scratches after seeding) with "scratch rule" penalties
 - [ ] **P1** Late entries and deck entries after seeding (insert into empty lanes or reseed)
 - [ ] **P1** Proof-of-time / seed time verification against an imported times database
