@@ -18,6 +18,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.neomeet.app.ui.BackupSettingsDialog
+import dev.neomeet.app.ui.ConfirmDialog
 import dev.neomeet.app.ui.NeoMeetTheme
 import dev.neomeet.app.ui.OpenDialogs
 import dev.neomeet.app.ui.PrintDialog
@@ -121,7 +122,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
 
         val editor = if (number == 1) controller.editor else remember(controller.file) { controller.newEditor() }
         // Undo/redo shortcuts must not change the meet underneath an open dialog (in any window).
-        val canEdit = editor != null && !OpenDialogs.any && controller.error == null && restoring == null
+        val canEdit = editor != null && !OpenDialogs.any && controller.error == null && controller.alreadyOpen == null && restoring == null
 
         MenuBar {
             Menu("File", mnemonic = 'F') {
@@ -239,6 +240,20 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     onChooseFolder = { chooseFolder(window, "Choose a Second Backup Folder")?.toString() },
                     onSave = controller::updateBackupSettings,
                     onClose = { editingBackupSettings = false },
+                )
+            }
+        }
+
+        controller.alreadyOpen?.let { pending ->
+            NeoMeetTheme {
+                ConfirmDialog(
+                    "This meet is already open",
+                    "\"${pending.path.name}\" is open in Neo Meet ${pending.holder.describe()}.\n\n" +
+                        "If two copies of Neo Meet change the same meet, changes can be lost. Close it there first. " +
+                        "Open it here anyway only if you're sure it's no longer open there.",
+                    "Open anyway",
+                    onConfirm = controller::openAnyway,
+                    onDismiss = controller::cancelOpen,
                 )
             }
         }

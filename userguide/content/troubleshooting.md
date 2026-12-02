@@ -82,6 +82,10 @@ You were editing a team, athlete, event or entry while someone deleted it in ano
 
 A relay's swimmers must all swim for the relay's team, and a swimmer can only be on one relay in each event. Take the swimmer off the other relay first, or move them to the right team on the **Athletes** screen.
 
+## "This meet is already open"
+
+Another copy of Neo Meet has this meet open, on this computer or another one sharing the folder. The message says which computer and since when. Close the meet there, then open it again here. Click **Open anyway** only if you're sure it isn't open there any more. See [A meet open in two places](meet-files.md#a-meet-open-in-two-places).
+
 ## "Automatic backup failed"
 
 Neo Meet couldn't write a backup, for example because the computer's disk is full or the backups folder can't be written to. Your meet is still saved as normal. Neo Meet tells you once and keeps trying every few minutes.

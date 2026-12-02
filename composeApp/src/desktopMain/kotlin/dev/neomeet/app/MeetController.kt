@@ -75,7 +75,28 @@ class MeetController(
 
     val title: String get() = file?.path?.let { "${it.name} — Neo Meet" } ?: "Neo Meet"
 
-    fun open(path: Path) = load(path) { MeetFile.open(path) }
+    /** A meet that another copy of Neo Meet has open, waiting for the user to choose [openAnyway] or [cancelOpen]. */
+    data class AlreadyOpen(val path: Path, val holder: MeetLock.Holder)
+
+    var alreadyOpen: AlreadyOpen? by mutableStateOf(null)
+        private set
+
+    /** Marks the open meet as ours, so other copies of Neo Meet can warn. `null` if no lock could be made. */
+    private var lock: MeetLock? = null
+
+    /** Opens a meet. If another copy of Neo Meet has it open, sets [alreadyOpen] instead and waits. */
+    fun open(path: Path) = load(path, askIfOpenElsewhere = true) { MeetFile.open(path) }
+
+    /** Opens the meet in [alreadyOpen] even though another copy of Neo Meet has it open. */
+    fun openAnyway() {
+        val pending = alreadyOpen ?: return
+        alreadyOpen = null
+        load(pending.path) { MeetFile.open(pending.path) }
+    }
+
+    fun cancelOpen() {
+        alreadyOpen = null
+    }
 
     fun createFromSample(path: Path) = load(path) { MeetFile.create(path, sampleFactory()) }
 
@@ -131,6 +152,8 @@ class MeetController(
     fun closeMeet() {
         backupIfChanged()
         file?.close()
+        lock?.close()
+        lock = null
         file = null
         editor = null
         lastBackup = null
@@ -228,10 +251,24 @@ class MeetController(
         error = null
     }
 
-    private fun load(path: Path, isNew: Boolean = false, block: () -> MeetFile) {
+    private fun load(path: Path, isNew: Boolean = false, askIfOpenElsewhere: Boolean = false, block: () -> MeetFile) {
+        // Reopening the meet that's already open keeps its lock; any other meet gets its own.
+        val sameAsOpen = file?.path?.normalized() == path.normalized()
+        val newLock = if (sameAsOpen) null else when (val result = MeetLock.acquire(path)) {
+            is MeetLock.Result.Acquired -> result.lock
+            is MeetLock.Result.Held -> {
+                if (askIfOpenElsewhere) {
+                    alreadyOpen = AlreadyOpen(path, result.holder)
+                    return
+                }
+                null // opened anyway: unprotected, as the other copy holds the lock
+            }
+            MeetLock.Result.Unavailable -> null
+        }
         val opened = try {
             block()
         } catch (e: Exception) {
+            newLock?.close()
             if (e is MeetFileException.NotFound) updateRecent(recent.filterNot { it == path.normalized() })
             error = e.userMessage()
             return
@@ -240,10 +277,13 @@ class MeetController(
             MeetEditor(RepositoryStore(opened.repository))
         } catch (e: Exception) {
             opened.close()
+            newLock?.close()
             error = e.userMessage()
             return
         }
+        val keep = if (sameAsOpen) lock.also { lock = null } else newLock
         closeMeet()
+        lock = keep
         file = opened
         editor = loaded
         isNewMeet = isNew

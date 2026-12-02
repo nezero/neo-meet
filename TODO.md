@@ -27,7 +27,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P1** Repository change notifications (Flow) so several windows stay in sync: `MeetRepository.revision`, editors follow it; Window → New Window; one shared undo list; saving a record deleted in another window is refused
 - [ ] **P2** Check several windows on a real display (Windows, macOS, Linux)
 - [x] **P1** "Save As" that moves the working file (File → Save As…, Ctrl+Shift+S; the old file is kept as it was; history, undo and the current screen come along)
-- [ ] **P1** Warn when a meet file is already open in another Neo Meet instance
+- [x] **P1** Warn when a meet file is already open in another Neo Meet instance (`MeetLock`: hidden `.Name.neomeet.lock` with an OS lock; "Open anyway" / Cancel)
 - [x] **P0** Change history ("binlog") in every meet file: each write is logged in the same transaction as a versioned JSON change, grouped into described actions; replay rebuilds the meet at any action or time; append-only (triggers); `verifyHistory`; `:data:meetHistory` debugging tool
 - [ ] **P1** History screen in the app: browse actions, see a record's history, "restore to here" as a new file
 - [ ] **P1** Record the app version (and computer name) on each history action

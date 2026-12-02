@@ -46,6 +46,19 @@ Use it to:
 
 You can make a copy at any time, even in the middle of a session.
 
+## A meet open in two places
+
+A meet should only be open in one copy of Neo Meet at a time. If two copies change the same file, for example on two laptops sharing a network folder, changes can be lost.
+
+While a meet is open, Neo Meet keeps a small hidden file next to it, named like `.Winter Invite.neomeet.lock`, saying which computer has it open and since when. If you open a meet that's open somewhere else, Neo Meet tells you where and asks before opening it:
+
+- **Cancel** leaves it alone. Close it on the other computer first, then open it here.
+- **Open anyway** opens it regardless. Only do this if you're sure it's no longer open there.
+
+The lock file disappears when the meet is closed. If Neo Meet or the computer crashes, the file may be left behind, but it no longer counts as open, so the meet opens normally next time. You can ignore the file, or delete it while the meet is closed.
+
+To see the same meet on two screens of one computer, use **Window → New Window** instead (see [Several windows](main-window.md#several-windows)).
+
 ## Moving a meet to another laptop
 
 1. Close the meet (**File → Close Meet**) or quit Neo Meet.

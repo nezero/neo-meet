@@ -124,6 +124,12 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - **Backup settings** (`BackupSettings`: interval 1–60 min, keep 1–200, optional second folder) are per computer, stored in the OS preferences (`PreferencesBackupSettings`, node `dev/neomeet/backups`), edited in `BackupSettingsDialog` (File → Backup Settings). The second folder gets its own `BackupStore` rooted at `<folder>/NeoMeet Backups`, checked independently (so it catches up after being reconnected). **Never create the chosen folder itself**: if it's missing (USB unplugged), fail instead, or a mount-point path would silently become a local folder.
 - Tests must pass a temp-dir `BackupStore` (the controller's default is `null` = no backups) and an `InMemoryBackupSettings` (the default), so they never write to the real user folder or preferences (the preferences store's own test uses a throwaway node it removes).
 
+## Open in two places (`MeetLock`, desktop)
+
+- While a meet is open the controller holds a `MeetLock`: the hidden file `.Name.neomeet.lock` next to the meet (who/when) with an OS `FileLock` on a byte at `Long.MAX_VALUE - 1`, so the text stays readable on Windows. **Never lock the `.neomeet` file itself**: SQLite does its own locking, and on POSIX closing any other descriptor of the file drops SQLite's locks.
+- `MeetController.open` sets `alreadyOpen` instead of opening when another copy holds the lock; `openAnyway`/`cancelOpen` resolve it. Reopening the open meet keeps its lock; Save As moves it. Crashes free the lock (the OS drops it) but may leave the file.
+- In one JVM, a second lock throws `OverlappingFileLockException`, treated as "held", so tests can use two controllers. `MeetLockTest` also holds the lock from a real second process (`LockHolder`).
+
 ## Persistence rules (`:data`)
 
 - One meet = one SQLite file (`*.neomeet`). Every write is committed immediately; there is no save step.
