@@ -291,6 +291,9 @@ data class EntryRecord(
     val exhibition: Boolean,
     /** Relay alternates in order (athlete ids). Added in schema 5; older history has none. */
     val alternates: List<String> = emptyList(),
+    /** Seeded heat and lane. Added in schema 7. */
+    val heat: Int? = null,
+    val lane: Int? = null,
 ) {
     fun toDomain() = Entry(
         id = EntryId(id),
@@ -300,6 +303,8 @@ data class EntryRecord(
         seedTime = seedTime?.let(::SwimTime),
         seedCourse = seedCourse?.let(Course::valueOf),
         exhibition = exhibition,
+        heat = heat,
+        lane = lane,
     )
 
     companion object {
@@ -316,6 +321,8 @@ data class EntryRecord(
                 seedCourse = e.seedCourse?.name,
                 exhibition = e.exhibition,
                 alternates = (s as? Swimmer.Relay)?.alternates?.map { it.value }.orEmpty(),
+                heat = e.heat,
+                lane = e.lane,
             )
         }
     }

@@ -237,6 +237,8 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             seed_time = entry.seedTime?.hundredths?.toLong(),
             seed_course = entry.seedCourse?.name,
             exhibition = entry.exhibition.toLong(),
+            heat = entry.heat?.toLong(),
+            lane = entry.lane?.toLong(),
         )
         db.entryQueries.deleteLegs(entry.id.value)
         db.entryQueries.deleteAlternates(entry.id.value)
@@ -482,4 +484,6 @@ private fun EntryRow.toDomain(legs: List<AthleteId>, alternates: List<AthleteId>
     seedTime = seed_time?.let { SwimTime(it.toInt()) },
     seedCourse = seed_course?.let(Course::valueOf),
     exhibition = exhibition == 1L,
+    heat = heat?.toInt(),
+    lane = lane?.toInt(),
 )

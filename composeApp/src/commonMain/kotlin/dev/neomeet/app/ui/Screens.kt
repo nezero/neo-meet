@@ -156,6 +156,7 @@ fun EventsScreen(editor: MeetEditor) {
     var selectedId by remember { mutableStateOf(session.events.firstOrNull()?.id) }
     var mode by remember { mutableStateOf<Mode<Event>>(Mode.Idle) }
     var addingSeries by remember { mutableStateOf(false) }
+    var seedingMany by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(380.dp).fillMaxHeight()) {
@@ -181,8 +182,9 @@ fun EventsScreen(editor: MeetEditor) {
                 }
             }
             HorizontalDivider()
-            TextButton(onClick = { addingSeries = true }, modifier = Modifier.padding(4.dp).testTag("Add several events")) {
-                Text("Add several events at once…")
+            Row(Modifier.padding(4.dp)) {
+                TextButton(onClick = { addingSeries = true }, modifier = Modifier.testTag("Add several events")) { Text("Add several…") }
+                TextButton(onClick = { seedingMany = true }, enabled = session.events.isNotEmpty(), modifier = Modifier.testTag("Seed events")) { Text("Seed events…") }
             }
         }
         VerticalDivider()
@@ -212,7 +214,38 @@ fun EventsScreen(editor: MeetEditor) {
         }
     }
     if (addingSeries) EventSeriesDialog(editor) { addingSeries = false }
+    if (seedingMany) SeedEventsDialog(editor) { seedingMany = false }
     failure?.let { MessageDialog("Couldn't delete event", it) { failure = null } }
+}
+
+/** Seeding state of one event, with Seed / Reseed / Clear seeding. */
+@Composable
+private fun SeedingBar(editor: MeetEditor, event: Event, method: SeedingMethod) {
+    val session = editor.session
+    var failure by remember { mutableStateOf<String?>(null) }
+    val seeded = session.isSeeded(event.id)
+    val hasResults = session.resultsFor(event.id).isNotEmpty()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            when {
+                hasResults -> "Seeded and swum: the heats are fixed."
+                seeded -> "Seeded: these heats stay as they are until you reseed."
+                session.entriesFor(event.id).isEmpty() -> "Nothing to seed yet."
+                else -> "Preview: not seeded yet. Seeding fixes these heats and lanes."
+            },
+            Modifier.weight(1f).testTag("seedingState"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!hasResults && session.entriesFor(event.id).isNotEmpty()) {
+            if (seeded) {
+                TextButton(onClick = { failure = editor.clearSeeding(event.id) }, modifier = Modifier.testTag("Clear seeding")) { Text("Clear seeding") }
+                OutlinedButton(onClick = { failure = editor.seedEvents(listOf(event.id), method) }, modifier = Modifier.testTag("Reseed")) { Text("Reseed") }
+            } else {
+                Button(onClick = { failure = editor.seedEvents(listOf(event.id), method) }, modifier = Modifier.testTag("Seed event")) { Text("Seed event") }
+            }
+        }
+    }
+    failure?.let { MessageDialog("Couldn't seed", it) { failure = null } }
 }
 
 /** After deleting [deleted], select the event that took its place in the list. */
@@ -244,7 +277,9 @@ private fun EventDetail(editor: MeetEditor, event: Event, onEdit: () -> Unit, on
             }
         }
         if (heatSheet) {
-            HeatSheet(session, event, if (circle) SeedingMethod.Circle(3) else SeedingMethod.Standard)
+            val method = if (circle) SeedingMethod.Circle(3) else SeedingMethod.Standard
+            SeedingBar(editor, event, method)
+            HeatSheet(session, event, method)
         } else {
             EntryList(editor, event)
         }
@@ -300,10 +335,18 @@ private fun EntryList(editor: MeetEditor, event: Event) {
 
 @Composable
 private fun HeatSheet(session: MeetSession, event: Event, method: SeedingMethod) {
-    val heats = remember(session, event, method) { session.seed(event.id, method) }
+    val heats = remember(session, event, method) { session.heats(event.id, method) }
+    val waiting = remember(session, event) { session.notInAHeat(event.id) }
     val mono = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        if (heats.isEmpty()) item { Text("No entries to seed.", Modifier.padding(top = 16.dp)) }
+        if (heats.isEmpty() && waiting.isEmpty()) item { Text("No entries to seed.", Modifier.padding(top = 16.dp)) }
+        if (waiting.isNotEmpty()) item(key = "waiting") {
+            Text(
+                "Not in a heat yet (entered after seeding): " + waiting.joinToString(", ") { session.swimmerName(it.swimmer) } +
+                    ". Reseed to place them, or leave them out.",
+                Modifier.padding(top = 12.dp).testTag("notInAHeat"), color = MaterialTheme.colorScheme.tertiary,
+            )
+        }
         heats.forEach { heat ->
             item(key = "h${heat.number}") {
                 Spacer(Modifier.height(16.dp))

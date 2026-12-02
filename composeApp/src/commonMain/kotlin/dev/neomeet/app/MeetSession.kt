@@ -16,6 +16,7 @@ import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.seeding.Heat
+import dev.neomeet.core.results.Result
 import dev.neomeet.core.seeding.Seeder
 import dev.neomeet.core.seeding.SeedingMethod
 import dev.neomeet.core.time.AgeCalculator
@@ -36,11 +37,31 @@ class MeetSession(
     val events: List<Event>,
     val entries: List<Entry>,
     sessions: List<Session> = emptyList(),
+    /** Results of swims so far, one per entry. */
+    val results: List<Result> = emptyList(),
     private val converter: CourseConverter = CourseConverter(),
 ) {
     constructor(snapshot: MeetSnapshot) : this(
-        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries, snapshot.sessions,
+        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries, snapshot.sessions, snapshot.results,
     )
+
+    private val resultsByEntry = results.associateBy { it.entry.id }
+
+    fun resultOf(entryId: EntryId): Result? = resultsByEntry[entryId]
+
+    /** Results of the event's swims, in no particular order. */
+    fun resultsFor(eventId: EventId): List<Result> = entriesFor(eventId).mapNotNull { resultsByEntry[it.id] }
+
+    /** Whether the event's heats are stored (seeded); until then heat sheets are a preview. */
+    fun isSeeded(eventId: EventId): Boolean = entriesFor(eventId).any { it.isSeeded }
+
+    /** The heats as they'll be swum: the stored ones once the event is seeded, else a preview seeded with [method]. */
+    fun heats(eventId: EventId, method: SeedingMethod = SeedingMethod.Standard): List<Heat> =
+        if (isSeeded(eventId)) Heat.of(entriesFor(eventId)) else seed(eventId, method)
+
+    /** Entries of a seeded event that aren't in a heat (added after seeding). */
+    fun notInAHeat(eventId: EventId): List<Entry> =
+        if (!isSeeded(eventId)) emptyList() else entriesFor(eventId).filter { !it.isSeeded }
 
     /** Sessions and the events in each. */
     val schedule = Schedule(sessions, events)

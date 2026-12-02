@@ -167,3 +167,30 @@ class SeederTest {
         assertEquals(4, seeder.seed(input).single().laneOf("x"))
     }
 }
+
+class StoredHeatsTest {
+    private val pool = dev.neomeet.core.model.PoolConfig(6)
+    private fun entry(n: Int, seconds: Int?) = dev.neomeet.core.model.Entry(
+        dev.neomeet.core.model.EntryId("x$n"), dev.neomeet.core.model.EventId("e"),
+        dev.neomeet.core.model.Swimmer.Individual(dev.neomeet.core.model.AthleteId("a$n"), dev.neomeet.core.model.TeamId("T")),
+        seconds?.let { dev.neomeet.core.time.SwimTime.of(seconds = it) },
+    )
+
+    @Test fun seedingIsStoredOnTheEntriesAndReadBack() {
+        val entries = (1..8).map { entry(it, 30 + it) }
+        val heats = Seeder(pool, random = kotlin.random.Random(1)).seed(entries)
+        val stored = heats.assigned()
+        assertTrue(stored.all { it.isSeeded })
+        assertEquals(heats.map { h -> h.number to h.lanes.map { it.lane to it.entry.id } }, Heat.of(stored).map { h -> h.number to h.lanes.map { it.lane to it.entry.id } })
+        // An entry added later has no heat and isn't in any; one removed leaves its lane empty.
+        val later = Heat.of(stored.drop(1) + entry(9, 20))
+        assertEquals(7, later.sumOf { it.size })
+        assertTrue(later.none { h -> h.lanes.any { it.entry.id.value == "x9" } })
+    }
+
+    @Test fun heatAndLaneGoTogether() {
+        kotlin.test.assertFailsWith<IllegalArgumentException> { entry(1, 30).copy(heat = 1) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { entry(1, 30).seededAt(0, 3) }
+        assertEquals(null, entry(1, 30).seededAt(2, 4).seededAt(null, null).heat)
+    }
+}

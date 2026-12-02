@@ -48,6 +48,21 @@ data class Entry(
     val seedCourse: Course? = null,
     /** Exhibition swims are seeded and timed but neither placed nor scored. */
     val exhibition: Boolean = false,
+    /** Heat the entry was seeded into (1 = swum first); `null` until its event is seeded. */
+    val heat: Int? = null,
+    /** Lane within [heat]; set together with it. */
+    val lane: Int? = null,
 ) {
+    init {
+        require((heat == null) == (lane == null)) { "Heat and lane are set together" }
+        require(heat == null || heat > 0) { "Heats are numbered from 1" }
+        require(lane == null || lane >= 0) { "Lanes are numbered from 0 or 1" }
+    }
+
     val teamId: TeamId get() = swimmer.teamId
+
+    val isSeeded: Boolean get() = heat != null
+
+    /** This entry placed in [heat] and [lane], or taken out of its heat when both are `null`. */
+    fun seededAt(heat: Int?, lane: Int?) = copy(heat = heat, lane = lane)
 }

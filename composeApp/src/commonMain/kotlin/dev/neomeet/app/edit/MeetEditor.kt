@@ -18,6 +18,8 @@ import dev.neomeet.core.model.SessionId
 import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
+import dev.neomeet.core.seeding.SeedingMethod
+import dev.neomeet.core.seeding.assigned
 
 /**
  * The single way the UI changes a meet. Each edit checks the rules that span several records,
@@ -257,6 +259,32 @@ class MeetEditor(
         }
     }
 
+    // --- Seeding --------------------------------------------------------------------------------
+
+    /**
+     * Seeds the events and stores their heats and lanes, in one action. From then on the heats stay as
+     * they are until reseeded. Events that already have results are left alone (they've been swum).
+     */
+    fun seedEvents(eventIds: List<EventId>, method: SeedingMethod): String? {
+        refresh()
+        val events = eventIds.distinct().mapNotNull(session::event).filter { session.resultsFor(it.id).isEmpty() }
+        if (events.isEmpty()) return null
+        val action = if (events.size == 1) "Seed event ${events.single().number}" else "Seed ${plural(events.size, "event")}"
+        return write(action) {
+            events.forEach { event -> session.seed(event.id, method).assigned().forEach(store::saveEntry) }
+        }
+    }
+
+    /** Forgets an event's heats, so it's seeded afresh next time. Refused once it has results. */
+    fun clearSeeding(eventId: EventId): String? {
+        refresh()
+        val event = session.event(eventId) ?: return null
+        if (session.resultsFor(eventId).isNotEmpty()) return "Event ${event.number} already has results, so its heats can't change"
+        val seeded = session.entriesFor(eventId).filter { it.isSeeded }
+        if (seeded.isEmpty()) return null
+        return write("Clear seeding of event ${event.number}") { seeded.forEach { store.saveEntry(it.seededAt(null, null)) } }
+    }
+
     /** Deletes an event with all of its entries and results. */
     fun deleteEvent(id: EventId): String? {
         refresh()
@@ -268,8 +296,12 @@ class MeetEditor(
 
     // --- Entries --------------------------------------------------------------------------------
 
-    fun saveEntry(entry: Entry): String? {
+    fun saveEntry(edited: Entry): String? {
         refresh()
+        // Editing an entry's details (the entry dialog knows nothing of heats) keeps it in its heat and lane.
+        val entry = session.entries.firstOrNull { it.id == edited.id }
+            ?.takeIf { edited.heat == null && it.eventId == edited.eventId }
+            ?.let { edited.seededAt(it.heat, it.lane) } ?: edited
         val event = session.event(entry.eventId) ?: return "That event no longer exists"
         deletedElsewhere(entry.id.value, session.entries.any { it.id == entry.id }, "This entry")?.let { return it }
         val others = session.entriesFor(event.id).filter { it.id != entry.id }

@@ -57,19 +57,23 @@ object Reports {
         return sessions + unscheduled
     }
 
-    private fun eventHeading(session: MeetSession, event: Event): Block.Heading {
+    private fun eventHeading(session: MeetSession, event: Event, preview: Boolean = false): Block.Heading {
         val detail = listOfNotNull(
             event.round.takeIf { it != Round.TIMED_FINAL }?.label,
             event.qualifyingTime?.let { "Qualifying time ${it.format()}" },
+            "Not seeded yet".takeIf { preview },
         ).joinToString(" · ").ifEmpty { null }
         return Block.Heading("Event ${event.number}  ${event.title(session.meet.course)}", detail)
     }
 
     private fun heatSheet(session: MeetSession, event: Event, method: SeedingMethod): List<Block> {
-        val heats = session.seed(event.id, method)
-        if (heats.isEmpty()) return listOf(eventHeading(session, event), Block.Note("No entries"))
+        val heats = session.heats(event.id, method)
+        val heading = eventHeading(session, event, preview = heats.isNotEmpty() && !session.isSeeded(event.id))
+        val waiting = session.notInAHeat(event.id).takeIf { it.isNotEmpty() }
+            ?.let { Block.Note("Not in a heat: " + it.joinToString(", ") { e -> session.swimmerName(e.swimmer) }) }
+        if (heats.isEmpty()) return listOf(heading, waiting ?: Block.Note("No entries"))
         val columns = swimmerColumns(event, first = Column("Lane", 0.55f, Align.RIGHT))
-        return listOf(eventHeading(session, event)) + heats.map { heat ->
+        return listOf(heading) + listOfNotNull(waiting) + heats.map { heat ->
             Block.Table(
                 "Heat ${heat.number} of ${heats.size}", columns,
                 heat.lanes.map { (lane, entry) -> listOf("$lane") + swimmerCells(session, entry) },

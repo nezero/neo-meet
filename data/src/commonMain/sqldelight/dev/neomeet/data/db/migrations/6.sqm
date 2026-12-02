@@ -1,0 +1,4 @@
+-- Version 6 → 7: stored seeding (heat and lane of each entry). Their rules are checked by `Entry`.
+
+ALTER TABLE entry ADD COLUMN heat INTEGER;
+ALTER TABLE entry ADD COLUMN lane INTEGER;

@@ -419,6 +419,49 @@ fun EventSeriesDialog(editor: MeetEditor, onClose: () -> Unit) {
     }
 }
 
+// --- Seeding several events --------------------------------------------------------------------
+
+/** Seeds the whole meet or one session in one go, leaving swum events (and, unless asked, seeded ones) alone. */
+@Composable
+fun SeedEventsDialog(editor: MeetEditor, onClose: () -> Unit) {
+    val session = editor.session
+    var only by remember { mutableStateOf<Session?>(null) }
+    var circle by remember { mutableStateOf(false) }
+    var reseed by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val inScope = (only?.let { session.schedule.eventsOf(it) } ?: session.events).filter { session.entriesFor(it.id).isNotEmpty() }
+    val swum = inScope.filter { session.resultsFor(it.id).isNotEmpty() }
+    val alreadySeeded = inScope.filter { it !in swum && session.isSeeded(it.id) }
+    val toSeed = inScope.filter { it !in swum && (reseed || it !in alreadySeeded) }
+    fun save() {
+        if (toSeed.isEmpty()) {
+            message = "There's nothing to seed"
+            return
+        }
+        message = editor.seedEvents(toSeed.map { it.id }, if (circle) dev.neomeet.core.seeding.SeedingMethod.Circle(3) else dev.neomeet.core.seeding.SeedingMethod.Standard)
+        if (message == null) onClose()
+    }
+
+    FormDialog("Seed events", onClose, ::save, message, saveLabel = "Seed") {
+        if (session.sessions.isNotEmpty()) {
+            ChoiceChips("Events", listOf<Session?>(null) + session.sessions, only, { it?.let { s -> "Session ${s.number}" } ?: "Whole meet" }, { only = it })
+        }
+        ChoiceChips("Seeding", listOf(false, true), circle, { if (it) "Circle seed fastest 3 heats" else "Standard" }, { circle = it })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(reseed, { reseed = it }, Modifier.testTag("reseed"))
+            Text("Also reseed events that are already seeded")
+        }
+        Hint(
+            buildList {
+                add("Seeds ${toSeed.size} event${if (toSeed.size == 1) "" else "s"}.")
+                if (!reseed && alreadySeeded.isNotEmpty()) add("${alreadySeeded.size} already seeded stay as they are.")
+                if (swum.isNotEmpty()) add("${swum.size} with results stay as they are.")
+            }.joinToString(" "),
+            Modifier.testTag("seedSummary"),
+        )
+    }
+}
+
 // --- Session -----------------------------------------------------------------------------------
 
 /** Adds a session when [session] is `null`, otherwise edits its details. [onSaved] gets the saved session. */

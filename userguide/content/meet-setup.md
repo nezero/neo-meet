@@ -105,7 +105,7 @@ As you fill in the window, the line **Shown as:** at the bottom shows the event'
 
 ### Adding several events at once
 
-Most meets swim the same strokes for every age group. Instead of adding them one by one, click **Add several events at once…** under the event list.
+Most meets swim the same strokes for every age group. Instead of adding them one by one, click **Add several…** under the event list.
 
 ![Adding girls' and boys' butterfly for three age groups in one go](images/app/event-series-dialog.png)
 

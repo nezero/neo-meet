@@ -346,6 +346,39 @@ class MeetEditorTest {
         assertEquals("Event 4 (Timed Finals) already exists", editor.addEvents(listOf(series.first().copy(id = EventId("other"))), null))
     }
 
+    // --- Seeding -------------------------------------------------------------------------------
+
+    @Test fun seedingStoresTheHeatsAndKeepsThem() {
+        val mia2 = Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
+        editor.saveEntry(mia2)
+        val preview = session.heats(free.id)
+        assertTrue(!session.isSeeded(free.id))
+        assertUndoable("Seed event 1") { editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard) }
+        editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        assertTrue(session.isSeeded(free.id))
+        assertEquals(preview.map { h -> h.lanes.map { it.lane to it.entry.id } }, session.heats(free.id).map { h -> h.lanes.map { it.lane to it.entry.id } })
+        // Editing an entry keeps its lane; a new entry waits outside the heats.
+        val lane = session.entries.single { it.id == avaFree.id }.lane
+        assertNull(editor.saveEntry(avaFree.copy(seedTime = SwimTime.of(seconds = 50))))
+        assertEquals(lane, session.entries.single { it.id == avaFree.id }.lane, "edited, still in its lane")
+        val newcomer = Athlete(AthleteId("n"), "New", "Comer", Gender.FEMALE, LocalDate(2014, 1, 1), aq.id)
+        editor.saveAthlete(newcomer)
+        editor.saveEntry(Entry(EntryId("late"), free.id, Swimmer.Individual(newcomer.id, aq.id), SwimTime.of(seconds = 40)))
+        assertEquals(listOf(EntryId("late")), session.notInAHeat(free.id).map { it.id })
+        assertUndoable("Clear seeding of event 1") { editor.clearSeeding(free.id) }
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun swumEventsKeepTheirHeats() {
+        editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        file.repository.saveResult(dev.neomeet.core.results.Result(session.entries.single { it.id == avaFree.id }, SwimTime.of(1, 2)))
+        editor.refresh()
+        assertEquals("Event 1 already has results, so its heats can't change", editor.clearSeeding(free.id))
+        val before = file.repository.batches().size
+        assertNull(editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Circle(3)))
+        assertEquals(before, file.repository.batches().size, "nothing to do: it's been swum")
+    }
+
     @Test fun sessionRules() {
         withSessions()
         assertEquals("Session number 1 is already used by Session 1: Morning", editor.saveSession(Session(SessionId("x"), 1, day)))

@@ -8,6 +8,10 @@ CREATE TABLE entry (
     seed_time INTEGER CHECK (seed_time >= 0),
     seed_course TEXT CHECK (seed_course IN ('SCY', 'SCM', 'LCM')),
     exhibition INTEGER NOT NULL DEFAULT 0 CHECK (exhibition IN (0, 1)),
+    -- Added in schema 7: where the entry was seeded. Both NULL until its event is seeded. Added with
+    -- ALTER TABLE, which can't add CHECK constraints, so `Entry` checks them (heat > 0, lane >= 0, both or neither).
+    heat INTEGER,
+    lane INTEGER,
     CHECK ((athlete_id IS NULL) <> (relay_letter IS NULL))
 );
 
@@ -50,8 +54,8 @@ countForTeam:
 SELECT count(*) FROM entry WHERE team_id = ?;
 
 upsert:
-INSERT INTO entry (id, event_id, team_id, athlete_id, relay_letter, seed_time, seed_course, exhibition)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO entry (id, event_id, team_id, athlete_id, relay_letter, seed_time, seed_course, exhibition, heat, lane)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     event_id = excluded.event_id,
     team_id = excluded.team_id,
@@ -59,7 +63,9 @@ ON CONFLICT (id) DO UPDATE SET
     relay_letter = excluded.relay_letter,
     seed_time = excluded.seed_time,
     seed_course = excluded.seed_course,
-    exhibition = excluded.exhibition;
+    exhibition = excluded.exhibition,
+    heat = excluded.heat,
+    lane = excluded.lane;
 
 deleteLegs:
 DELETE FROM relay_leg WHERE entry_id = ?;

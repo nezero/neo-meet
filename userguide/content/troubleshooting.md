@@ -86,6 +86,14 @@ A relay's swimmers must all swim for the relay's team, and a swimmer can only be
 
 Another copy of Neo Meet has this meet open, on this computer or another one sharing the folder. The message says which computer and since when. Close the meet there, then open it again here. Click **Open anyway** only if you're sure it isn't open there any more. See [A meet open in two places](meet-files.md#a-meet-open-in-two-places).
 
+## A swimmer is missing from a heat sheet
+
+The event was seeded before the swimmer was entered, so they aren't in any heat yet. They're listed above the heats as **Not in a heat yet**. Click **Reseed** on the **Heat sheet** tab to place them (see [Seeding: fixing the heats](heat-sheets.md#seeding-fixing-the-heats)).
+
+## "Event … already has results, so its heats can't change"
+
+The event has been swum, so its heats are fixed. Remove its results first if you really need to seed it again.
+
 ## "Automatic backup failed"
 
 Neo Meet couldn't write a backup, for example because the computer's disk is full or the backups folder can't be written to. Your meet is still saved as normal. Neo Meet tells you once and keeps trying every few minutes.

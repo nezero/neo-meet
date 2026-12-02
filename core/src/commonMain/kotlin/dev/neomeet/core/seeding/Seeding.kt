@@ -25,7 +25,17 @@ data class LaneAssignment(val lane: Int, val entry: Entry)
 /** A seeded heat. Heat 1 is swum first and is the slowest heat. */
 data class Heat(val number: Int, val lanes: List<LaneAssignment>) {
     val size: Int get() = lanes.size
+
+    companion object {
+        /** The heats stored on seeded entries (entries without a heat are left out), by heat and lane. */
+        fun of(entries: List<Entry>): List<Heat> = entries.filter { it.isSeeded }
+            .groupBy { it.heat!! }.entries.sortedBy { it.key }
+            .map { group -> Heat(group.key, group.value.sortedBy { it.lane }.map { LaneAssignment(it.lane!!, it) }) }
+    }
 }
+
+/** The entries of [heats] with their heat and lane stored on them, ready to save. */
+fun List<Heat>.assigned(): List<Entry> = flatMap { heat -> heat.lanes.map { it.entry.seededAt(heat.number, it.lane) } }
 
 /**
  * Seeds entries into heats and lanes.

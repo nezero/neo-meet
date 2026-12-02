@@ -188,6 +188,25 @@ class EditingUiTest {
         onNodeWithTag("swimmers Aqua Comets 'A'", useUnmergedTree = true).assertTextContains("1) ${girls[1].sortName}", substring = true)
     }
 
+    @Test fun seedAnEventThenEverythingElse() = withApp { file, editor ->
+        onNodeWithText("Heat sheet").performClick()
+        onNodeWithTag("seedingState").assertTextEquals("Preview: not seeded yet. Seeding fixes these heats and lanes.")
+        onNodeWithTag("Seed event").performClick()
+        onNodeWithTag("seedingState").assertTextEquals("Seeded: these heats stay as they are until you reseed.")
+        assertTrue(file.repository.entries().filter { it.eventId.value == "E1" }.all { it.isSeeded })
+
+        onNodeWithTag("Seed events").performClick()
+        onNodeWithTag("seedSummary").assertTextEquals("Seeds 23 events. 1 already seeded stay as they are.")
+        onNodeWithTag("Events=Session 2").performClick()
+        onNodeWithTag("seedSummary").assertTextEquals("Seeds 12 events.")
+        onNodeWithTag("save").performClick()
+        val seededEvents = file.repository.entries().filter { it.isSeeded }.map { it.eventId.value }.toSet()
+        assertEquals(setOf("E1") + (13..24).map { "E$it" }, seededEvents)
+        assertEquals("Seed 12 events", file.repository.batches().last().description)
+        runOnIdle { assertNull(editor.undo()) }
+        assertEquals(setOf("E1"), file.repository.entries().filter { it.isSeeded }.map { it.eventId.value }.toSet(), "one undo")
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

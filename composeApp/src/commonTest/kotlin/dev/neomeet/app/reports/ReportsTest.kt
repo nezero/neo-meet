@@ -48,6 +48,23 @@ class ReportsTest {
         assertEquals(listOf("Lane", "Name", "Age", "Team", "Seed time"), first.columns.map { it.title })
     }
 
+    @Test fun heatSheetsPrintStoredHeatsAndMarkPreviews() {
+        val snapshot = SampleMeet.create()
+        val e1 = snapshot.entries.filter { it.eventId == EventId("E1") }
+        // Event 1 seeded by hand: everyone in heat 1, lanes 1, 2, … except the last, entered after seeding.
+        val seeded = e1.dropLast(1).mapIndexed { i, e -> e.seededAt(1, i + 1) } + e1.last()
+        val session = MeetSession(snapshot.copy(entries = snapshot.entries.filter { it.eventId != EventId("E1") } + seeded))
+        val report = Reports.build(session, ReportRequest(ReportKind.HEAT_SHEET, SessionId("S1")))
+        val headings = report.headings(2)
+        assertEquals(null, headings[0].detail, "event 1 is seeded")
+        assertEquals("Not seeded yet", headings[1].detail)
+        val i = report.blocks.indexOf(headings[0])
+        assertEquals(Block.Note("Not in a heat: ${session.swimmerName(e1.last().swimmer)}"), report.blocks[i + 1])
+        val heat = report.blocks[i + 2] as Block.Table
+        assertEquals("Heat 1 of 1", heat.caption)
+        assertEquals((1 until e1.size).map { "$it" }, heat.rows.map { it[0] })
+    }
+
     @Test fun oneSessionOnly() {
         val report = Reports.build(sample, ReportRequest(ReportKind.PSYCH_SHEET, SessionId("S2")))
         assertEquals("Psych Sheet · Session 2", report.title)

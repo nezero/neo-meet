@@ -103,3 +103,33 @@ class EntryLimitStorageTest {
         }
     }
 }
+
+/** Schema 7: the heat and lane each entry was seeded into. */
+@OptIn(kotlin.io.path.ExperimentalPathApi::class)
+class SeedingStorageTest {
+    private val dir: Path = createTempDirectory("neomeet-seeding")
+
+    @AfterTest fun cleanUp() = dir.deleteRecursively()
+
+    @Test fun heatAndLaneRoundTrip() = MeetFile.inMemory(snapshot).use { file ->
+        assertEquals(1 to 4, file.repository.entries().single { it.id == TestData.leoBackNt.id }.let { it.heat to it.lane })
+        file.repository.saveEntry(TestData.leoBackNt.seededAt(null, null))
+        assertNull(file.repository.entries().single { it.id == TestData.leoBackNt.id }.heat)
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun version6FileIsMigrated() {
+        val path = dir.resolve("v6.neomeet")
+        Path.of("src/commonMain/sqldelight/databases/6.db").copyTo(path)
+        DriverManager.getConnection("jdbc:sqlite:$path").use { c ->
+            val st = c.createStatement()
+            st.execute("PRAGMA application_id = ${MeetFile.APPLICATION_ID}")
+            st.execute("PRAGMA user_version = 6")
+            st.execute("INSERT INTO meet (id, name, start_date, end_date, age_up_date, course, lane_count, first_lane) VALUES (1, 'V6 Meet', '2026-01-10', '2026-01-10', '2026-01-10', 'SCM', 6, 1)")
+        }
+        MeetFile.open(path).use {
+            it.repository.saveAll(snapshot.copy(meet = it.repository.meet()!!))
+            assertEquals(4, it.repository.entries().single { e -> e.id == TestData.leoBackNt.id }.lane)
+        }
+    }
+}

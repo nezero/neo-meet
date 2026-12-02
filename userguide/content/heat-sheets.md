@@ -15,7 +15,24 @@ Heats are listed in the order they will be swum. Heat 1 is swum first and has th
 
 ![A heat sheet](images/app/events-heat-sheet.png)
 
-> **Note:** The heat sheet is a preview. It's worked out again every time you look at it, so it always reflects the latest entries, and it isn't saved yet. Locking heats and moving swimmers by hand are planned.
+## Seeding: fixing the heats
+
+Until an event is seeded, its heat sheet is a **preview**: it's worked out again whenever you look, so it always reflects the latest entries. Once entries close, seed the event to fix its heats and lanes. From then on they stay exactly as they are, even if entries change, so the heat sheet you printed stays right.
+
+- **Seed one event:** on the **Heat sheet** tab, choose **Standard seeding** or **Circle seed top 3**, then click **Seed event**.
+- **Seed many events:** click **Seed events…** under the event list. Choose the whole meet or one session and the seeding method. Events already seeded stay as they are unless you tick **Also reseed events that are already seeded**. The line at the bottom says how many will be seeded.
+- **Reseed** an event to seed it afresh with the latest entries, or **Clear seeding** to go back to the preview.
+
+After seeding:
+
+- An entry added later isn't in any heat. It's listed above the heats as **Not in a heat yet**. Reseed the event to place it, or leave it out.
+- Removing an entry leaves its lane empty; the other swimmers stay where they are.
+- Changing an entry's seed time doesn't move it.
+- Once an event has results, its heats can't be reseeded or cleared.
+
+Seeding many events at once is one change, so a single <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it.
+
+> **Note:** Moving a swimmer to another lane or heat by hand is planned.
 
 ## Standard seeding
 
