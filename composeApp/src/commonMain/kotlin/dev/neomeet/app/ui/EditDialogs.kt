@@ -1,5 +1,10 @@
 package dev.neomeet.app.ui
 
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import dev.neomeet.core.model.SeriesOrder
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
@@ -216,11 +221,13 @@ fun EntryDialog(editor: MeetEditor, event: Event, entry: Entry?, onClose: () -> 
                 { "${it.code} — ${it.name}" },
                 { team ->
                     val letter = if (entry == null) session.nextRelayLetter(event.id, team.id).toString() else form.relayLetter
-                    form = form.copy(teamId = team.id, relayLetter = letter)
+                    // Swimmers belong to a team: choosing another team starts the list again.
+                    form = if (team.id == form.teamId) form else form.copy(teamId = team.id, relayLetter = letter, legs = emptyList(), alternates = emptyList())
                 },
                 state[EntryForm.TEAM_FIELD],
             )
             FormField("Relay letter", form.relayLetter, { form = form.copy(relayLetter = it) }, state[EntryForm.LETTER_FIELD], ::save)
+            form.teamId?.let { teamId -> RelaySwimmers(session, event, entry?.id, teamId, form) { form = it } }
         } else {
             // Ineligible athletes are hidden unless asked for; one already chosen stays visible.
             var showAll by remember { mutableStateOf(false) }
@@ -305,6 +312,69 @@ fun BackupSettingsDialog(
 @Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+// --- Relay swimmers ----------------------------------------------------------------------------
+
+/** Leg names: the medley order for medley relays, else "Leg 1"… */
+private fun legLabel(event: Event, index: Int): String =
+    if (event.stroke == Stroke.MEDLEY) listOf("Backstroke", "Breaststroke", "Butterfly", "Freestyle")[index] else "Leg ${index + 1}"
+
+/** Who swims each leg of a relay, in order, and the alternates. Changes go into [form]; Save stores them. */
+@Composable
+private fun RelaySwimmers(session: dev.neomeet.app.MeetSession, event: Event, editing: dev.neomeet.core.model.EntryId?, teamId: dev.neomeet.core.model.TeamId, form: EntryForm, onChange: (EntryForm) -> Unit) {
+    val named = form.legs + form.alternates
+    val candidates = session.relayCandidates(event, teamId, editing).filter { it.id !in named }
+    fun name(id: dev.neomeet.core.model.AthleteId) = session.athlete(id)?.sortName ?: id.value
+
+    Text("Swimmers", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).padding(vertical = 4.dp)) {
+        (0 until dev.neomeet.core.model.Swimmer.Relay.LEGS).forEach { i ->
+            val id = form.legs.getOrNull(i)
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp).height(40.dp).testTag("leg ${i + 1}"), verticalAlignment = Alignment.CenterVertically) {
+                Text(legLabel(event, i), Modifier.width(110.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (id == null) {
+                    Text("Not chosen yet", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    val n = name(id)
+                    Text(n, Modifier.weight(1f))
+                    IconButton({ onChange(form.withLegMoved(id, -1)) }, enabled = i > 0, modifier = Modifier.testTag("earlier $n")) {
+                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, "Swim $n earlier")
+                    }
+                    IconButton({ onChange(form.withLegMoved(id, 1)) }, enabled = i < form.legs.lastIndex, modifier = Modifier.testTag("later $n")) {
+                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, "Swim $n later")
+                    }
+                    TextButton({ onChange(form.withSwimmerSwitched(id)) }, enabled = form.alternates.size < dev.neomeet.core.model.Swimmer.Relay.MAX_ALTERNATES, modifier = Modifier.testTag("switch $n")) { Text("To alternates") }
+                    IconButton({ onChange(form.withoutSwimmer(id)) }, modifier = Modifier.testTag("remove $n")) {
+                        Icon(androidx.compose.material.icons.Icons.Filled.Close, "Take $n off the relay")
+                    }
+                }
+            }
+        }
+        form.alternates.forEach { id ->
+            val n = name(id)
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp).height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Alternate", Modifier.width(110.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(n, Modifier.weight(1f))
+                TextButton({ onChange(form.withSwimmerSwitched(id)) }, enabled = form.legs.size < dev.neomeet.core.model.Swimmer.Relay.LEGS, modifier = Modifier.testTag("switch $n")) { Text("Swim a leg") }
+                IconButton({ onChange(form.withoutSwimmer(id)) }, modifier = Modifier.testTag("remove $n")) {
+                    Icon(androidx.compose.material.icons.Icons.Filled.Close, "Take $n off the relay")
+                }
+            }
+        }
+    }
+    val full = form.legs.size == dev.neomeet.core.model.Swimmer.Relay.LEGS && form.alternates.size == dev.neomeet.core.model.Swimmer.Relay.MAX_ALTERNATES
+    if (!full) {
+        SearchPicker(
+            "Add a swimmer", candidates, null, { it.sortName }, { onChange(form.withSwimmer(it.id)) },
+            itemDetail = { "${it.gender.code}  ${session.ageOf(it)}" + if (session.fitsRelay(it, event)) "" else "  · outside this event" },
+            emptyText = "No more swimmers on this team. Swimmers already on another relay in this event aren't listed.",
+            noSelectionText = if (form.legs.size < dev.neomeet.core.model.Swimmer.Relay.LEGS) "Click a swimmer to give them the next leg" else "Click a swimmer to add them as an alternate",
+        )
+    }
+    session.relayWarnings(event, dev.neomeet.core.model.Swimmer.Relay(teamId, 'A', form.legs, form.alternates)).forEach {
+        Text("Warning: $it", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("entryWarning"))
+    }
 }
 
 // --- Several events ----------------------------------------------------------------------------

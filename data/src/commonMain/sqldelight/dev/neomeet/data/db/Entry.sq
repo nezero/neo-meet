@@ -23,15 +23,28 @@ CREATE TABLE relay_leg (
     UNIQUE (entry_id, athlete_id)
 );
 
+-- Swimmers who can replace a relay leg, in order of preference. Never also a leg (checked by the app).
+CREATE TABLE relay_alternate (
+    entry_id TEXT NOT NULL REFERENCES entry (id) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK (position BETWEEN 1 AND 4),
+    athlete_id TEXT NOT NULL REFERENCES athlete (id) ON DELETE RESTRICT,
+    PRIMARY KEY (entry_id, position),
+    UNIQUE (entry_id, athlete_id)
+);
+
 selectAll:
 SELECT * FROM entry ORDER BY event_id, id;
 
 selectAllLegs:
 SELECT * FROM relay_leg ORDER BY entry_id, leg;
 
+selectAllAlternates:
+SELECT * FROM relay_alternate ORDER BY entry_id, position;
+
 countForAthlete:
 SELECT (SELECT count(*) FROM entry WHERE athlete_id = :athleteId)
-     + (SELECT count(*) FROM relay_leg WHERE athlete_id = :athleteId);
+     + (SELECT count(*) FROM relay_leg WHERE athlete_id = :athleteId)
+     + (SELECT count(*) FROM relay_alternate WHERE athlete_id = :athleteId);
 
 countForTeam:
 SELECT count(*) FROM entry WHERE team_id = ?;
@@ -50,6 +63,12 @@ ON CONFLICT (id) DO UPDATE SET
 
 deleteLegs:
 DELETE FROM relay_leg WHERE entry_id = ?;
+
+deleteAlternates:
+DELETE FROM relay_alternate WHERE entry_id = ?;
+
+insertAlternate:
+INSERT INTO relay_alternate (entry_id, position, athlete_id) VALUES (?, ?, ?);
 
 insertLeg:
 INSERT INTO relay_leg (entry_id, leg, athlete_id) VALUES (?, ?, ?);

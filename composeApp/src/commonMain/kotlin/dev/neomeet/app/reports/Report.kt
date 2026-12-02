@@ -24,9 +24,16 @@ sealed interface Block {
     data class Heading(val text: String, val detail: String? = null, val level: Int = 2) : Block
 
     /** Rows under a [caption] (e.g. "Heat 1 of 3"). Kept on one page when it fits, else continued with its header. */
-    data class Table(val caption: String?, val columns: List<Column>, val rows: List<List<String>>) : Block {
+    data class Table(
+        val caption: String?,
+        val columns: List<Column>,
+        val rows: List<List<String>>,
+        /** An optional smaller line under each row (e.g. a relay's swimmers); empty, or one per row. */
+        val details: List<String?> = emptyList(),
+    ) : Block {
         init {
             require(rows.all { it.size == columns.size }) { "Every row needs one cell per column" }
+            require(details.isEmpty() || details.size == rows.size) { "Details are one per row" }
         }
     }
 

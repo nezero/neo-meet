@@ -13,6 +13,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.input.key.Key
@@ -154,6 +157,35 @@ class EditingUiTest {
         assertEquals(32, file.repository.events().size)
         assertEquals((25..32).toList(), file.eventNumbers(2).takeLast(8))
         assertEquals("Add 8 events (25–32) to session 2", file.repository.batches().last().description)
+    }
+
+    @Test fun chooseRelaySwimmersAndTheirOrder() = withApp { file, editor ->
+        // Prelims of event 1: listed second, so it's on screen.
+        val relay = dev.neomeet.core.model.Event(dev.neomeet.core.model.EventId("R"), 1, dev.neomeet.core.model.EventGender.FEMALE, dev.neomeet.core.model.AgeGroup.range(11, 12), 200, dev.neomeet.core.model.Stroke.MEDLEY, isRelay = true, round = dev.neomeet.core.model.Round.PRELIM)
+        runOnIdle { assertNull(editor.saveEvent(relay)) }
+        val girls = editor.session.athletesOf(dev.neomeet.core.model.TeamId("AQ")).filter { editor.session.fitsRelay(it, relay) }.sortedBy { it.sortName }
+        onNodeWithTag("nav Events").performClick()
+        onNodeWithTag("eventList").performScrollToIndex(0) // the list keeps its place on event 1; the prelim is above it
+        onNodeWithText("Girls 11-12 200 Yard Medley Relay").performClick()
+        onNodeWithTag("Add entry").performClick()
+        onNodeWithText("AQ — Aqua Comets").performClick()
+        girls.take(5).forEach { // four legs, then an alternate
+            onNodeWithTag("Add a swimmer").performScrollTo()
+            type("Add a swimmer", it.sortName)
+            // The row, not the search box; it can be below the dialog's visible part, so click it by its action.
+            onAllNodes(hasText(it.sortName) and androidx.compose.ui.test.hasClickAction() and !androidx.compose.ui.test.hasSetTextAction()).onFirst()
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        }
+        onNodeWithText("Backstroke").assertExists() // medley relays name the legs by stroke
+        onNodeWithTag("later ${girls[0].sortName}").performClick()
+        onNodeWithTag("switch ${girls[4].sortName}").assertIsNotEnabled()
+        onNodeWithTag("remove ${girls[3].sortName}").performClick()
+        onNodeWithTag("switch ${girls[4].sortName}").performClick()
+        onNodeWithTag("save").performClick()
+        val saved = file.repository.entries().single { it.eventId == relay.id }.swimmer as Swimmer.Relay
+        assertEquals(listOf(girls[1], girls[0], girls[2], girls[4]).map { it.id }, saved.legs)
+        assertEquals(emptyList(), saved.alternates)
+        onNodeWithTag("swimmers Aqua Comets 'A'", useUnmergedTree = true).assertTextContains("1) ${girls[1].sortName}", substring = true)
     }
 
     @Test fun anEventShowsItsSession() = withApp { _, _ ->

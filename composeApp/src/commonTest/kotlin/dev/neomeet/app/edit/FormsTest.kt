@@ -172,6 +172,26 @@ class EntryFormTest {
         assertEquals(entry, EntryForm.of(entry).validate(EntryId("x"), relay, Course.SCY, teams::get).value())
     }
 
+    @Test fun relaySwimmersFillLegsThenAlternates() {
+        val ids = (1..9).map { AthleteId("s$it") }
+        var form = EntryForm(teamId = TeamId("AQ"))
+        ids.forEach { form = form.withSwimmer(it) }
+        assertEquals(ids.take(4), form.legs)
+        assertEquals(ids.subList(4, 8), form.alternates, "the ninth doesn't fit")
+        assertEquals(form, form.withSwimmer(ids[0]), "already named")
+        form = form.withLegMoved(ids[3], -3).withLegMoved(ids[1], 9)
+        assertEquals(listOf(ids[3], ids[0], ids[2], ids[1]), form.legs)
+        assertEquals(form, form.withSwimmerSwitched(ids[0]), "no room among the alternates")
+        form = form.withoutSwimmer(ids[7]).withSwimmerSwitched(ids[0])
+        assertEquals(listOf(ids[3], ids[2], ids[1]), form.legs)
+        assertEquals(listOf(ids[0], ids[4], ids[5], ids[6]), form.alternates, "a leg moved to the alternates goes first")
+        form = form.withSwimmerSwitched(ids[5])
+        assertEquals(ids[5], form.legs.last())
+        val entry = form.copy(relayLetter = "A").validate(EntryId("x"), relay, Course.SCY, teams::get).value()
+        assertEquals(Swimmer.Relay(TeamId("AQ"), 'A', form.legs, form.alternates), entry.swimmer)
+        assertEquals(entry, EntryForm.of(entry).validate(EntryId("x"), relay, Course.SCY, teams::get).value(), "editing keeps the swimmers")
+    }
+
     @Test fun missingSwimmerAndBadTime() {
         assertEquals(setOf(EntryForm.ATHLETE_FIELD, EntryForm.SEED_FIELD), EntryForm(seedTime = "abc").validate(EntryId("x"), individual, Course.SCY, teams::get).errors().keys)
         assertEquals(setOf(EntryForm.TEAM_FIELD, EntryForm.LETTER_FIELD), EntryForm(relayLetter = "1").validate(EntryId("x"), relay, Course.SCY, teams::get).errors().keys)

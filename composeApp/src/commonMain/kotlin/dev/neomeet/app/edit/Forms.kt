@@ -337,7 +337,35 @@ data class EntryForm(
     /** Course of the seed time; `null` means the meet's course. */
     val seedCourse: Course? = null,
     val exhibition: Boolean = false,
+    /** Relay events: who swims each leg, in order. */
+    val legs: List<AthleteId> = emptyList(),
+    /** Relay events: alternates, in order of preference. */
+    val alternates: List<AthleteId> = emptyList(),
 ) {
+    /** Adds a swimmer to the relay: the next free leg, or else the alternates. */
+    fun withSwimmer(id: AthleteId): EntryForm = when {
+        id in legs || id in alternates -> this
+        legs.size < Swimmer.Relay.LEGS -> copy(legs = legs + id)
+        alternates.size < Swimmer.Relay.MAX_ALTERNATES -> copy(alternates = alternates + id)
+        else -> this
+    }
+
+    fun withoutSwimmer(id: AthleteId) = copy(legs = legs - id, alternates = alternates - id)
+
+    /** Moves a leg [by] places (negative = earlier). */
+    fun withLegMoved(id: AthleteId, by: Int): EntryForm {
+        val from = legs.indexOf(id).takeIf { it >= 0 } ?: return this
+        val to = (from + by).coerceIn(0, legs.lastIndex)
+        return copy(legs = legs.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
+    /** Swaps a leg to the alternates, or an alternate to the legs (if there's a free leg). */
+    fun withSwimmerSwitched(id: AthleteId): EntryForm = when {
+        id in legs && alternates.size < Swimmer.Relay.MAX_ALTERNATES -> copy(legs = legs - id, alternates = listOf(id) + alternates)
+        id in alternates && legs.size < Swimmer.Relay.LEGS -> copy(legs = legs + id, alternates = alternates - id)
+        else -> this
+    }
+
     /**
      * @param teamOf the team of an athlete, used for individual entries.
      * @param meetCourse a seed course equal to the meet's course is stored as `null` ("the meet's course").
@@ -349,7 +377,7 @@ data class EntryForm(
             val letter = relayLetter.trim().uppercase()
             if (teamId == null) p.add(TEAM_FIELD, "Choose a team")
             if (letter.length != 1 || !letter[0].isLetter()) p.add(LETTER_FIELD, "Use one letter, e.g. A")
-            if (teamId != null && letter.length == 1 && letter[0].isLetter()) swimmer = Swimmer.Relay(teamId, letter[0])
+            if (teamId != null && letter.length == 1 && letter[0].isLetter()) swimmer = Swimmer.Relay(teamId, letter[0], legs, alternates)
         } else {
             if (athleteId == null) {
                 p.add(ATHLETE_FIELD, "Choose an athlete")
@@ -375,7 +403,7 @@ data class EntryForm(
 
         fun of(entry: Entry) = when (val s = entry.swimmer) {
             is Swimmer.Individual -> EntryForm(athleteId = s.athleteId)
-            is Swimmer.Relay -> EntryForm(teamId = s.teamId, relayLetter = s.letter.toString())
+            is Swimmer.Relay -> EntryForm(teamId = s.teamId, relayLetter = s.letter.toString(), legs = s.legs, alternates = s.alternates)
         }.copy(seedTime = entry.seedTime?.format() ?: "", seedCourse = entry.seedCourse, exhibition = entry.exhibition)
     }
 }

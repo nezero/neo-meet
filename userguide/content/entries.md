@@ -62,11 +62,30 @@ Some things are never allowed, and the entry isn't saved:
 
 - entering the same athlete twice in one event,
 - entering the same relay team and letter twice in one event,
-- entering an athlete in a relay event, or a relay team in an individual event.
+- entering an athlete in a relay event, or a relay team in an individual event,
+- naming a relay swimmer from another team, or one who is already on another relay in the same event.
 
 ## Change or remove an entry
 
 - **Change an entry:** click it, or the pencil button on its row. You can change the swimmer, seed time, course and exhibition setting.
 - **Remove an entry:** click the bin button on its row and confirm. Any result for that swim is deleted too.
 
-> **Note:** Relay swimmers (who swims each leg) can't be entered yet. That's planned. For now a relay entry is the team and its letter.
+## Relay swimmers
+
+A relay entry can name who swims each leg, in order, and up to four alternates. You can leave the swimmers out until the coach declares them, or name only some of them.
+
+![Choosing the swimmers of a medley relay](images/app/relay-dialog.png)
+
+1. Add or edit the relay entry and choose the team.
+2. Under **Add a swimmer**, type a name and click the swimmer. They get the next free leg; once all four legs are filled, they become an alternate. The list shows the team's athletes who aren't already on another relay in this event.
+3. Arrange them:
+   - The arrows move a swimmer to an earlier or later leg.
+   - **To alternates** moves a leg swimmer to the alternates; **Swim a leg** moves an alternate onto a free leg.
+   - The cross takes a swimmer off the relay.
+4. Click **Save**.
+
+Medley relays name the legs by stroke, in the order they're swum: backstroke, breaststroke, butterfly, freestyle. A swimmer outside the event's age group or gender gets a warning, as for individual entries, but can still be named.
+
+Choosing a different team clears the swimmers, because they must all swim for the relay's team. The **Entries** list shows each relay's swimmers under its name, and heat sheets and psych sheets print them under the relay.
+
+> **Tip:** To change the leg order after check-in, edit the entry, move the swimmers and save. It's undoable like any other change.

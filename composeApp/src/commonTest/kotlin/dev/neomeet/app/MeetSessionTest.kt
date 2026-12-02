@@ -56,3 +56,33 @@ class MeetSessionTest {
         session.entries.take(20).forEach { assertTrue(session.swimmerName(it.swimmer).contains(",")) }
     }
 }
+
+class RelayHelpersTest {
+    private val sample = SampleMeet.create()
+    private val relay = dev.neomeet.core.model.Event(
+        dev.neomeet.core.model.EventId("R"), 99, dev.neomeet.core.model.EventGender.FEMALE, dev.neomeet.core.model.AgeGroup.range(11, 12), 200, dev.neomeet.core.model.Stroke.MEDLEY, isRelay = true,
+    )
+    private val team = sample.teams.first().id
+    private fun session(vararg entries: dev.neomeet.core.model.Entry) = MeetSession(sample.copy(events = sample.events + relay, entries = sample.entries + entries))
+
+    @Test fun candidatesAreTheTeamLessThoseOnAnotherRelay() {
+        val base = session()
+        val teamAthletes = base.athletesOf(team)
+        val onB = teamAthletes.take(2).map { it.id }
+        val withB = session(dev.neomeet.core.model.Entry(dev.neomeet.core.model.EntryId("b"), relay.id, dev.neomeet.core.model.Swimmer.Relay(team, 'B', onB.take(1), onB.drop(1))))
+        assertEquals(teamAthletes.size - 2, withB.relayCandidates(relay, team).size)
+        assertEquals(teamAthletes.size, withB.relayCandidates(relay, team, editing = dev.neomeet.core.model.EntryId("b")).size, "the relay being edited keeps its swimmers")
+        assertEquals(teamAthletes.sortedBy { it.sortName }, base.relayCandidates(relay, team))
+    }
+
+    @Test fun warningsAndTheSwimmersLine() {
+        val base = session()
+        val boy = base.athletes.first { it.gender == dev.neomeet.core.model.Gender.MALE } // (the warning doesn't check the team)
+        val girl = base.athletesOf(team).first { it.gender == dev.neomeet.core.model.Gender.FEMALE && base.ageOf(it) in 11..12 }
+        val r = dev.neomeet.core.model.Swimmer.Relay(team, 'A', listOf(girl.id, boy.id))
+        assertEquals(listOf("${boy.displayName} doesn't match this event's gender"), base.relayWarnings(relay, r))
+        assertTrue(base.fitsRelay(girl, relay))
+        assertEquals("1) ${girl.sortName}  2) ${boy.sortName}", base.relaySwimmers(r))
+        assertEquals(null, base.relaySwimmers(dev.neomeet.core.model.Swimmer.Relay(team, 'A')))
+    }
+}

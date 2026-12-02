@@ -162,7 +162,7 @@ fun EventsScreen(editor: MeetEditor) {
                 AddButton("Add event") { mode = Mode.Editing(null) }
             }
             HorizontalDivider()
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("eventList")) {
                 items(session.events, key = { it.id.value }) { event ->
                     val isSelected = event.id == selectedId
                     Row(
@@ -265,7 +265,16 @@ private fun EntryList(editor: MeetEditor, event: Event) {
             items(entries, key = { it.id.value }) { entry ->
                 val name = session.swimmerName(entry.swimmer)
                 Row(Modifier.fillMaxWidth().clickable { mode = Mode.Editing(entry) }, verticalAlignment = Alignment.CenterVertically) {
-                    Text(name + if (entry.exhibition) "  (exhibition)" else "", Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(name + if (entry.exhibition) "  (exhibition)" else "")
+                        (entry.swimmer as? dev.neomeet.core.model.Swimmer.Relay)?.let { relay ->
+                            Text(
+                                session.relaySwimmers(relay) ?: "Swimmers not chosen yet",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("swimmers $name"),
+                            )
+                        }
+                    }
                     Text(session.team(entry.teamId)?.code ?: "", Modifier.width(60.dp))
                     Text(entry.seedTime.formatSeed() + (entry.seedCourse?.let { " ${it.code}" } ?: ""), Modifier.width(100.dp), style = mono)
                     RowActions(name, onEdit = { mode = Mode.Editing(entry) }, onDelete = { mode = Mode.Deleting(entry) })

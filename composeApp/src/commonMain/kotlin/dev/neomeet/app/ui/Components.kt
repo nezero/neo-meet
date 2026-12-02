@@ -190,6 +190,8 @@ fun <T> SearchPicker(
     error: String? = null,
     itemDetail: (T) -> String = { "" },
     emptyText: String = "No matches",
+    /** Shown under the field when nothing is selected (or when picking adds to a list). */
+    noSelectionText: String = "Nothing selected",
 ) {
     var query by remember { mutableStateOf("") }
     val shown = remember(items, query) { items.filter { itemLabel(it).contains(query.trim(), ignoreCase = true) || itemDetail(it).contains(query.trim(), ignoreCase = true) } }
@@ -201,7 +203,7 @@ fun <T> SearchPicker(
             onValueChange = { query = it },
             label = { Text(label) },
             placeholder = { Text("Type to search") },
-            supportingText = { Text(error ?: selected?.let { "Selected: ${itemLabel(it)}" } ?: "Nothing selected") },
+            supportingText = { Text(error ?: selected?.let { "Selected: ${itemLabel(it)}" } ?: noSelectionText) },
             isError = error != null,
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag(label),

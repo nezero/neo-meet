@@ -1,0 +1,69 @@
+package dev.neomeet.data
+
+import dev.neomeet.core.model.Swimmer
+import dev.neomeet.data.TestData.ava
+import dev.neomeet.data.TestData.ivy
+import dev.neomeet.data.TestData.mia
+import dev.neomeet.data.TestData.relayA
+import dev.neomeet.data.TestData.snapshot
+import dev.neomeet.data.TestData.zoe
+import dev.neomeet.data.history.Change
+import java.nio.file.Path
+import java.sql.DriverManager
+import kotlin.io.path.copyTo
+import kotlin.io.path.createTempDirectory
+import kotlin.io.path.deleteRecursively
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+
+/** Relay legs and alternates in the meet file. */
+@OptIn(kotlin.io.path.ExperimentalPathApi::class)
+class RelayStorageTest {
+    private val file = MeetFile.inMemory(snapshot)
+    private val repo = file.repository
+    private val dir: Path = createTempDirectory("neomeet-relays")
+
+    @AfterTest fun cleanUp() {
+        file.close()
+        dir.deleteRecursively()
+    }
+
+    private fun relay() = repo.entries().single { it.id == relayA.id }.swimmer as Swimmer.Relay
+
+    @Test fun legsAndAlternatesRoundTripInOrder() {
+        assertEquals(relayA.swimmer, relay())
+        val changed = relay().copy(legs = listOf(mia.id, zoe.id), alternates = listOf(ivy.id, ava.id))
+        repo.saveEntry(relayA.copy(swimmer = changed))
+        assertEquals(changed, relay())
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun anAlternateCantBeDeletedWhileNamed() {
+        assertFailsWith<RecordInUseException> { repo.deleteAthlete(mia.id) }
+    }
+
+    @Test fun oldHistoryWithoutAlternatesStillReads() {
+        val json = """{"type":"entry.save","entry":{"id":"n","eventId":"e3","teamId":"BS","athleteId":null,"relayLetter":"C","legs":["a1"],"seedTime":null,"seedCourse":null,"exhibition":false}}"""
+        val entry = (Change.decode(json) as Change.EntrySaved).entry.toDomain()
+        assertEquals(Swimmer.Relay(TestData.sharks.id, 'C', listOf(ava.id)), entry.swimmer)
+    }
+
+    @Test fun version4FileIsMigrated() {
+        val path = dir.resolve("v4.neomeet")
+        Path.of("src/commonMain/sqldelight/databases/4.db").copyTo(path)
+        DriverManager.getConnection("jdbc:sqlite:$path").use { c ->
+            val st = c.createStatement()
+            st.execute("PRAGMA application_id = ${MeetFile.APPLICATION_ID}")
+            st.execute("PRAGMA user_version = 4")
+            st.execute("INSERT INTO meet (id, name, start_date, end_date, age_up_date, course, lane_count, first_lane) VALUES (1, 'V4 Meet', '2026-01-10', '2026-01-10', '2026-01-10', 'SCM', 6, 1)")
+        }
+        MeetFile.open(path).use {
+            assertEquals(true, dir.resolve("v4.v4.neomeet").toFile().exists(), "copy kept before upgrading")
+            it.repository.saveAll(snapshot.copy(meet = it.repository.meet()!!))
+            assertEquals(relayA.swimmer, it.repository.entries().single { e -> e.id == relayA.id }.swimmer)
+        }
+    }
+}

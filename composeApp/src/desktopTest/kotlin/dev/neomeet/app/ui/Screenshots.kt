@@ -18,6 +18,7 @@ import dev.neomeet.app.App
 import dev.neomeet.app.RepositoryStore
 import dev.neomeet.app.SampleMeet
 import dev.neomeet.app.edit.MeetEditor
+import dev.neomeet.core.time.SwimTime
 import dev.neomeet.data.MeetFile
 import java.io.File
 import javax.imageio.ImageIO
@@ -164,6 +165,30 @@ class Screenshots {
         )
         dev.neomeet.app.PdfReport(org.apache.pdfbox.pdmodel.common.PDRectangle.LETTER).document(report).use { doc ->
             ImageIO.write(org.apache.pdfbox.rendering.PDFRenderer(doc).renderImageWithDPI(0, 100f), "png", File(out, "heat-sheet-page.png"))
+        }
+    }
+
+    @Test fun relayDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            val sample = SampleMeet.create()
+            val relay = dev.neomeet.core.model.Event(
+                dev.neomeet.core.model.EventId("R"), 1, dev.neomeet.core.model.EventGender.FEMALE, dev.neomeet.core.model.AgeGroup.range(11, 12),
+                200, dev.neomeet.core.model.Stroke.MEDLEY, isRelay = true, round = dev.neomeet.core.model.Round.PRELIM,
+            )
+            val session = dev.neomeet.app.MeetSession(sample.copy(events = sample.events + relay))
+            val girls = session.athletesOf(dev.neomeet.core.model.TeamId("AQ")).filter { session.fitsRelay(it, relay) }.sortedBy { it.sortName }.map { it.id }
+            val entry = dev.neomeet.core.model.Entry(
+                dev.neomeet.core.model.EntryId("RA"), relay.id,
+                dev.neomeet.core.model.Swimmer.Relay(dev.neomeet.core.model.TeamId("AQ"), 'A', girls.take(4), girls.drop(4).take(1)),
+                SwimTime.parse("2:28.40"),
+            )
+            MeetFile.inMemory(sample.copy(events = sample.events + relay, entries = sample.entries + entry)).use { file ->
+                val editor = MeetEditor(RepositoryStore(file.repository))
+                setContent { NeoMeetTheme { EntryDialog(editor, relay, entry) {} } }
+                shot(out, "relay-dialog")
+            }
         }
     }
 

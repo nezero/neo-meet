@@ -78,6 +78,10 @@ The records that change touched were changed in another way afterwards, so undoi
 
 You were editing a team, athlete, event or entry while someone deleted it in another Neo Meet window on the same meet. Saving would bring it back, so Neo Meet doesn't. Click **Cancel**. If the deletion was a mistake, use **Edit → Undo** to bring the record back, then edit it again.
 
+## "… swims for …, not …" or "… is already on … in event …"
+
+A relay's swimmers must all swim for the relay's team, and a swimmer can only be on one relay in each event. Take the swimmer off the other relay first, or move them to the right team on the **Athletes** screen.
+
 ## "Automatic backup failed"
 
 Neo Meet couldn't write a backup, for example because the computer's disk is full or the backups folder can't be written to. Your meet is still saved as normal. Neo Meet tells you once and keeps trying every few minutes.

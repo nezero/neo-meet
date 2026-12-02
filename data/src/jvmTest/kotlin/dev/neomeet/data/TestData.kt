@@ -51,7 +51,8 @@ object TestData {
     val avaFree = Entry(EntryId("n1"), free100.id, Swimmer.Individual(ava.id, sharks.id), SwimTime.parse("1:05.32"))
     val miaFreeLcm = Entry(EntryId("n2"), free100.id, Swimmer.Individual(mia.id, sharks.id), SwimTime.parse("1:12.00"), seedCourse = Course.LCM, exhibition = true)
     val leoBackNt = Entry(EntryId("n3"), back50.id, Swimmer.Individual(leo.id, comets.id))
-    val relayA = Entry(EntryId("n4"), medleyRelay.id, Swimmer.Relay(sharks.id, 'A', listOf(zoe.id, ava.id, ivy.id, mia.id)), SwimTime.parse("2:20.00"))
+    /** Three legs declared, and Mia as the alternate. */
+    val relayA = Entry(EntryId("n4"), medleyRelay.id, Swimmer.Relay(sharks.id, 'A', listOf(zoe.id, ava.id, ivy.id), alternates = listOf(mia.id)), SwimTime.parse("2:20.00"))
     val relayBUndeclared = Entry(EntryId("n5"), medleyRelay.id, Swimmer.Relay(sharks.id, 'B'))
 
     val avaResult = Result(avaFree, SwimTime.parse("1:04.10"), splits = listOf(SwimTime.parse("31.00"), SwimTime.parse("1:04.10")))

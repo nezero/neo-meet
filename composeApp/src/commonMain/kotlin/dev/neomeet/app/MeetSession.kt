@@ -63,9 +63,39 @@ class MeetSession(
     fun individualEntriesOf(id: AthleteId): List<Entry> =
         entries.filter { (it.swimmer as? Swimmer.Individual)?.athleteId == id }
 
-    /** Relay entries the athlete swims a leg of. */
+    /** Relay entries the athlete swims a leg of or is an alternate on. */
     fun relayEntriesWith(id: AthleteId): List<Entry> =
-        entries.filter { (it.swimmer as? Swimmer.Relay)?.legs?.contains(id) == true }
+        entries.filter { (it.swimmer as? Swimmer.Relay)?.swimmers?.contains(id) == true }
+
+    /**
+     * Swimmers who can be named on a relay of [teamId] in [event]: the team's athletes not already on
+     * another relay of the event (the relay being edited, [editing], doesn't count), sorted by name.
+     */
+    fun relayCandidates(event: Event, teamId: TeamId, editing: EntryId? = null): List<Athlete> {
+        val taken = entriesFor(event.id).filter { it.id != editing }.flatMap { (it.swimmer as? Swimmer.Relay)?.swimmers.orEmpty() }.toSet()
+        return athletesOf(teamId).filter { it.id !in taken }.sortedBy { it.sortName }
+    }
+
+    /** Whether the athlete's gender and age fit a relay event (the event's age group applies to each swimmer). */
+    fun fitsRelay(athlete: Athlete, event: Event): Boolean = event.gender.accepts(athlete.gender) && ageOf(athlete) in event.ageGroup
+
+    /** Warnings about a relay's swimmers: age or gender outside the event. The referee may allow them. */
+    fun relayWarnings(event: Event, relay: Swimmer.Relay): List<String> = relay.swimmers.mapNotNull(::athlete).mapNotNull { a ->
+        when {
+            !event.gender.accepts(a.gender) -> "${a.displayName} doesn't match this event's gender"
+            ageOf(a) !in event.ageGroup -> "${a.displayName} is ${ageOf(a)}, outside the ${event.ageGroup.label} age group"
+            else -> null
+        }
+    }
+
+    /** "Adams, Chen, Diaz, Evans" with alternates in brackets, or `null` if none are named. */
+    fun relaySwimmers(relay: Swimmer.Relay): String? {
+        if (relay.swimmers.isEmpty()) return null
+        fun name(id: AthleteId) = athlete(id)?.sortName ?: id.value
+        val legs = relay.legs.mapIndexed { i, id -> "${i + 1}) ${name(id)}" }.joinToString("  ")
+        val alternates = relay.alternates.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "Alternates: ") { name(it) }
+        return listOf(legs, alternates).filter { !it.isNullOrEmpty() }.joinToString("   ")
+    }
 
     /** Whether the athlete's gender and age (on the age-up date) fit the event. */
     fun isEligible(athlete: Athlete, event: Event): Boolean =

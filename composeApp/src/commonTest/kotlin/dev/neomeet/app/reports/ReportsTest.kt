@@ -69,7 +69,7 @@ class ReportsTest {
             listOf(team), (1..5).map(::athlete), listOf(free, relay, empty),
             listOf(
                 entry(1, "35.00"), entry(2, null), entry(3, "33.00", exhibition = true), entry(4, "35.00"), entry(5, "40.00", course = Course.LCM),
-                Entry(EntryId("rA"), relay.id, Swimmer.Relay(team.id, 'A'), SwimTime.parse("2:30.00")),
+                Entry(EntryId("rA"), relay.id, Swimmer.Relay(team.id, 'A', listOf(AthleteId("a2"), AthleteId("a1")), listOf(AthleteId("a5"))), SwimTime.parse("2:30.00")),
             ),
         ),
     )
@@ -86,6 +86,8 @@ class ReportsTest {
         assertEquals(listOf("No3, Swimmer", "12", "AQ"), rows[0].subList(1, 4))
         assertEquals(listOf("#", "Relay", "Team", "Seed time"), report.tables()[0].columns.map { it.title })
         assertEquals(listOf("1", "Aqua Comets 'A'", "AQ", "2:30.00"), report.tables()[0].rows.single())
+        assertEquals(listOf("1) No2, Swimmer  2) No1, Swimmer   Alternates: No5, Swimmer"), report.tables()[0].details, "relays list their swimmers")
+        assertEquals(emptyList(), report.tables()[1].details)
         assertEquals(Block.Note("No entries"), report.blocks.last())
     }
 

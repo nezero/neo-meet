@@ -191,7 +191,7 @@ class MeetEditor(
         val before = session.athlete(athlete.id)
         val teamChanged = before != null && before.teamId != athlete.teamId
         if (teamChanged && session.relayEntriesWith(athlete.id).isNotEmpty()) {
-            return "${athlete.displayName} swims on a relay for their current team. Take them off the relay before changing team."
+            return "${athlete.displayName} is on a relay for their current team. Take them off the relay before changing team."
         }
         val action = when {
             before == null -> "Add athlete ${athlete.displayName}"
@@ -215,8 +215,7 @@ class MeetEditor(
         return write("Delete athlete ${athlete.displayName}", notice = "Deleted ${athlete.displayName}") {
             session.individualEntriesOf(id).forEach { store.deleteEntry(it.id) }
             session.relayEntriesWith(id).forEach { entry ->
-                val relay = entry.swimmer as Swimmer.Relay
-                store.saveEntry(entry.copy(swimmer = relay.copy(legs = relay.legs - id)))
+                store.saveEntry(entry.copy(swimmer = (entry.swimmer as Swimmer.Relay).without(id)))
             }
             store.deleteAthlete(id)
         }
@@ -287,6 +286,13 @@ class MeetEditor(
                 val team = session.team(s.teamId) ?: return "That team no longer exists"
                 if (others.any { (it.swimmer as? Swimmer.Relay)?.let { r -> r.teamId == s.teamId && r.letter == s.letter } == true }) {
                     return "${team.code} '${s.letter}' is already entered in event ${event.number}"
+                }
+                for (id in s.swimmers) {
+                    val athlete = session.athlete(id) ?: return "A swimmer on this relay no longer exists"
+                    if (athlete.teamId != s.teamId) return "${athlete.displayName} swims for ${session.team(athlete.teamId)?.code}, not ${team.code}"
+                    others.firstOrNull { (it.swimmer as? Swimmer.Relay)?.swimmers?.contains(id) == true }?.let {
+                        return "${athlete.displayName} is already on ${session.swimmerName(it.swimmer)} in event ${event.number}"
+                    }
                 }
             }
         }

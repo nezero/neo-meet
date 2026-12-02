@@ -34,6 +34,7 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
     private val bodySize = 9.5f
     private val rowHeight = 13f
     private val captionHeight = 17f
+    private val detailHeight = 11f
     private val headingHeight = 22f
     private val sessionHeight = 34f
     private val gap = 6f
@@ -92,7 +93,9 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
     private inner class EventTitle(val text: String, val detail: String?) : Piece { override val height = headingHeight }
     private inner class Caption(val text: String) : Piece { override val height = captionHeight }
     private inner class HeaderRow(val columns: List<Column>) : Piece { override val height = rowHeight }
-    private inner class Row(val columns: List<Column>, val cells: List<String>) : Piece { override val height = rowHeight }
+    private inner class Row(val columns: List<Column>, val cells: List<String>, val detail: String?) : Piece {
+        override val height = rowHeight + if (detail != null) detailHeight else 0f
+    }
     private inner class Note(val text: String) : Piece { override val height = rowHeight + gap }
     private inner class Gap : Piece { override val height = gap }
 
@@ -145,14 +148,15 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
                     }
                     caption?.let(::place)
                     place(HeaderRow(block.columns))
-                    block.rows.forEach { cells ->
-                        if (room() < rowHeight) {
+                    block.rows.forEachIndexed { r, cells ->
+                        val row = Row(block.columns, cells, block.details.getOrNull(r))
+                        if (room() < row.height) {
                             // Continue the table on the next page with its caption and column titles.
                             newPage()
                             place(Caption("${listOf(eventTitle, block.caption.orEmpty()).filter { it.isNotEmpty() }.joinToString(", ")} (continued)"))
                             place(HeaderRow(block.columns))
                         }
-                        place(Row(block.columns, cells))
+                        place(row)
                     }
                     if (room() >= gap) place(Gap())
                 }
@@ -174,7 +178,7 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
 
     /** How much of [table] must fit before the page ends: a whole heat if it fits a page, else the titles and 3 rows. */
     private fun tableStart(table: Block.Table, afterHeading: Boolean): Float {
-        val whole = (if (table.caption != null) captionHeight else 0f) + rowHeight * (table.rows.size + 1)
+        val whole = (if (table.caption != null) captionHeight else 0f) + rowHeight * (table.rows.size + 1) + detailHeight * table.details.count { it != null }
         val keepWhole = table.caption != null && whole <= bodyHeight - (if (afterHeading) headingHeight else 0f)
         return if (keepWhole) whole else (if (table.caption != null) captionHeight else 0f) + rowHeight * (minOf(table.rows.size, 3) + 1)
     }
@@ -213,7 +217,15 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
                 cells(out, bold, piece.columns, piece.columns.map { it.title }, top)
                 line(out, top - rowHeight + 1f, width = 0.4f)
             }
-            is Row -> cells(out, regular, piece.columns, piece.cells, top)
+            is Row -> {
+                cells(out, regular, piece.columns, piece.cells, top)
+                piece.detail?.let {
+                    // Under the second column (the name), in small type.
+                    val total = piece.columns.sumOf { c -> c.width.toDouble() }.toFloat()
+                    val x = left + (right - left) * piece.columns.first().width / total
+                    text(out, regular, 8f, it, x, top - rowHeight - 7f, right - x)
+                }
+            }
             is Note -> text(out, regular, bodySize, piece.text, left, top - 10f, right - left)
             is Gap -> {}
         }

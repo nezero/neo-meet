@@ -136,6 +136,27 @@ class MeetEditorTest {
         assertViewMatchesFile()
     }
 
+    @Test fun relaySwimmersMustBeOnTheTeamAndOnOneRelayPerEvent() {
+        val zed = Athlete(AthleteId("zed"), "Zed", "Young", Gender.FEMALE, LocalDate(2014, 1, 1), bs.id)
+        editor.saveAthlete(zed)
+        val relayOf = { e: Entry -> e.swimmer as Swimmer.Relay }
+        assertEquals("Zed Young swims for BS, not AQ", editor.saveEntry(aqRelay.copy(swimmer = relayOf(aqRelay).copy(alternates = listOf(zed.id)))))
+        val bRelay = Entry(EntryId("b"), relay.id, Swimmer.Relay(aq.id, 'B', listOf(ava.id)))
+        assertEquals("Ava Adams is already on Aqua Comets 'A' in event 2", editor.saveEntry(bRelay))
+        assertNull(editor.saveEntry(bRelay.copy(swimmer = Swimmer.Relay(aq.id, 'B'))))
+        assertUndoable("Edit entry of Aqua Comets 'A' in event 2") {
+            editor.saveEntry(aqRelay.copy(swimmer = relayOf(aqRelay).copy(legs = listOf(mia.id), alternates = listOf(ava.id))))
+        }
+        assertEquals(listOf(aqRelay.id), session.relayEntriesWith(ava.id).map { it.id })
+    }
+
+    @Test fun deletingAnAlternateTakesThemOffTheRelay() {
+        editor.saveEntry(aqRelay.copy(swimmer = Swimmer.Relay(aq.id, 'A', listOf(mia.id), listOf(ava.id))))
+        assertUndoable("Delete athlete Ava Adams") { editor.deleteAthlete(ava.id) }
+        editor.deleteAthlete(ava.id)
+        assertEquals(Swimmer.Relay(aq.id, 'A', listOf(mia.id)), session.entries.single { it.id == aqRelay.id }.swimmer)
+    }
+
     @Test fun athleteOnARelayCannotChangeTeam() {
         val message = editor.saveAthlete(ava.copy(teamId = bs.id))
         assertTrue(message!!.contains("relay"))

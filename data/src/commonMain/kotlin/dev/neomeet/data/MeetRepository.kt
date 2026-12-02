@@ -185,7 +185,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     /** @throws RecordInUseException if the athlete is entered in any event or relay. */
     fun deleteAthlete(id: AthleteId) = logged(Change.AthleteDeleted(id.value)) {
         val uses = db.entryQueries.countForAthlete(id.value).executeAsOne()
-        if (uses > 0) throw RecordInUseException("Athlete ${id.value} has $uses entry(ies) or relay leg(s)")
+        if (uses > 0) throw RecordInUseException("Athlete ${id.value} has $uses entry(ies), relay leg(s) or alternate place(s)")
         db.athleteQueries.delete(id.value)
         Unit
     }
@@ -219,7 +219,9 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     fun entries(): List<Entry> {
         val legs = db.entryQueries.selectAllLegs().executeAsList()
             .groupBy({ it.entry_id }, { AthleteId(it.athlete_id) })
-        return db.entryQueries.selectAll().executeAsList().map { it.toDomain(legs[it.id].orEmpty()) }
+        val alternates = db.entryQueries.selectAllAlternates().executeAsList()
+            .groupBy({ it.entry_id }, { AthleteId(it.athlete_id) })
+        return db.entryQueries.selectAll().executeAsList().map { it.toDomain(legs[it.id].orEmpty(), alternates[it.id].orEmpty()) }
     }
 
     fun saveEntry(entry: Entry) = logged(Change.EntrySaved(EntryRecord.of(entry))) {
@@ -235,9 +237,13 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             exhibition = entry.exhibition.toLong(),
         )
         db.entryQueries.deleteLegs(entry.id.value)
+        db.entryQueries.deleteAlternates(entry.id.value)
         if (swimmer is Swimmer.Relay) {
             swimmer.legs.forEachIndexed { i, athlete ->
                 db.entryQueries.insertLeg(entry.id.value, (i + 1).toLong(), athlete.value)
+            }
+            swimmer.alternates.forEachIndexed { i, athlete ->
+                db.entryQueries.insertAlternate(entry.id.value, (i + 1).toLong(), athlete.value)
             }
         }
     }
@@ -461,13 +467,13 @@ private fun EventRow.toDomain() = Event(
     qualifyingTime = qualifying_time?.let { SwimTime(it.toInt()) },
 )
 
-private fun EntryRow.toDomain(legs: List<AthleteId>) = Entry(
+private fun EntryRow.toDomain(legs: List<AthleteId>, alternates: List<AthleteId>) = Entry(
     id = EntryId(id),
     eventId = EventId(event_id),
     swimmer = if (athlete_id != null) {
         Swimmer.Individual(AthleteId(athlete_id), TeamId(team_id))
     } else {
-        Swimmer.Relay(TeamId(team_id), relay_letter!!.single(), legs)
+        Swimmer.Relay(TeamId(team_id), relay_letter!!.single(), legs, alternates)
     },
     seedTime = seed_time?.let { SwimTime(it.toInt()) },
     seedCourse = seed_course?.let(Course::valueOf),

@@ -70,7 +70,11 @@ object Reports {
         if (heats.isEmpty()) return listOf(eventHeading(session, event), Block.Note("No entries"))
         val columns = swimmerColumns(event, first = Column("Lane", 0.55f, Align.RIGHT))
         return listOf(eventHeading(session, event)) + heats.map { heat ->
-            Block.Table("Heat ${heat.number} of ${heats.size}", columns, heat.lanes.map { (lane, entry) -> listOf("$lane") + swimmerCells(session, entry) })
+            Block.Table(
+                "Heat ${heat.number} of ${heats.size}", columns,
+                heat.lanes.map { (lane, entry) -> listOf("$lane") + swimmerCells(session, entry) },
+                details(session, event, heat.lanes.map { it.entry }),
+            )
         }
     }
 
@@ -84,8 +88,12 @@ object Reports {
             val rank = if (seed == null) "" else "${1 + ranked.count { other -> session.effectiveSeed(other)?.let { it < seed } == true }}"
             listOf(rank) + swimmerCells(session, entry)
         }
-        return listOf(eventHeading(session, event), Block.Table(null, swimmerColumns(event, first = Column("#", 0.55f, Align.RIGHT)), rows))
+        return listOf(eventHeading(session, event), Block.Table(null, swimmerColumns(event, first = Column("#", 0.55f, Align.RIGHT)), rows, details(session, event, ranked)))
     }
+
+    /** Relays list their swimmers under each row. */
+    private fun details(session: MeetSession, event: Event, entries: List<Entry>): List<String?> =
+        if (!event.isRelay) emptyList() else entries.map { (it.swimmer as? Swimmer.Relay)?.let(session::relaySwimmers) }
 
     private fun swimmerColumns(event: Event, first: Column) =
         if (event.isRelay) listOf(first, Column("Relay", 3.4f), Column("Team", 0.9f), Column("Seed time", 1.3f, Align.RIGHT))

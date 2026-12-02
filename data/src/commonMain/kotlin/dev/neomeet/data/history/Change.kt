@@ -280,12 +280,14 @@ data class EntryRecord(
     val seedTime: Int?,
     val seedCourse: String?,
     val exhibition: Boolean,
+    /** Relay alternates in order (athlete ids). Added in schema 5; older history has none. */
+    val alternates: List<String> = emptyList(),
 ) {
     fun toDomain() = Entry(
         id = EntryId(id),
         eventId = EventId(eventId),
         swimmer = if (athleteId != null) Swimmer.Individual(AthleteId(athleteId), TeamId(teamId))
-        else Swimmer.Relay(TeamId(teamId), relayLetter!!.single(), legs.map(::AthleteId)),
+        else Swimmer.Relay(TeamId(teamId), relayLetter!!.single(), legs.map(::AthleteId), alternates.map(::AthleteId)),
         seedTime = seedTime?.let(::SwimTime),
         seedCourse = seedCourse?.let(Course::valueOf),
         exhibition = exhibition,
@@ -304,6 +306,7 @@ data class EntryRecord(
                 seedTime = e.seedTime?.hundredths,
                 seedCourse = e.seedCourse?.name,
                 exhibition = e.exhibition,
+                alternates = (s as? Swimmer.Relay)?.alternates?.map { it.value }.orEmpty(),
             )
         }
     }

@@ -120,7 +120,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Athlete search by name or team (case-insensitive)
 - [x] **P0** Athlete and team editors: add / edit / delete (unique team codes; moving an athlete moves their entries; deleting removes their entries)
 - [ ] **P1** Merge duplicate athletes
-- [ ] **P0** Relay editor: create relays, assign legs and alternates, change leg order after check-in
+- [x] **P0** Relay editor: create relays, assign legs and alternates, change leg order after check-in (entry dialog; schema v5 `relay_alternate`)
 - [ ] **P1** Relay eligibility checks (age group of every leg, Masters summed age, mixed relay 2F+2M)
 - [ ] **P1** Athlete detail page: entries, results, best times, achieved standards
 - [ ] **P1** Registration verification (registration id format, membership status from an imported registration file)
