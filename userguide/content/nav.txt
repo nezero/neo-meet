@@ -13,6 +13,7 @@ meet-setup.md
 entries.md
 importing.md | Importing entries
 heat-sheets.md
+finals.md | Prelims and finals
 printing.md | Printing and PDFs
 run.md | Running the meet
 scores.md | Team scores

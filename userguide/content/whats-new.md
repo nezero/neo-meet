@@ -16,6 +16,7 @@ The first preview of Neo Meet.
 - **Team scores.** Choose 16-place, 8-place or dual-meet scoring; the **Scores** screen shows the standings, overall and by gender and age group, as results come in. See [Team scores](scores.md).
 - **Run the meet.** The **Run** screen takes results heat by heat from the keyboard: times (`5987` = 59.87), NS, DNF, DFS, SCR and DQ with a reason. Places are worked out as you go. See [Running the meet](run.md).
 - **Scratches and moving swimmers.** Scratch a swimmer before or after seeding, move a swimmer to another lane or heat (or swap two), and place late entries in empty lanes. See [Scratches](entries.md#scratches) and [Moving swimmers by hand](heat-sheets.md#moving-swimmers-by-hand).
+- **Prelims and finals.** Create finals (A, A/B or A/B/C) for a prelims event and seed them from the prelims results in one click; places in the finals go by final. See [Prelims and finals](finals.md).
 - **Seeding.** Seed one event, a session or the whole meet to fix its heats and lanes; late entries wait outside the heats until you reseed. See [Seeding: fixing the heats](heat-sheets.md#seeding-fixing-the-heats).
 - **Print heat sheets, psych sheets, results and lane timer sheets.** Print them on any printer or save them as PDF files, for the whole meet or one session (<kbd>Ctrl</kbd>+<kbd>P</kbd>). See [Printing and PDFs](printing.md).
 - **Sessions.** Group events into sessions with a day, warm-up times and a start time, and put the events of each session in swimming order. One click renumbers the events to match. See [Sessions](meet-setup.md#sessions).
@@ -28,6 +29,5 @@ The first preview of Neo Meet.
 
 ### Coming next
 
-- Prelims and finals, with finals seeded automatically
 - Timing console connections and backup times
 - Printing labels

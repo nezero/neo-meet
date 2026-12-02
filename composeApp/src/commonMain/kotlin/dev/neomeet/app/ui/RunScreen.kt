@@ -134,7 +134,7 @@ private fun RunEvent(editor: MeetEditor, event: Event, onNextEvent: () -> Unit) 
                 FilterChip(
                     selected = heat.number == heatNumber,
                     onClick = { heatNumber = heat.number },
-                    label = { Text("Heat ${heat.number}" + if (done == heat.size) " ✓" else "") },
+                    label = { Text(session.heatLabel(event, heat.number, heats.size).substringBefore(" of") + if (done == heat.size) " ✓" else "") },
                     modifier = Modifier.testTag("heat ${heat.number}"),
                 )
             }

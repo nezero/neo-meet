@@ -225,6 +225,44 @@ fun EventsScreen(editor: MeetEditor) {
     failure?.let { MessageDialog("Couldn't delete event", it) { failure = null } }
 }
 
+/** On a prelims event: its finals, with Create finals… / Seed finals. */
+@Composable
+private fun FinalsBar(editor: MeetEditor, event: Event) {
+    val session = editor.session
+    val finals = session.finalsOf(event)
+    var creating by remember { mutableStateOf(false) }
+    var heats by remember { mutableStateOf(1) }
+    var message by remember { mutableStateOf<String?>(null) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            when {
+                finals == null -> "No finals yet."
+                session.entriesFor(finals.id).isEmpty() -> "Finals: ${Event.finalsLabel(finals.finalHeats)}, to be seeded once the prelims are swum."
+                else -> "Finals: ${Event.finalsLabel(finals.finalHeats)}, ${session.entriesFor(finals.id).size} swimmers seeded."
+            },
+            Modifier.weight(1f).testTag("finalsState"), color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (finals == null) {
+            OutlinedButton(onClick = { creating = true }, modifier = Modifier.testTag("Create finals")) { Text("Create finals…") }
+        } else {
+            OutlinedButton(onClick = { message = editor.seedFinals(event.id) }, enabled = !session.hasSwum(finals.id), modifier = Modifier.testTag("Seed finals")) {
+                Text(if (session.entriesFor(finals.id).isEmpty()) "Seed finals" else "Reseed finals")
+            }
+        }
+    }
+    if (creating) {
+        FormDialog("Finals of event ${event.number}", { creating = false }, {
+            message = editor.createFinals(event.id, heats)
+            creating = false
+        }, saveLabel = "Create") {
+            Text("A finals event ${event.number} is added, round Finals. Once every prelims swim has a result, Seed finals fills it with the fastest swimmers.")
+            ChoiceChips("Finals", (1..Event.MAX_FINAL_HEATS).toList(), heats, Event::finalsLabel, { heats = it })
+            Hint("${session.meet.pool.usableLanes.size * heats} swimmers make the finals (${session.meet.pool.usableLanes.size} lanes × ${heats}). Places go by final: the A final takes the top places.")
+        }
+    }
+    message?.let { MessageDialog("Finals", it) { message = null } }
+}
+
 /** Seeding state of one event, with Seed / Reseed / Clear seeding. */
 @Composable
 internal fun SeedingBar(editor: MeetEditor, event: Event, method: SeedingMethod) {
@@ -283,6 +321,7 @@ private fun EventDetail(editor: MeetEditor, event: Event, onEdit: () -> Unit, on
                 FilterChip(selected = circle, onClick = { circle = true }, label = { Text("Circle seed top 3") })
             }
         }
+        if (event.round == dev.neomeet.core.model.Round.PRELIM) FinalsBar(editor, event)
         if (heatSheet) {
             val method = if (circle) SeedingMethod.Circle(3) else SeedingMethod.Standard
             SeedingBar(editor, event, method)
@@ -378,7 +417,7 @@ private fun HeatSheet(editor: MeetEditor, event: Event, method: SeedingMethod) {
         heats.forEach { heat ->
             item(key = "h${heat.number}") {
                 Spacer(Modifier.height(16.dp))
-                Text("Heat ${heat.number} of ${heats.size}", style = MaterialTheme.typography.titleMedium)
+                Text(session.heatLabel(event, heat.number, heats.size), style = MaterialTheme.typography.titleMedium)
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
             }
             items(heat.lanes, key = { "h${heat.number}-${it.lane}" }) { (lane, entry) ->

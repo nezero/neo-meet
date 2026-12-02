@@ -66,7 +66,7 @@ class SessionStorageTest {
     @Test fun deletingASessionLeavesItsEvents() {
         repo.deleteSession(morning.id)
         assertEquals(listOf(afternoon), repo.sessions())
-        assertEquals(3, repo.events().size)
+        assertEquals(snapshot.events.size, repo.events().size)
         assertNull(file.verifyHistory())
     }
 

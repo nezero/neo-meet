@@ -209,6 +209,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             is_relay = event.isRelay.toLong(),
             round = event.round.name,
             qualifying_time = event.qualifyingTime?.hundredths?.toLong(),
+            final_heats = event.finalHeats.toLong(),
         )
     }
 
@@ -473,6 +474,7 @@ private fun EventRow.toDomain() = Event(
     isRelay = is_relay == 1L,
     round = Round.valueOf(round),
     qualifyingTime = qualifying_time?.let { SwimTime(it.toInt()) },
+    finalHeats = final_heats?.toInt()?.coerceIn(1, Event.MAX_FINAL_HEATS) ?: 1,
 )
 
 private fun EntryRow.toDomain(legs: List<AthleteId>, alternates: List<AthleteId>) = Entry(

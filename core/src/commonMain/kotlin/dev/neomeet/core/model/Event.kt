@@ -21,8 +21,14 @@ data class Event(
     val round: Round = Round.TIMED_FINAL,
     /** Entry must be at least this fast (in the meet's course) to be accepted. */
     val qualifyingTime: SwimTime? = null,
+    /**
+     * Finals only: how many final heats there are: 1 = A final, 2 = A and B finals, 3 = A, B and C. The
+     * A final is the last heat; places go by final (A final 1–8, B final 9–16…), not by time.
+     */
+    val finalHeats: Int = 1,
 ) {
     init {
+        require(finalHeats in 1..MAX_FINAL_HEATS) { "An event has 1 to $MAX_FINAL_HEATS final heats" }
         require(number > 0) { "Event number must be positive" }
         require(distance > 0) { "Distance must be positive" }
         require(!isRelay || distance % 4 == 0) { "Relay distance must split into four legs: $distance" }
@@ -52,6 +58,15 @@ data class Event(
             stroke == other.stroke && isRelay == other.isRelay && round == other.round
 
     companion object {
+        const val MAX_FINAL_HEATS = 3
+
+        /** "A", "A and B", "A, B and C". */
+        fun finalsLabel(finalHeats: Int): String = when (finalHeats) {
+            1 -> "A final"
+            2 -> "A and B finals"
+            else -> "A, B and C finals"
+        }
+
         /**
          * Why [distance] can't be swum in [course], or `null` if it can: it must be whole pool lengths
          * (per leg for relays), relays split into four legs, and an individual medley is at least 100.

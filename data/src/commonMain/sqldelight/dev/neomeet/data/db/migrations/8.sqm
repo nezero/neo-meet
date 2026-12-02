@@ -1,0 +1,3 @@
+-- Version 8 → 9: number of final heats (A/B/C finals).
+
+ALTER TABLE event ADD COLUMN final_heats INTEGER;

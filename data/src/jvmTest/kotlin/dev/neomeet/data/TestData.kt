@@ -49,6 +49,8 @@ object TestData {
 
     val free100 = Event(EventId("e1"), 1, EventGender.FEMALE, AgeGroup.range(11, 12), 100, Stroke.FREESTYLE, qualifyingTime = SwimTime.parse("1:20.00"))
     val back50 = Event(EventId("e2"), 2, EventGender.MALE, AgeGroup.andOver(13), 50, Stroke.BACKSTROKE, round = Round.PRELIM)
+    /** Finals of event 2, with A and B finals. */
+    val back50Final = Event(EventId("e2f"), 2, EventGender.MALE, AgeGroup.andOver(13), 50, Stroke.BACKSTROKE, round = Round.FINAL, finalHeats = 2)
     val medleyRelay = Event(EventId("e3"), 3, EventGender.FEMALE, AgeGroup.andUnder(12), 200, Stroke.MEDLEY, isRelay = true)
 
     val avaFree = Entry(EntryId("n1"), free100.id, Swimmer.Individual(ava.id, sharks.id), SwimTime.parse("1:05.32"))
@@ -77,7 +79,7 @@ object TestData {
         meet = meet,
         teams = listOf(sharks, comets),
         athletes = listOf(ava, mia, zoe, ivy, leo),
-        events = listOf(free100, back50, medleyRelay),
+        events = listOf(free100, back50, back50Final, medleyRelay),
         entries = listOf(avaFree, miaFreeLcm, leoBackNt, relayA, relayBUndeclared),
         results = listOf(avaResult, miaDq, leoNoShow),
         sessions = listOf(morning, afternoon),

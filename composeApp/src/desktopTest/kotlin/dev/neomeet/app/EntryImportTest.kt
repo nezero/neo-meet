@@ -172,3 +172,62 @@ class TeamScoresAppTest {
         assertEquals(editor.session.teams.size, table.rows.size)
     }
 }
+
+class FinalsTest {
+    private val file = MeetFile.inMemory(SampleMeet.create())
+    private val editor = MeetEditor(RepositoryStore(file.repository))
+    private val session get() = editor.session
+    private val ok = dev.neomeet.core.results.ResultStatus.OK
+
+    @AfterTest fun close() = file.close()
+
+    /** Event 5 (Girls 13 & Over 100 free, 22 swimmers) as prelims, all swum: swimmer i swims 1:00 + i seconds. */
+    private fun swumPrelims(): dev.neomeet.core.model.Event {
+        val e5 = session.events.single { it.number == 5 }
+        assertNull(editor.saveEvent(e5.copy(round = dev.neomeet.core.model.Round.PRELIM)))
+        editor.seedEvents(listOf(e5.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        session.entriesFor(e5.id).sortedBy { it.id.value }.forEachIndexed { i, e -> editor.saveResult(e.id, SwimTime.of(1, i), ok) }
+        return session.event(e5.id)!!
+    }
+
+    @Test fun finalsAreFilledFromThePrelimsWithTheAFinalLast() {
+        val prelims = swumPrelims()
+        assertEquals("Create the finals of event 5 first", editor.seedFinals(prelims.id))
+        assertNull(editor.createFinals(prelims.id, 2))
+        val finals = session.finalsOf(prelims)!!
+        assertEquals(dev.neomeet.core.model.Round.FINAL to 2, finals.round to finals.finalHeats)
+        assertNull(editor.seedFinals(prelims.id))
+        assertEquals("Seed finals of event 5", editor.undoDescription)
+        val heats = session.heats(finals.id)
+        assertEquals(listOf(8, 8), heats.map { it.size }, "8 lanes × A and B finals")
+        val prelimTime = { e: dev.neomeet.core.model.Entry -> e.seedTime!! }
+        assertTrue(heats[1].lanes.maxOf { prelimTime(it.entry) } < heats[0].lanes.minOf { prelimTime(it.entry) }, "the A final (last heat) has the fastest 8")
+        assertEquals("A final", session.heatLabel(finals, 2, 2))
+        assertEquals("B final", session.heatLabel(finals, 1, 2))
+
+        // The B final's winner swims faster than everyone in the A final, but still places 9th.
+        heats[1].lanes.forEachIndexed { i, l -> editor.saveResult(l.entry.id, SwimTime.of(1, 10 + i), ok) }
+        heats[0].lanes.forEachIndexed { i, l -> editor.saveResult(l.entry.id, SwimTime.of(0, 50 + i), ok) }
+        val places = session.ranked(finals.id).associate { it.result.entry.id to it.place }
+        assertEquals(9, places[heats[0].lanes.first().entry.id])
+        assertEquals((1..16).toSet(), places.values.filterNotNull().toSet())
+        // Team scores count the finals, not the prelims.
+        assertEquals(session.pointsOf(finals.id).values.sum(), session.teamStandings().sumOf { it.points })
+        assertEquals("The finals of event 5 have been swum", editor.seedFinals(prelims.id))
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun finalsWaitForEveryPrelimsResultAndForSwimOffs() {
+        val prelims = swumPrelims()
+        editor.createFinals(prelims.id, 1)
+        val last = session.entriesFor(prelims.id).sortedBy { it.id.value }
+        editor.deleteResult(last.last().id)
+        assertEquals("1 swimmer in the prelims of event 5 has no result yet", editor.seedFinals(prelims.id))
+        editor.saveResult(last.last().id, SwimTime.of(2, 0), ok)
+        // 8th and 9th tie: a swim-off decides.
+        editor.saveResult(last[8].id, SwimTime.of(1, 7), ok)
+        val message = editor.seedFinals(prelims.id)!!
+        assertTrue("are tied for the last place in the finals" in message, message)
+        assertTrue(session.entriesFor(session.finalsOf(prelims)!!.id).isEmpty())
+    }
+}

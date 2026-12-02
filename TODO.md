@@ -105,8 +105,9 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Hy-Tek-style event titles ("Girls 11-12 100 Yard Freestyle")
 - [x] **P0** Event editor: add / edit / delete with validation (distance fits the pool, unique number per round, live event title)
 - [x] **P0** Event bulk create ("add 8&U, 9-10, 11-12, 13-14 for 50/100 of every stroke"): `EventSeries`, Events → Add several events at once
-- [ ] **P0** Rounds: timed finals, prelims → finals, prelims → semis → finals, with automatic finals events
-- [ ] **P0** Final formats: A final only; A/B; A/B/C; bonus heats; consolation finals
+- [ ] **P0** Rounds: timed finals, prelims → finals, prelims → semis → finals, with automatic finals events. Done: timed finals, prelims → finals (Create finals / Seed finals); to do: semi-finals
+- [x] **P0** Final formats: A final only; A/B; A/B/C (places by final; schema v9 `final_heats`)
+- [ ] **P2** Bonus heats (a separate heat for swimmers outside the finals)
 - [ ] **P1** Combined events: several age groups or genders swim together, scored separately
 - [ ] **P1** Per-event seeding rules: heats order (fast→slow vs slow→fast), circle-seeded heats count, lane exclusions
 - [ ] **P1** Per-event qualifying and bonus time standards, cut-off ("slower than") times
@@ -172,7 +173,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Relay take-off judging: pad exchange times, early take-off detection and auto-DQ suggestion
 - [ ] **P1** Scoreboard output (CTS / Daktronics / Omega), including athlete names and team codes
 - [ ] **P1** Record-breaking and time-standard flags shown immediately on time entry
-- [ ] **P1** Automatic creation and seeding of finals once prelims are official
+- [x] **P1** Automatic creation and seeding of finals once prelims are official (Seed finals: needs every prelims result; reports bubble ties)
 - [ ] **P2** Video replay / touchpad-dispute workflow notes per heat
 - [ ] **P2** Announcer view (current heat, lanes, names, records to watch)
 

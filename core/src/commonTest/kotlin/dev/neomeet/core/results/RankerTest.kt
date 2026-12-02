@@ -59,3 +59,19 @@ class RankerTest {
         }
     }
 }
+
+class RankByFinalTest {
+    private fun r(id: String, time: String, status: ResultStatus = ResultStatus.OK) = dev.neomeet.core.Fixtures.result(id, time).copy(status = status)
+
+    @Test fun theAFinalPlacesFirstWhateverTheTimes() {
+        // Heat 2 = A final (3 lanes), heat 1 = B final (3 lanes). The B final's winner is faster than all of A.
+        val heats = mapOf("a1" to 2, "a2" to 2, "a3" to 2, "b1" to 1, "b2" to 1, "b3" to 1)
+        val results = listOf(r("a1", "1:00.00"), r("a2", "1:01.00"), r("a3", "1:02.00", ResultStatus.DISQUALIFIED), r("b1", "59.00"), r("b2", "1:03.00"), r("b3", "1:03.00"))
+        val ranked = Ranker.rankByFinal(results, { heats.getValue(it.entry.id.value) }, { 3 })
+        assertEquals(
+            mapOf("a1" to 1, "a2" to 2, "a3" to null, "b1" to 4, "b2" to 5, "b3" to 5),
+            ranked.associate { it.result.entry.id.value to it.place },
+            "B places start after the A final's 3 lanes, even with a DQ in A",
+        )
+    }
+}

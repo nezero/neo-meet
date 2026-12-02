@@ -297,6 +297,23 @@ class EditingUiTest {
         assertEquals(first.lane, file.repository.entries().single { it.id == target.entry.id }.lane, "swapped")
     }
 
+    @Test fun createAndSeedFinalsFromTheEventsScreen() = withApp { file, editor ->
+        val e1 = editor.session.events.first()
+        runOnIdle {
+            assertNull(editor.saveEvent(e1.copy(round = dev.neomeet.core.model.Round.PRELIM)))
+            editor.seedEvents(listOf(e1.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
+            editor.session.entriesFor(e1.id).forEachIndexed { i, e -> editor.saveResult(e.id, dev.neomeet.core.time.SwimTime.of(1, 10 + i), dev.neomeet.core.results.ResultStatus.OK) }
+        }
+        onNodeWithTag("finalsState").assertTextEquals("No finals yet.")
+        onNodeWithTag("Create finals").performClick()
+        onNodeWithTag("Finals=A final").performClick()
+        onNodeWithTag("save").performClick()
+        onNodeWithTag("Seed finals").performClick()
+        onNodeWithTag("finalsState").assertTextEquals("Finals: A final, 8 swimmers seeded.")
+        val finals = file.repository.events().single { it.round == dev.neomeet.core.model.Round.FINAL }
+        assertEquals(8, file.repository.entries().count { it.eventId == finals.id && it.isSeeded })
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

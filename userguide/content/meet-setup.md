@@ -99,7 +99,8 @@ Go to the **Events** screen.
 | Stroke | Freestyle, Backstroke, Breaststroke, Butterfly or IM. For relays the choices are Freestyle Relay, Medley Relay and so on. An individual medley must be at least 100. |
 | Gender | **Girls / Women**, **Boys / Men** or **Mixed**. Whether the name says Girls or Women depends on the age group (see [How event names are built](main-window.md#how-event-names-are-built)). |
 | Minimum age, Maximum age | Leave **Minimum age** empty for "& Under" events, **Maximum age** empty for "& Over", and both empty for an open event. |
-| Round | Timed Finals, Preliminaries, Semi-Finals, Finals or Swim-off. |
+| Round | Timed Finals, Preliminaries, Semi-Finals, Finals or Swim-off. For prelims and finals, see [Prelims and finals](finals.md). |
+| Finals | Finals only: **A final**, **A and B finals** or **A, B and C finals**. |
 | Qualifying time | Optional. Entries slower than this time get a warning (see [Entries](entries.md#warnings)). Type it like `1:05.39`. |
 
 As you fill in the window, the line **Shown as:** at the bottom shows the event's full name. When you save, the new event is selected in the list, which scrolls to show it.

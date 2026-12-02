@@ -192,6 +192,9 @@ fun EventDialog(editor: MeetEditor, event: Event?, onClose: () -> Unit, onSaved:
             FormField("Maximum age", form.maxAge, { form = form.copy(maxAge = it) }, state[EventForm.MAX_AGE_FIELD], ::save, m, "None")
         }
         ChoiceChips("Round", Round.entries, form.round, { it.label }, { form = form.copy(round = it) })
+        if (form.round == Round.FINAL) {
+            ChoiceChips("Finals", (1..Event.MAX_FINAL_HEATS).toList(), form.finalHeats, Event::finalsLabel, { form = form.copy(finalHeats = it) })
+        }
         FormField("Qualifying time", form.qualifyingTime, { form = form.copy(qualifyingTime = it) }, state[EventForm.QUALIFYING_FIELD], ::save, hint = "None")
         (form.validate(id, course) as? FormResult.Valid)?.let { Hint("Shown as: ${it.value.title(course)}", Modifier.testTag("eventPreview")) }
     }
@@ -313,7 +316,7 @@ fun BackupSettingsDialog(
 }
 
 @Composable
-private fun Hint(text: String, modifier: Modifier = Modifier) {
+internal fun Hint(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

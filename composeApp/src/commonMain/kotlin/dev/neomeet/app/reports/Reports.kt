@@ -91,7 +91,7 @@ object Reports {
         val columns = swimmerColumns(event, first = Column("Lane", 0.55f, Align.RIGHT))
         return listOf(heading) + listOfNotNull(waiting) + heats.map { heat ->
             Block.Table(
-                "Heat ${heat.number} of ${heats.size}", columns,
+                session.heatLabel(event, heat.number, heats.size), columns,
                 heat.lanes.map { (lane, entry) ->
                     val cells = listOf("$lane") + swimmerCells(session, entry)
                     if (session.isScratched(entry.id)) cells.dropLast(1) + "SCR" else cells
