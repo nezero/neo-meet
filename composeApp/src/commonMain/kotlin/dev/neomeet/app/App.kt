@@ -45,13 +45,21 @@ enum class Screen(val label: String, val icon: ImageVector) {
 
 /**
  * The main window for an open meet. [startWithSetup] opens meet setup first, for a meet that was just
- * created. [backupStatus] describes the latest automatic backup, shown on the Meet screen.
+ * created. Otherwise it starts on [initialScreen] (Events if `null`), and reports moves with
+ * [onScreenChange] so the window can keep its screen when the meet file changes (Save As).
+ * [backupStatus] describes the latest automatic backup, shown on the Meet screen.
  */
 @Composable
-fun App(editor: MeetEditor, startWithSetup: Boolean = false, backupStatus: String? = null) {
+fun App(
+    editor: MeetEditor,
+    startWithSetup: Boolean = false,
+    backupStatus: String? = null,
+    initialScreen: Screen? = null,
+    onScreenChange: (Screen) -> Unit = {},
+) {
     NeoMeetTheme {
         Surface(Modifier.fillMaxSize()) {
-            var screen by remember { mutableStateOf(if (startWithSetup) Screen.MEET else Screen.EVENTS) }
+            var screen by remember { mutableStateOf(if (startWithSetup) Screen.MEET else initialScreen ?: Screen.EVENTS) }
             var editingMeet by remember { mutableStateOf(startWithSetup) }
             var undoFailure by remember { mutableStateOf<String?>(null) }
             val snackbar = remember { SnackbarHostState() }
@@ -73,7 +81,7 @@ fun App(editor: MeetEditor, startWithSetup: Boolean = false, backupStatus: Strin
                         Screen.entries.forEach { s ->
                             NavigationRailItem(
                                 selected = s == screen,
-                                onClick = { screen = s },
+                                onClick = { screen = s; onScreenChange(s) },
                                 icon = { Icon(s.icon, contentDescription = s.label) },
                                 label = { Text(s.label) },
                                 modifier = Modifier.testTag("nav ${s.label}"),

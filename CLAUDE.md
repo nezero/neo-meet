@@ -159,4 +159,5 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - Dates are typed as `YYYY-MM-DD` only (no locale formats or date picker yet).
 - Relay legs (who swims each leg) can't be edited in the UI yet; relay entries are team + letter.
 - New meets default to today, SCY, 8 lanes, named after the file (`MeetController.emptyMeet`).
-- "New meet" and "Save Copy As" refuse to overwrite an existing file, even after the OS dialog confirmed the replace.
+- "New meet", "Save As" and "Save Copy As" refuse to overwrite an existing file, even after the OS dialog confirmed the replace.
+- **Save As** (`MeetController.saveAs`) = `saveCopyAs` (VACUUM INTO) + `load` of the new file, so it reuses open's path: the old file gets a last backup in `closeMeet`, the new one its own backup folder, and both stay in recent. The old file is deliberately **not deleted**. Every window gets a new editor (they're keyed on the editor/file); `Main` keeps each window's screen in `shownScreen` (`App(initialScreen, onScreenChange)`) so the view doesn't jump. File dialogs start in the open meet's folder.

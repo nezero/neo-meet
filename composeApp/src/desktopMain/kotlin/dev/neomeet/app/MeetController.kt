@@ -102,6 +102,23 @@ class MeetController(
         }
     }
 
+    /**
+     * "Save As": writes the open meet to [target] and carries on working there. Everything comes along:
+     * the change history and the undo list. The file at the old place stays as it was at this moment
+     * (it gets a last backup), and both stay in the recent list. Refuses to overwrite an existing file.
+     */
+    fun saveAs(target: Path) {
+        val current = file ?: return
+        try {
+            current.saveCopyAs(target)
+        } catch (e: Exception) {
+            error = e.userMessage()
+            return
+        }
+        // If the copy can't be opened, the old file simply stays open and the error is shown.
+        load(target) { MeetFile.open(target) }
+    }
+
     fun saveCopyAs(target: Path) {
         val current = file ?: return
         try {

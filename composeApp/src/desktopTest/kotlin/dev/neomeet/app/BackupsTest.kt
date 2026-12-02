@@ -102,6 +102,16 @@ class ControllerBackupTest {
         dir.deleteRecursively()
     }
 
+    @Test fun saveAsBacksUpTheOldFileOnceMoreAndStartsBackingUpTheNewOne() {
+        controller.createFromSample(meet)
+        controller.editor!!.saveTeam(Team(TeamId("n"), "NM", "Neo Mariners"))
+        val moved = dir.resolve("Club Champs final.neomeet")
+        controller.saveAs(moved)
+        assertEquals(2, backups.list(meet).size, "the change made before Save As is backed up under the old file")
+        assertEquals(1, backups.list(moved).size, "the new file gets its own backups")
+        assertEquals(backups.list(moved).first(), controller.lastBackup)
+    }
+
     @Test fun backsUpOnOpenWhileWorkingAndOnClose() {
         controller.createFromSample(meet)
         assertEquals(1, backups.list(meet).size, "backed up when opened")

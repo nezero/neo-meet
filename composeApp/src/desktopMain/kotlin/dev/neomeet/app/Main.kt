@@ -29,6 +29,7 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.nio.file.Path
 import javax.swing.JFileChooser
+import kotlin.io.path.absolute
 import kotlin.io.path.createDirectories
 import kotlin.io.path.name
 import kotlinx.coroutines.delay
@@ -93,7 +94,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         title = if (number == 1) controller.title else controller.title.replaceFirst(" — ", " ($number) — "),
         state = rememberWindowState(width = 1280.dp, height = 800.dp),
     ) {
-        fun openDialog() = chooseMeetFile(window, "Open Meet", save = false)?.let(controller::open)
+        fun openDialog() = chooseMeetFile(window, "Open Meet", save = false, folder = controller.file?.path?.absolute()?.parent)?.let(controller::open)
         fun openUserGuide() = UserGuide.open()?.let(controller::reportError)
         fun newSampleDialog() =
             chooseMeetFile(window, "New Meet from Sample Data", save = true, suggestedName = "Sample Meet.neomeet")?.let(controller::createFromSample)
@@ -110,6 +111,9 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         }
 
         var restoring by remember { mutableStateOf<List<Backup>?>(null) }
+        // Kept outside App so Save As (a new editor on the new file) doesn't jump back to Events.
+        var shownScreen by remember { mutableStateOf<Screen?>(null) }
+        val meetFolder = controller.file?.path?.absolute()?.parent
         var editingBackupSettings by remember { mutableStateOf(false) }
 
         val editor = if (number == 1) controller.editor else remember(controller.file) { controller.newEditor() }
@@ -125,9 +129,12 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     controller.recent.forEach { path -> Item(path.name, onClick = { controller.open(path) }) }
                 }
                 Separator()
-                Item("Save Copy As…", shortcut = shortcut(Key.S, shift = true), enabled = controller.file != null) {
+                Item("Save As…", shortcut = shortcut(Key.S, shift = true), enabled = controller.file != null) {
+                    chooseMeetFile(window, "Save As", save = true, suggestedName = controller.file?.path?.name, folder = meetFolder)?.let(controller::saveAs)
+                }
+                Item("Save Copy As…", enabled = controller.file != null) {
                     val suggested = controller.file?.path?.name?.removeSuffix(".${MeetFile.EXTENSION}")?.let { "$it copy.${MeetFile.EXTENSION}" }
-                    chooseMeetFile(window, "Save Copy As", save = true, suggestedName = suggested)?.let(controller::saveCopyAs)
+                    chooseMeetFile(window, "Save Copy As", save = true, suggestedName = suggested, folder = meetFolder)?.let(controller::saveCopyAs)
                 }
                 Separator()
                 Item("Restore from Backup…", enabled = controller.file != null) { restoring = controller.backupsOfOpenMeet() }
@@ -166,7 +173,15 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             )
         } else {
             // A new editor (another meet) starts with fresh screen state.
-            key(editor) { App(editor, startWithSetup = number == 1 && controller.isNewMeet, backupStatus = backupStatus(controller)) }
+            key(editor) {
+                App(
+                    editor,
+                    startWithSetup = number == 1 && controller.isNewMeet,
+                    backupStatus = backupStatus(controller),
+                    initialScreen = shownScreen,
+                    onScreenChange = { shownScreen = it },
+                )
+            }
         }
 
         restoring?.let { backups ->
@@ -178,7 +193,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                         val backup = backups[index]
                         val stem = controller.file?.path?.name?.removeSuffix(".${MeetFile.EXTENSION}") ?: "Meet"
                         val suggested = "$stem restored ${backup.takenAt.toLocalDate()}.${MeetFile.EXTENSION}"
-                        chooseMeetFile(window, "Save Restored Meet As", save = true, suggestedName = suggested)?.let { controller.restoreBackup(backup, it) }
+                        chooseMeetFile(window, "Save Restored Meet As", save = true, suggestedName = suggested, folder = meetFolder)?.let { controller.restoreBackup(backup, it) }
                     },
                     onOpenFolder = ::openBackupsFolder,
                     onDismiss = { restoring = null },
@@ -246,9 +261,13 @@ private fun chooseFolder(parent: Frame, title: String): Path? {
     return if (chooser.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.toPath() else null
 }
 
-/** Native open/save dialog. Returns `null` if cancelled. Save paths always get the `.neomeet` extension. */
-private fun chooseMeetFile(parent: Frame, title: String, save: Boolean, suggestedName: String? = null): Path? {
+/**
+ * Native open/save dialog, starting in [folder] (the open meet's folder) if given. Returns `null` if
+ * cancelled. Save paths always get the `.neomeet` extension.
+ */
+private fun chooseMeetFile(parent: Frame, title: String, save: Boolean, suggestedName: String? = null, folder: Path? = null): Path? {
     val dialog = FileDialog(parent, title, if (save) FileDialog.SAVE else FileDialog.LOAD)
+    folder?.let { dialog.directory = it.toString() }
     dialog.setFilenameFilter { _, name -> name.endsWith(".${MeetFile.EXTENSION}", ignoreCase = true) }
     dialog.file = suggestedName ?: if (save) null else "*.${MeetFile.EXTENSION}" // the filter is ignored on Windows
     dialog.isVisible = true

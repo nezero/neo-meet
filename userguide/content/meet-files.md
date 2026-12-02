@@ -25,6 +25,15 @@ You can open a meet in any of these ways:
 
 When you start Neo Meet, it reopens the meet you used last.
 
+## Saving under a new name or in a new place
+
+**File → Save As…** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) saves the open meet as a new file and **carries on working in the new file**. Use it to rename a meet, or to move it, for example from the Downloads folder to the club's meets folder.
+
+- Everything comes along: the change history and the list of changes you can undo.
+- The file at the old place is **not deleted**. It stays exactly as it was when you chose Save As, so you can delete it yourself once you're happy. Both files appear under **File → Open Recent**.
+- From now on, [automatic backups](undo-backups.md#automatic-backups) are made under the new name. The backups of the old file stay where they were.
+- Neo Meet won't overwrite an existing file. Choose a name that isn't used yet.
+
 ## Making a copy
 
 **File → Save Copy As…** writes a complete copy of the open meet to a new file. You keep working in the original.

@@ -16,7 +16,7 @@ The meet was last saved by a newer version of Neo Meet than the one on this comp
 
 ## "A file already exists at …"
 
-Neo Meet never overwrites an existing file when creating a meet or saving a copy. Choose a different file name, or delete or rename the existing file first.
+Neo Meet never overwrites an existing file when creating a meet, saving it under a new name (Save As) or saving a copy. The meet you're working on stays open as it was. Choose a different file name, or delete or rename the existing file first.
 
 ## "Meet file not found"
 

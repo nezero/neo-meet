@@ -154,6 +154,47 @@ class MeetControllerTest {
         assertNotNull(controller.error)
     }
 
+    @Test fun saveAsCarriesOnWorkingInTheNewFile() {
+        val original = meetPath("original")
+        controller.createFromSample(original)
+        val athlete = controller.session!!.athletes.first()
+        assertNull(controller.editor!!.deleteAthlete(athlete.id))
+
+        val moved = dir.resolve("elsewhere/moved.neomeet").toAbsolutePath()
+        controller.saveAs(moved)
+        assertNull(controller.error)
+        assertEquals(moved, controller.file!!.path!!.toAbsolutePath())
+        assertEquals("moved.neomeet — Neo Meet", controller.title)
+        assertEquals(listOf(moved, original), controller.recent)
+        val editor = controller.editor!!
+        assertEquals("Delete athlete ${athlete.displayName}", editor.undoDescription, "undo comes along")
+        assertTrue(controller.file!!.repository.batches().size > 1, "history comes along")
+
+        // Changes now go to the new file; the old one stays as it was.
+        assertNull(editor.undo())
+        assertNotNull(controller.session!!.athlete(athlete.id))
+        MeetFile.open(original).use { assertNull(it.repository.athletes().firstOrNull { a -> a.id == athlete.id }) }
+        assertNull(controller.file!!.verifyHistory())
+    }
+
+    @Test fun saveAsOverAnExistingFileKeepsTheMeetOpen() {
+        val original = meetPath("original")
+        controller.createFromSample(original)
+        val taken = meetPath("taken").also { it.writeText("not mine") }
+        controller.saveAs(taken)
+        assertNotNull(controller.error)
+        assertEquals(original, controller.file!!.path!!.toAbsolutePath())
+        assertEquals("not mine", taken.toFile().readText())
+        controller.saveAs(original)
+        assertEquals(original, controller.file!!.path!!.toAbsolutePath(), "saving onto itself is refused too")
+    }
+
+    @Test fun saveAsWithNoMeetOpenDoesNothing() {
+        controller.saveAs(meetPath("nothing"))
+        assertNull(controller.file)
+        assertTrue(!meetPath("nothing").exists())
+    }
+
     @Test fun closeMeet() {
         controller.createFromSample(meetPath("x"))
         controller.closeMeet()
