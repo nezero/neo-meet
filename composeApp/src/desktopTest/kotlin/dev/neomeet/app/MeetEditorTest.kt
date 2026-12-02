@@ -301,6 +301,19 @@ class MeetEditorTest {
         assertUndoable("Edit session 1 (Morning)") { editor.saveSession(session.session(SessionId("am"))!!.withEvents(listOf(back.id))) }
     }
 
+    @Test fun renumberingFollowsTheSwimmingOrderAndCanBeUndone() {
+        withSessions() // morning swims 1 (free), 2 (relay); 3 (back) is in no session
+        editor.moveEventInSession(SessionId("am"), relay.id, -1)
+        editor.addEventsToSession(SessionId("pm"), listOf(back.id))
+        editor.addEventsToSession(SessionId("am"), listOf(back.id)) // morning: relay, free, back
+        assertEquals(2, editor.eventsToRenumber(), "relay and free swap; back stays 3")
+        assertUndoable("Renumber events in swimming order") { editor.renumberEventsInSwimmingOrder() }
+        assertNull(editor.renumberEventsInSwimmingOrder())
+        assertEquals(mapOf(relay.id to 1, free.id to 2, back.id to 3), session.events.associate { it.id to it.number })
+        assertEquals(0, editor.eventsToRenumber())
+        assertNull(editor.renumberEventsInSwimmingOrder(), "nothing to do")
+    }
+
     @Test fun sessionRules() {
         withSessions()
         assertEquals("Session number 1 is already used by Session 1: Morning", editor.saveSession(Session(SessionId("x"), 1, day)))

@@ -132,6 +132,10 @@ An event is swum in one session only, so adding an event that's in another sessi
 
 The session lists its events in swimming order. Use the arrows on an event's row to move it earlier or later, and the cross to take it out of the session. Moving events doesn't change their numbers.
 
+### Renumbering events
+
+Once the events are in swimming order, click **Renumber events in swimming order…** at the bottom of the session list. Events get the numbers 1, 2, 3… in the order they're swum: through session 1, then session 2 and so on. Events that aren't in a session come last. A prelim and its final share a number, so they keep sharing one. Neo Meet tells you how many events will change before it does anything, and you can undo it.
+
 The bottom of the session list shows how many events aren't in any session yet. Once a meet has sessions, the **Events** screen shows which session each event is in.
 
 > **Tip:** Every change on this screen can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>, including deleting a session.

@@ -90,7 +90,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Date entry in the local format (today `YYYY-MM-DD` only) and a date picker
 - [ ] **P0** Meet types / rule presets: USA Swimming age group, Senior, High School (NFHS), College (NCAA), Masters, Para, YMCA, international (World Aquatics)
 - [x] **P0** Sessions: session number, day, start time, warm-up times, events in a session, reorder events (Sessions screen; schema v4)
-- [ ] **P1** Renumber events in session order (one click, undoable)
+- [x] **P1** Renumber events in session order (one click, undoable)
 - [ ] **P2** Drag and drop to reorder events in a session, and to move them between sessions
 - [ ] **P1** Entry limits per session and per day, plus relay-only limits
 - [ ] **P1** Entry fees (per individual event, relay, athlete surcharge, team fee) and entry deadlines

@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -417,6 +418,7 @@ fun SessionsScreen(editor: MeetEditor) {
     var selectedId by remember { mutableStateOf(session.sessions.firstOrNull()?.id) }
     var mode by remember { mutableStateOf<Mode<Session>>(Mode.Idle) }
     var addingEvents by remember { mutableStateOf<Session?>(null) }
+    var renumbering by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(380.dp).fillMaxHeight()) {
@@ -448,9 +450,14 @@ fun SessionsScreen(editor: MeetEditor) {
             val unscheduled = schedule.unscheduled.size
             Text(
                 if (unscheduled == 0) "Every event is in a session" else "${plural(unscheduled, "event")} not in a session yet",
-                Modifier.padding(16.dp).testTag("unscheduled"),
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).testTag("unscheduled"),
                 color = if (unscheduled == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary,
             )
+            TextButton(
+                onClick = { renumbering = true },
+                enabled = session.sessions.isNotEmpty(),
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp).testTag("Renumber events"),
+            ) { Text("Renumber events in swimming order…") }
         }
         VerticalDivider()
         val selected = selectedId?.let(session::session)
@@ -490,6 +497,25 @@ fun SessionsScreen(editor: MeetEditor) {
         }
     }
     addingEvents?.let { target -> AddEventsDialog(editor, target) { addingEvents = null } }
+    if (renumbering) {
+        val count = editor.eventsToRenumber()
+        if (count == 0) {
+            MessageDialog("Renumber events", "The events are already numbered in swimming order.") { renumbering = false }
+        } else {
+            ConfirmDialog(
+                "Renumber events?",
+                "Events get the numbers 1, 2, 3… in the order they're swum: session 1 first, then session 2 and so on. " +
+                    "Events in no session come last. Prelims and finals that share a number keep sharing one.\n\n" +
+                    "${plural(count, "event")} will get a new number. You can undo this.",
+                "Renumber",
+                onConfirm = {
+                    failure = editor.renumberEventsInSwimmingOrder()
+                    renumbering = false
+                },
+                onDismiss = { renumbering = false },
+            )
+        }
+    }
     failure?.let { MessageDialog("Couldn't change the session", it) { failure = null } }
 }
 

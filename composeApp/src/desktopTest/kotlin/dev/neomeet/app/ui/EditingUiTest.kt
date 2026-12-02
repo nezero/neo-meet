@@ -130,6 +130,19 @@ class EditingUiTest {
         assertEquals((13..24).toList(), file.eventNumbers(2))
     }
 
+    @Test fun renumberEventsInSwimmingOrder() = withApp { file, editor ->
+        runOnIdle { editor.moveEventInSession(dev.neomeet.core.model.SessionId("S2"), dev.neomeet.core.model.EventId("E24"), -11) }
+        onNodeWithTag("nav Sessions").performClick()
+        onNodeWithTag("Renumber events").performClick()
+        onNodeWithText("12 events will get a new number. You can undo this.", substring = true).assertExists()
+        onNodeWithTag("confirm").performClick()
+        assertEquals(13, file.repository.events().single { it.id.value == "E24" }.number)
+        assertEquals(24, file.repository.events().single { it.id.value == "E23" }.number)
+        onNodeWithTag("Renumber events").performClick()
+        onNodeWithText("The events are already numbered in swimming order.").assertExists()
+        assertNull(file.verifyHistory())
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

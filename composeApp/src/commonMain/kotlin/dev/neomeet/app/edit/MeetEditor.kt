@@ -338,6 +338,33 @@ class MeetEditor(
         return write("Move event ${session.event(eventId)?.number} $direction in session ${s.number}") { store.saveSession(moved) }
     }
 
+    /** How many events [renumberEventsInSwimmingOrder] would renumber. */
+    fun eventsToRenumber(): Int {
+        val numbers = session.schedule.numbersInSwimmingOrder()
+        return session.events.count { numbers[it.id] != it.number }
+    }
+
+    /** Renumbers every event to follow the swimming order (see `Schedule.numbersInSwimmingOrder`). */
+    fun renumberEventsInSwimmingOrder(): String? {
+        refresh()
+        val numbers = session.schedule.numbersInSwimmingOrder()
+        val changed = session.events.filter { numbers[it.id] != it.number }.map { it.copy(number = numbers.getValue(it.id)) }
+        if (changed.isEmpty()) return null
+        return write("Renumber events in swimming order") {
+            parkEvents(changed)
+            changed.forEach(store::saveEvent)
+        }
+    }
+
+    /**
+     * Event number and round are unique together, so swapping numbers would clash halfway. Moves
+     * [events] to unused numbers first; the caller then saves their real numbers.
+     */
+    private fun parkEvents(events: List<Event>) {
+        var free = (snapshot.events.map { it.number } + events.map { it.number }).maxOrNull() ?: 0
+        events.forEach { store.saveEvent(it.copy(number = ++free)) }
+    }
+
     private fun findSession(id: SessionId) = session.session(id)
 
     private fun label(s: Session) = "session ${s.number}" + if (s.name.isBlank()) "" else " (${s.name.trim()})"
@@ -418,6 +445,7 @@ class MeetEditor(
         }
         // 2. Add and update, parents before children.
         diff.meet?.after?.let(store::saveMeet)
+        parkEvents(diff.events.filter { it.before != null && it.after != null && it.before!!.number != it.after!!.number }.map { it.after!! })
         diff.teams.mapNotNull { it.after }.forEach(store::saveTeam)
         diff.athletes.mapNotNull { it.after }.forEach(store::saveAthlete)
         diff.events.mapNotNull { it.after }.forEach(store::saveEvent)

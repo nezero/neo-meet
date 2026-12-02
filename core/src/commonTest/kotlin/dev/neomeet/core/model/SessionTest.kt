@@ -59,6 +59,18 @@ class SessionTest {
         assertEquals(1, Schedule(emptyList(), events).nextNumber)
     }
 
+    @Test fun numbersFollowTheSwimmingOrder() {
+        // Session 1 swims 3, 1; session 2 swims 5 and the final of 1; 2 and 4 are in no session.
+        val final1 = event(1).copy(id = EventId("f1"), round = Round.FINAL)
+        val prelim1 = event(1).copy(round = Round.PRELIM)
+        val all = listOf(prelim1, event(2), event(3), event(4), event(5), final1)
+        val s1 = Session(SessionId("s1"), 1, day, eventIds = ids(3, 1))
+        val s2 = Session(SessionId("s2"), 2, day, eventIds = listOf(EventId("e5"), final1.id))
+        val numbers = Schedule(listOf(s2, s1), all).numbersInSwimmingOrder()
+        assertEquals(mapOf("e3" to 1, "e1" to 2, "e5" to 3, "f1" to 2, "e2" to 4, "e4" to 5), numbers.mapKeys { it.key.value })
+        assertEquals((1..5).associate { EventId("e$it") to it }, Schedule(emptyList(), events).numbersInSwimmingOrder(), "no sessions: unchanged")
+    }
+
     @Test fun warnsAboutDaysOutsideTheMeet() {
         val schedule = Schedule(listOf(morning), events)
         assertEquals(emptyList(), schedule.warnings(morning.copy(day = LocalDate(2026, 12, 13)), meet))

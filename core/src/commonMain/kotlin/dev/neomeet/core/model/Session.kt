@@ -76,6 +76,18 @@ class Schedule(sessions: List<Session>, private val events: List<Event>) {
         return session.eventIds.mapNotNull { byId[it] }
     }
 
+    /**
+     * New event numbers that follow the swimming order: 1, 2, 3… through session 1, then session 2 and
+     * so on, then the events in no session (in their current order). Events that share a number now
+     * (prelims and finals of one event) keep sharing one: the group is numbered where it's first swum.
+     */
+    fun numbersInSwimmingOrder(): Map<EventId, Int> {
+        val order = sessions.flatMap(::eventsOf) + unscheduled
+        val groups = mutableMapOf<Int, Int>()
+        var next = 0
+        return order.associate { e -> e.id to groups.getOrPut(e.number) { ++next } }
+    }
+
     /** The next free session number. */
     val nextNumber: Int get() = (sessions.maxOfOrNull { it.number } ?: 0) + 1
 
