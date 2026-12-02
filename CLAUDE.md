@@ -60,6 +60,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 - A JDK 17+ is required. If `java` isn't found, point `JAVA_HOME` at a JDK. There may be no system JDK on the dev machine.
 - The dev machine may have no display (`DISPLAY` unset), so `:composeApp:run` can't be used there. Compose UI tests and screenshots **do** work headless (see "Editing and UI tests" below), so check UI changes that way. Native things (menus, file dialogs, the window itself) can't be checked headless; say so when they change.
 - GitHub Actions is **manual-only** (`workflow_dispatch`). Builds and tests are run locally. Run `./gradlew check` before every commit.
+- **Releasing:** tag `vX.Y.Z` on main, push the tag, then run the CI workflow on that tag (Actions → CI → Run workflow → pick the tag). The installers get version X.Y.Z, and the `release` job publishes a GitHub Release with them attached. Not yet run for real.
 
 ### Checking the real app (when there is a display)
 
