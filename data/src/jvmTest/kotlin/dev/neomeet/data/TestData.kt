@@ -58,6 +58,15 @@ object TestData {
     val miaDq = Result(miaFreeLcm, SwimTime.parse("1:10.00"), ResultStatus.DISQUALIFIED, dqReason = "Freestyle: no touch on turn")
     val leoNoShow = Result(leoBackNt, null, ResultStatus.NO_SHOW)
 
+    /** All times set, events out of number order; the relay is in no session. */
+    val morning = dev.neomeet.core.model.Session(
+        dev.neomeet.core.model.SessionId("s1"), 1, meet.startDate, "Saturday Morning",
+        kotlinx.datetime.LocalTime(7, 30), kotlinx.datetime.LocalTime(8, 45), kotlinx.datetime.LocalTime(9, 0),
+        listOf(back50.id, free100.id),
+    )
+    /** No name, no times, no events. */
+    val afternoon = dev.neomeet.core.model.Session(dev.neomeet.core.model.SessionId("s2"), 2, meet.startDate)
+
     val snapshot = MeetSnapshot(
         meet = meet,
         teams = listOf(sharks, comets),
@@ -65,6 +74,7 @@ object TestData {
         events = listOf(free100, back50, medleyRelay),
         entries = listOf(avaFree, miaFreeLcm, leoBackNt, relayA, relayBUndeclared),
         results = listOf(avaResult, miaDq, leoNoShow),
+        sessions = listOf(morning, afternoon),
     )
 }
 
@@ -76,4 +86,5 @@ fun assertSameMeet(expected: MeetSnapshot, actual: MeetSnapshot) {
     kotlin.test.assertEquals(expected.events.toSet(), actual.events.toSet())
     kotlin.test.assertEquals(expected.entries.toSet(), actual.entries.toSet())
     kotlin.test.assertEquals(expected.results.toSet(), actual.results.toSet())
+    kotlin.test.assertEquals(expected.sessions.toSet(), actual.sessions.toSet())
 }

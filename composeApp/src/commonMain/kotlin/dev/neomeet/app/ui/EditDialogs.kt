@@ -1,5 +1,11 @@
 package dev.neomeet.app.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +32,7 @@ import dev.neomeet.app.edit.FormResult
 import dev.neomeet.app.edit.GENERAL_FIELD
 import dev.neomeet.app.edit.MeetEditor
 import dev.neomeet.app.edit.MeetForm
+import dev.neomeet.app.edit.SessionForm
 import dev.neomeet.app.edit.TeamForm
 import dev.neomeet.core.model.Athlete
 import dev.neomeet.core.model.Course
@@ -34,6 +41,7 @@ import dev.neomeet.core.model.Event
 import dev.neomeet.core.model.EventGender
 import dev.neomeet.core.model.Gender
 import dev.neomeet.core.model.Round
+import dev.neomeet.core.model.Session
 import dev.neomeet.core.model.Stroke
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.time.AgeCalculator
@@ -296,3 +304,99 @@ fun BackupSettingsDialog(
 private fun Hint(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
+
+// --- Session -----------------------------------------------------------------------------------
+
+/** Adds a session when [session] is `null`, otherwise edits its details. [onSaved] gets the saved session. */
+@Composable
+fun SessionDialog(editor: MeetEditor, session: Session?, onClose: () -> Unit, onSaved: (Session) -> Unit = {}) {
+    val meet = editor.session.meet
+    var form by remember { mutableStateOf(session?.let(SessionForm::of) ?: SessionForm.next(editor.session.sessions, meet)) }
+    val state = remember { FormState() }
+    val id = remember { session?.id ?: editor.newSessionId() }
+    fun save() = state.submit(form.validate(id, meet, session?.eventIds.orEmpty()), editor::saveSession) { onSaved(it); onClose() }
+
+    FormDialog(if (session == null) "Add session" else "Edit session ${session.number}", onClose, ::save, state.message) {
+        FieldRow { m ->
+            FormField("Session number", form.number, { form = form.copy(number = it) }, state[SessionForm.NUMBER_FIELD], ::save, m)
+            FormField("Day", form.day, { form = form.copy(day = it) }, state[SessionForm.DAY_FIELD], ::save, m, "YYYY-MM-DD")
+        }
+        FormField("Session name", form.name, { form = form.copy(name = it) }, null, ::save, hint = "Optional, e.g. Saturday Morning")
+        FieldRow { m ->
+            FormField("Warm-up starts", form.warmUpStart, { form = form.copy(warmUpStart = it) }, state[SessionForm.WARM_UP_START_FIELD], ::save, m, "e.g. 07:30")
+            FormField("Warm-up ends", form.warmUpEnd, { form = form.copy(warmUpEnd = it) }, state[SessionForm.WARM_UP_END_FIELD], ::save, m, "e.g. 08:45")
+            FormField("Session starts", form.startTime, { form = form.copy(startTime = it) }, state[SessionForm.START_FIELD], ::save, m, "e.g. 09:00")
+        }
+        Hint(
+            if (meet.startDate == meet.endDate) "The meet is on ${meet.startDate}. Times are optional; type 24-hour (17:45) or AM/PM (5:45 PM)."
+            else "The meet runs from ${meet.startDate} to ${meet.endDate}. Times are optional; type 24-hour (17:45) or AM/PM (5:45 PM).",
+        )
+    }
+}
+
+/**
+ * Picks events to add to the end of [target]. Lists unscheduled events; events in other sessions can be
+ * shown too, and move here when added.
+ */
+@Composable
+fun AddEventsDialog(editor: MeetEditor, target: Session, onClose: () -> Unit) {
+    val session = editor.session
+    val schedule = session.schedule
+    var showScheduled by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(emptyList<dev.neomeet.core.model.EventId>()) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val choices = session.events
+        .filter { it.id !in target.eventIds && (showScheduled || schedule.sessionOf(it.id) == null) }
+        .sortedWith(compareBy({ it.number }, { it.round }))
+    fun save() {
+        if (picked.isEmpty()) {
+            message = "Tick the events to add"
+            return
+        }
+        // Added in event-number order, after the session's current events.
+        val ordered = session.events.sortedWith(compareBy({ it.number }, { it.round })).map { it.id }.filter { it in picked }
+        message = editor.addEventsToSession(target.id, ordered)
+        if (message == null) onClose()
+    }
+
+    FormDialog("Add events to session ${target.number}", onClose, ::save, message, saveLabel = if (picked.isEmpty()) "Add" else "Add ${picked.size}") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(showScheduled, { showScheduled = it }, Modifier.testTag("showScheduled"))
+            Text("Also show events that are in another session (they move to this one)")
+        }
+        val shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.fillMaxWidth().height(320.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+        ) {
+            items(choices.size, key = { choices[it].id.value }) { i ->
+                val event = choices[i]
+                val checked = event.id in picked
+                val elsewhere = schedule.sessionOf(event.id)
+                Row(
+                    Modifier.fillMaxWidth().clickable { picked = if (checked) picked - event.id else picked + event.id }.padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked, { picked = if (it) picked + event.id else picked - event.id }, Modifier.testTag("pick ${eventTag(event)}"))
+                    Text("#${event.number}", Modifier.width(44.dp))
+                    Text(eventLabel(event, session.meet.course), Modifier.weight(1f))
+                    elsewhere?.let { Text("In session ${it.number}", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+            }
+            if (choices.isEmpty()) {
+                item {
+                    Text(
+                        if (showScheduled) "Every event is already in this session." else "Every event is already in a session.",
+                        Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** An event's title, with its round unless it's a timed final. */
+fun eventLabel(event: Event, course: Course): String =
+    event.title(course) + if (event.round == Round.TIMED_FINAL) "" else " · ${event.round.label}"
+
+/** Test tag part for an event: its number, plus the round when it isn't a timed final ("4 PRELIM"). */
+fun eventTag(event: Event): String = if (event.round == Round.TIMED_FINAL) "${event.number}" else "${event.number} ${event.round.name}"

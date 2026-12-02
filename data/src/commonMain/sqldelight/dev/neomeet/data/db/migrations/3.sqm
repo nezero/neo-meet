@@ -1,0 +1,21 @@
+-- Version 3 → 4: sessions (see Session.sq).
+
+-- A block of the meet with its own warm-up and start time. Times are 'HH:MM' (24-hour).
+CREATE TABLE session (
+    id TEXT NOT NULL PRIMARY KEY,
+    number INTEGER NOT NULL UNIQUE CHECK (number > 0),
+    day TEXT NOT NULL,
+    name TEXT NOT NULL DEFAULT '',
+    warm_up_start TEXT,
+    warm_up_end TEXT,
+    start_time TEXT
+);
+
+-- The events of a session in swimming order. An event is in at most one session; deleting the
+-- event or the session removes its row.
+CREATE TABLE session_event (
+    session_id TEXT NOT NULL REFERENCES session (id) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK (position > 0),
+    event_id TEXT NOT NULL UNIQUE REFERENCES event (id) ON DELETE CASCADE,
+    PRIMARY KEY (session_id, position)
+);

@@ -19,7 +19,10 @@ import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.time.AgeCalculator
 import dev.neomeet.core.time.SwimTime
+import dev.neomeet.core.model.Session
+import dev.neomeet.core.model.SessionId
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.random.Random
 
 /** Deterministic demo data so the UI has something to show until import/persistence exist. */
@@ -101,6 +104,14 @@ object SampleMeet {
                 }
             }
         }
-        return MeetSnapshot(meet, teams, athletes, events, entries)
+        // Freestyle and backstroke on Saturday, breaststroke and IM on Sunday.
+        fun session(n: Int, day: LocalDate, name: String, events: List<Event>) = Session(
+            SessionId("S$n"), n, day, name, LocalTime(7, 30), LocalTime(8, 45), LocalTime(9, 0), events.map { it.id },
+        )
+        val sessions = listOf(
+            session(1, meet.startDate, "Saturday Morning", events.take(12)),
+            session(2, meet.endDate, "Sunday Morning", events.drop(12)),
+        )
+        return MeetSnapshot(meet, teams, athletes, events, entries, sessions = sessions)
     }
 }

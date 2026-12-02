@@ -18,7 +18,10 @@ import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.time.SwimTime
+import dev.neomeet.core.model.Session
+import dev.neomeet.core.model.SessionId
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.random.Random
 
 /**
@@ -84,6 +87,35 @@ private fun Problems.int(field: String, text: String, label: String, range: IntR
         return null
     }
     return n
+}
+
+/**
+ * Parses a time of day: `8:30`, `08:30`, `17:45`, `8.30`, `8:30 am`, `5:45 PM`, `9am`. Blank gives
+ * `null` (times are optional).
+ */
+fun parseTimeOfDay(text: String): LocalTime? {
+    val t = text.trim().lowercase().replace(" ", "")
+    val m = Regex("""^(\d{1,2})(?:[:.](\d{2}))?(am|pm|a|p)?$""").matchEntire(t) ?: return null
+    var hour = m.groupValues[1].toInt()
+    val minute = m.groupValues[2].ifEmpty { if (m.groupValues[3].isEmpty()) return null else "0" }.toInt()
+    val suffix = m.groupValues[3]
+    if (suffix.isNotEmpty()) {
+        if (hour !in 1..12) return null
+        hour = hour % 12 + if (suffix.startsWith("p")) 12 else 0
+    }
+    if (hour !in 0..23 || minute !in 0..59) return null
+    return LocalTime(hour, minute)
+}
+
+/** A time of day as the app shows it: `08:30` (24-hour). */
+fun LocalTime.display(): String = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"
+
+private fun Problems.time(field: String, text: String): LocalTime? {
+    if (text.isBlank()) return null
+    return parseTimeOfDay(text) ?: run {
+        add(field, "Use a time like 08:30, 17:45 or 5:45 PM")
+        null
+    }
 }
 
 // --- Meet --------------------------------------------------------------------------------------
@@ -372,5 +404,50 @@ data class BackupSettingsForm(val interval: String = "", val keep: String = "", 
         const val KEEP_FIELD = "keep"
 
         fun of(s: dev.neomeet.app.BackupSettings) = BackupSettingsForm(s.intervalMinutes.toString(), s.keep.toString(), s.secondFolder)
+    }
+}
+
+// --- Session -----------------------------------------------------------------------------------
+
+/** A session's details. Its events are kept as they were; they're arranged on the Sessions screen. */
+data class SessionForm(
+    val number: String = "",
+    val name: String = "",
+    val day: String = "",
+    val warmUpStart: String = "",
+    val warmUpEnd: String = "",
+    val startTime: String = "",
+) {
+    fun validate(id: SessionId, meet: Meet, eventIds: List<EventId> = emptyList()): FormResult<Session> {
+        val p = Problems()
+        val n = p.int(NUMBER_FIELD, number, "Session number", 1..999)
+        val d = p.date(DAY_FIELD, day, "Day")
+        if (d != null && (d < meet.startDate || d > meet.endDate)) {
+            p.add(DAY_FIELD, if (meet.startDate == meet.endDate) "The meet is on ${meet.startDate}" else "Choose a day from ${meet.startDate} to ${meet.endDate}")
+        }
+        val ws = p.time(WARM_UP_START_FIELD, warmUpStart)
+        val we = p.time(WARM_UP_END_FIELD, warmUpEnd)
+        val st = p.time(START_FIELD, startTime)
+        Session.timeOrderProblem(ws, we, st)?.let { p.add(if (st != null) START_FIELD else WARM_UP_END_FIELD, it) }
+        return p.result { Session(id, n!!, d!!, name.trim(), ws, we, st, eventIds) }
+    }
+
+    companion object {
+        const val NUMBER_FIELD = "number"
+        const val DAY_FIELD = "day"
+        const val WARM_UP_START_FIELD = "warmUpStart"
+        const val WARM_UP_END_FIELD = "warmUpEnd"
+        const val START_FIELD = "start"
+
+        fun of(s: Session) = SessionForm(
+            s.number.toString(), s.name, s.day.toString(),
+            s.warmUpStart?.display().orEmpty(), s.warmUpEnd?.display().orEmpty(), s.startTime?.display().orEmpty(),
+        )
+
+        /** A new session: the next number, on the same day as the last session (or the meet's first day). */
+        fun next(sessions: List<Session>, meet: Meet) = SessionForm(
+            number = ((sessions.maxOfOrNull { it.number } ?: 0) + 1).toString(),
+            day = (sessions.maxByOrNull { it.number }?.day ?: meet.startDate).toString(),
+        )
     }
 }

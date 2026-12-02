@@ -29,6 +29,7 @@ class MeetDiffTest {
         assertEquals(expected.events.toSet(), actual.events.toSet())
         assertEquals(expected.entries.toSet(), actual.entries.toSet())
         assertEquals(expected.results.toSet(), actual.results.toSet())
+        assertEquals(expected.sessions.toSet(), actual.sessions.toSet())
     }
 
     @Test fun identicalSnapshotsHaveNoDiff() {

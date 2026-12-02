@@ -32,7 +32,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 
 | Module | Targets | Contents |
 |---|---|---|
-| `:core` | JVM, wasm | Pure domain logic: `model/`, `time/`, `seeding/`, `results/`, `scoring/`, `validation/`. No I/O, no UI. |
+| `:core` | JVM, wasm | Pure domain logic: `model/` (incl. `Session`/`Schedule`), `time/`, `seeding/`, `results/`, `scoring/`, `validation/`. No I/O, no UI. |
 | `:data` | JVM | SQLDelight schema (`src/commonMain/sqldelight`), `MeetRepository` (row ↔ domain mapping + change history), `history/Change` (history record format), `MeetFile` (open/create/copy/rebuild `.neomeet` files, `jvmMain`), `tools/MeetHistoryTool` (CLI). |
 | `:composeApp` | JVM (`desktop`) | `commonMain`: `ui/` (screens, edit dialogs, form components, theme), `edit/` (`MeetEditor`, `MeetStore`, `Forms`), `MeetSession`, `SampleMeet`, `BackupSettings`. `desktopMain`: `Main.kt` (window, File/Edit/Help menus), `MeetController`, `RepositoryStore`, `RecentMeets`, `Backups`, `BackupSettingsStore`, `UserGuide`. |
 | `:userguide` | JVM | Markdown → static HTML user guide generator. Content in `userguide/content/`, theme in `userguide/theme/`. |
@@ -95,6 +95,10 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
   - `OpenDialogs` is global, so a dialog in any window disables Undo/Redo in all of them. Errors show in every window.
 - `OpenDialogs.Track()` must be called by every dialog (FormDialog, ConfirmDialog, MessageDialog, RestoreBackupDialog do). Main disables Undo/Redo menu items while any dialog is open so a shortcut can't change the meet under a form.
 - Eligibility problems on entries are **warnings, not errors** (the referee can allow exceptions). Hard rules (duplicates, wrong entry type) are refused by `MeetEditor`.
+- **Sessions** (`:core` `Session`, `Schedule`; Sessions screen). A session owns its events as an ordered `eventIds` list (stored in `session_event`, `event_id UNIQUE`); events don't know their session. Rules:
+  - The editor's `saveWithEvents` takes events out of other sessions **before** saving the session that gains them, or the unique index fails. `apply(diff)` does the same for undo/redo: first delete removed sessions and save each session that loses events with only the events it keeps, then (after events are upserted) save the rest.
+  - Deleting an event removes it from its session through the database cascade (in replay too); the editor's diff still records the session change, so undo puts it back.
+  - Times are `kotlinx.datetime.LocalTime`, typed via `parseTimeOfDay` (24-hour or AM/PM), shown as `HH:MM`. The form requires a day within the meet; `Schedule.warnings` flags sessions left outside after the meet dates change.
 - Deletes: deleting an athlete deletes their individual entries and removes them from relay legs; a team can only be deleted once it has no athletes (`teamDeleteBlocker`); deleting an event cascades. Confirm dialogs state the impact.
 - Screens remember **ids**, not records, for selection (records are replaced on every reload). `Main.kt` wraps `App` in `key(editor)` so a different meet starts with fresh screen state.
 - **UI tests** (`desktopTest/.../ui/EditingUiTest.kt`) run headless with `runComposeUiTest` and check the result in the meet file. Find nodes by test tag: nav rail `nav Events`; text fields use their label (`Team name`); chips `Label=Option` (`Gender=F`); dialog buttons `save`, `confirm`; inline error `formError`; row buttons `edit AQ` / `delete AQ`. Rows of a `LazyColumn` that are off-screen aren't in the tree: search or scroll first.

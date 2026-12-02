@@ -10,4 +10,8 @@ data class MeetSnapshot(
     val events: List<Event> = emptyList(),
     val entries: List<Entry> = emptyList(),
     val results: List<Result> = emptyList(),
-)
+    /** Sessions and the events swum in each. Last, so older positional calls keep working. */
+    val sessions: List<Session> = emptyList(),
+) {
+    val schedule: Schedule get() = Schedule(sessions, events)
+}

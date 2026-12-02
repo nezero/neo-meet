@@ -1,0 +1,45 @@
+-- A block of the meet with its own warm-up and start time. Times are 'HH:MM' (24-hour).
+CREATE TABLE session (
+    id TEXT NOT NULL PRIMARY KEY,
+    number INTEGER NOT NULL UNIQUE CHECK (number > 0),
+    day TEXT NOT NULL,
+    name TEXT NOT NULL DEFAULT '',
+    warm_up_start TEXT,
+    warm_up_end TEXT,
+    start_time TEXT
+);
+
+-- The events of a session in swimming order. An event is in at most one session; deleting the
+-- event or the session removes its row.
+CREATE TABLE session_event (
+    session_id TEXT NOT NULL REFERENCES session (id) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK (position > 0),
+    event_id TEXT NOT NULL UNIQUE REFERENCES event (id) ON DELETE CASCADE,
+    PRIMARY KEY (session_id, position)
+);
+
+selectAll:
+SELECT * FROM session ORDER BY number;
+
+selectAllEvents:
+SELECT * FROM session_event ORDER BY session_id, position;
+
+upsert:
+INSERT INTO session (id, number, day, name, warm_up_start, warm_up_end, start_time)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET
+    number = excluded.number,
+    day = excluded.day,
+    name = excluded.name,
+    warm_up_start = excluded.warm_up_start,
+    warm_up_end = excluded.warm_up_end,
+    start_time = excluded.start_time;
+
+deleteEvents:
+DELETE FROM session_event WHERE session_id = ?;
+
+insertEvent:
+INSERT INTO session_event (session_id, position, event_id) VALUES (?, ?, ?);
+
+delete:
+DELETE FROM session WHERE id = ?;

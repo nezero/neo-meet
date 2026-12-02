@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -65,6 +66,73 @@ class EditingUiTest {
             onNodeWithText("Team NM was deleted in another window, so these changes can't be saved.").assertExists()
             assertNull(file.repository.teams().firstOrNull { it.code == "NM" })
         }
+    }
+
+    // --- Sessions ----------------------------------------------------------------------------
+
+    private fun MeetFile.session(number: Int) = repository.sessions().single { it.number == number }
+    private fun MeetFile.eventNumbers(session: Int) = session(session).eventIds.map { id -> repository.events().single { it.id == id }.number }
+
+    @Test fun addASessionAndArrangeItsEvents() = withApp { file, _ ->
+        onNodeWithTag("nav Sessions").performClick()
+        onNodeWithTag("Add session").performClick()
+        onNodeWithTag("Session number").assertTextContains("3")
+        type("Session name", "Finals")
+        type("Day", "2026-12-13")
+        type("Warm-up starts", "3:30 pm")
+        type("Session starts", "16:30")
+        onNodeWithTag("save").performClick()
+        onNodeWithText("Session 3: Finals").assertExists()
+        assertEquals(kotlinx.datetime.LocalTime(15, 30), file.session(3).warmUpStart)
+
+        onNodeWithTag("Add events").performClick()
+        onNodeWithText("Every event is already in a session.").assertExists()
+        onNodeWithTag("showScheduled").performClick()
+        onNodeWithTag("pick 2").performClick()
+        onNodeWithTag("pick 1").performClick()
+        onNodeWithTag("save").performClick()
+        assertEquals(listOf(1, 2), file.eventNumbers(3), "added in event-number order")
+        assertEquals((3..12).toList(), file.eventNumbers(1), "moved out of session 1")
+
+        onNodeWithTag("later 1").performClick()
+        assertEquals(listOf(2, 1), file.eventNumbers(3))
+        onNodeWithTag("earlier 2").assertIsNotEnabled()
+        onNodeWithTag("remove 2").performClick()
+        assertEquals(listOf(1), file.eventNumbers(3))
+        onNodeWithTag("unscheduled").assertTextEquals("1 event not in a session yet")
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun sessionFormShowsTimeProblems() = withApp { file, _ ->
+        onNodeWithTag("nav Sessions").performClick()
+        onNodeWithTag("session 1").performClick()
+        onNodeWithTag("Edit session").performClick()
+        type("Session starts", "8:00")
+        onNodeWithTag("save").performClick()
+        onNodeWithText("The session can't start before warm-up ends").assertExists()
+        type("Session starts", "nine")
+        onNodeWithTag("save").performClick()
+        onNodeWithText("Use a time like 08:30, 17:45 or 5:45 PM").assertExists()
+        assertEquals(kotlinx.datetime.LocalTime(9, 0), file.session(1).startTime, "nothing saved")
+    }
+
+    @Test fun deletingASessionOffersUndoAndKeepsItsEvents() = withApp { file, _ ->
+        onNodeWithTag("nav Sessions").performClick()
+        onNodeWithTag("session 2").performClick()
+        onNodeWithText("Session 2: Sunday Morning").assertExists()
+        onNodeWithTag("Delete session").performClick()
+        onNodeWithTag("confirm").performClick()
+        assertEquals(listOf(1), file.repository.sessions().map { it.number })
+        assertEquals(24, file.repository.events().size, "events stay")
+        onNodeWithTag("unscheduled").assertTextEquals("12 events not in a session yet")
+        onNodeWithText("Undo").performClick()
+        waitForIdle()
+        assertEquals((13..24).toList(), file.eventNumbers(2))
+    }
+
+    @Test fun anEventShowsItsSession() = withApp { _, _ ->
+        onNodeWithTag("nav Events").performClick()
+        onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()
     }
 
     @Test fun addTeam() = withApp { file, _ ->

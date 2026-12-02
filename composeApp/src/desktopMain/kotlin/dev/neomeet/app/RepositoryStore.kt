@@ -11,6 +11,8 @@ import dev.neomeet.core.model.Event
 import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.Meet
 import dev.neomeet.core.model.MeetSnapshot
+import dev.neomeet.core.model.Session
+import dev.neomeet.core.model.SessionId
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.results.Result
@@ -34,6 +36,8 @@ class RepositoryStore(private val repository: MeetRepository) : MeetStore {
     override fun deleteEntry(id: EntryId) = repository.deleteEntry(id)
     override fun saveResult(result: Result) = repository.saveResult(result)
     override fun deleteResult(entryId: EntryId) = repository.deleteResult(entryId)
+    override fun saveSession(session: Session) = repository.saveSession(session)
+    override fun deleteSession(id: SessionId) = repository.deleteSession(id)
 
     override fun savedActions(stack: ActionStack) = repository.undoActions(stack.stored).map { SavedAction(it.description, it.diff) }
     override fun pushAction(stack: ActionStack, action: SavedAction) = repository.pushUndoAction(stack.stored, UndoAction(action.description, action.diff))

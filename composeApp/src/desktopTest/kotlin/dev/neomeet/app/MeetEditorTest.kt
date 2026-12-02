@@ -15,6 +15,8 @@ import dev.neomeet.core.model.Meet
 import dev.neomeet.core.model.MeetSnapshot
 import dev.neomeet.core.model.PoolConfig
 import dev.neomeet.core.model.Round
+import dev.neomeet.core.model.Session
+import dev.neomeet.core.model.SessionId
 import dev.neomeet.core.model.Stroke
 import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
@@ -23,6 +25,7 @@ import dev.neomeet.core.time.SwimTime
 import dev.neomeet.data.MeetFile
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -230,7 +233,7 @@ class MeetEditorTest {
     // --- Undo / redo ---------------------------------------------------------------------------
 
     private fun fileState() = file.repository.snapshot().let {
-        listOf(it.meet, it.teams.toSet(), it.athletes.toSet(), it.events.toSet(), it.entries.toSet(), it.results.toSet())
+        listOf(it.meet, it.teams.toSet(), it.athletes.toSet(), it.events.toSet(), it.entries.toSet(), it.results.toSet(), it.sessions.toSet())
     }
 
     /** Runs [edit], then checks undo restores the file exactly and redo brings the edit back. */
@@ -263,6 +266,53 @@ class MeetEditorTest {
         assertUndoable("Delete event 1: Girls 11-12 100 Yard Freestyle") { editor.deleteEvent(free.id) }
         assertUndoable("Enter Baker, Mia in event 1") { editor.saveEntry(Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id))) }
         assertUndoable("Remove Adams, Ava from event 1") { editor.deleteEntry(avaFree.id) }
+    }
+
+    // --- Sessions ----------------------------------------------------------------------------
+
+    private val day = meet.startDate
+    private val back = Event(EventId("back"), 3, EventGender.FEMALE, AgeGroup(11, 12), 50, Stroke.BACKSTROKE)
+    private fun morning() = Session(SessionId("am"), 1, day, "Morning", eventIds = listOf(free.id, relay.id))
+
+    private fun withSessions() {
+        assertNull(editor.saveEvent(back))
+        assertNull(editor.saveSession(morning()))
+        assertNull(editor.saveSession(Session(SessionId("pm"), 2, day)))
+    }
+
+    @Test fun sessionEditsCanBeUndoneAndRedone() {
+        assertUndoable("Add session 1 (Morning)") { editor.saveSession(morning()) }
+        withSessions()
+        assertUndoable("Edit session 2") { editor.saveSession(session.session(SessionId("pm"))!!.copy(startTime = LocalTime(14, 0))) }
+        assertUndoable("Add event 3 to session 2") { editor.addEventsToSession(SessionId("pm"), listOf(back.id)) }
+        assertUndoable("Move event 2 earlier in session 1") { editor.moveEventInSession(SessionId("am"), relay.id, -1) }
+        assertUndoable("Remove event 1 from session 1") { editor.removeEventFromSession(SessionId("am"), free.id) }
+        assertUndoable("Delete session 1 (Morning)") { editor.deleteSession(SessionId("am")) }
+        assertUndoable("Delete event 1: Girls 11-12 100 Yard Freestyle") { editor.deleteEvent(free.id) }
+    }
+
+    @Test fun movingEventsBetweenSessionsCanBeUndone() {
+        withSessions()
+        assertUndoable("Add 2 events to session 2") { editor.addEventsToSession(SessionId("pm"), listOf(relay.id, back.id)) }
+        assertNull(editor.addEventsToSession(SessionId("pm"), listOf(relay.id, back.id)))
+        assertEquals(listOf(free.id), session.session(SessionId("am"))!!.eventIds, "moved out of the morning")
+        assertEquals(listOf(relay.id, back.id), session.session(SessionId("pm"))!!.eventIds)
+        // Saving a session that lists another session's event moves it too.
+        assertUndoable("Edit session 1 (Morning)") { editor.saveSession(session.session(SessionId("am"))!!.withEvents(listOf(back.id))) }
+    }
+
+    @Test fun sessionRules() {
+        withSessions()
+        assertEquals("Session number 1 is already used by Session 1: Morning", editor.saveSession(Session(SessionId("x"), 1, day)))
+        assertNull(editor.saveSession(Session(SessionId("x"), 3, day, eventIds = listOf(EventId("gone"), back.id))))
+        assertEquals(listOf(back.id), session.session(SessionId("x"))!!.eventIds, "missing events are dropped")
+        assertNull(editor.moveEventInSession(SessionId("am"), free.id, -1), "already first: nothing to do")
+        assertEquals("Delete session 3", editor.undoDescription.let { editor.deleteSession(SessionId("x")); editor.undoDescription })
+        assertEquals("Deleted session 3", editor.lastNotice!!.notice)
+        assertEquals(listOf(back), session.schedule.unscheduled, "its event is unscheduled again")
+        assertEquals("That session no longer exists", editor.addEventsToSession(SessionId("x"), listOf(back.id)))
+        assertViewMatchesFile()
+        assertNull(file.verifyHistory())
     }
 
     @Test fun undoRestoresResultsDeletedWithAnEvent() {

@@ -201,3 +201,52 @@ class BackupSettingsFormTest {
         assertIs<FormResult.Invalid>(BackupSettingsForm("5", "201").validate())
     }
 }
+
+class SessionFormTest {
+    private val meet = Meet("M", LocalDate(2026, 12, 12), endDate = LocalDate(2026, 12, 13), course = Course.SCY, pool = PoolConfig(8))
+    private val id = dev.neomeet.core.model.SessionId("s")
+
+    @Test fun timesOfDayInTheUsualForms() {
+        val t = { h: Int, m: Int -> kotlinx.datetime.LocalTime(h, m) }
+        assertEquals(t(8, 30), parseTimeOfDay("8:30"))
+        assertEquals(t(8, 30), parseTimeOfDay(" 08:30 "))
+        assertEquals(t(17, 45), parseTimeOfDay("17.45"))
+        assertEquals(t(17, 45), parseTimeOfDay("5:45 PM"))
+        assertEquals(t(0, 15), parseTimeOfDay("12:15am"))
+        assertEquals(t(12, 0), parseTimeOfDay("12 pm"))
+        assertEquals(t(9, 0), parseTimeOfDay("9am"))
+        listOf("", "9", "24:00", "8:60", "13:00 pm", "0 am", "8:3", "noon").forEach { assertNull(parseTimeOfDay(it), it) }
+        assertEquals("08:05", t(8, 5).display())
+    }
+
+    @Test fun validSession() {
+        val events = listOf(EventId("e1"))
+        val r = SessionForm("2", " Saturday Afternoon ", "2026-12-13", "12:30", "1:45 pm", "14:00").validate(id, meet, events)
+        val s = assertIs<FormResult.Valid<dev.neomeet.core.model.Session>>(r).value
+        assertEquals(2, s.number)
+        assertEquals("Saturday Afternoon", s.name)
+        assertEquals(kotlinx.datetime.LocalTime(13, 45), s.warmUpEnd)
+        assertEquals(events, s.eventIds, "events are kept as they were")
+        assertEquals(SessionForm("2", "Saturday Afternoon", "2026-12-13", "12:30", "13:45", "14:00"), SessionForm.of(s))
+        assertIs<FormResult.Valid<*>>(SessionForm("1", "", "2026-12-12").validate(id, meet), "name and times are optional")
+    }
+
+    @Test fun problemsArePerField() {
+        val errors = assertIs<FormResult.Invalid>(SessionForm("0", "", "2026-12-14", "seven", "", "").validate(id, meet)).errors
+        assertEquals("Session number must be a whole number from 1 to 999", errors[SessionForm.NUMBER_FIELD])
+        assertEquals("Choose a day from 2026-12-12 to 2026-12-13", errors[SessionForm.DAY_FIELD])
+        assertEquals("Use a time like 08:30, 17:45 or 5:45 PM", errors[SessionForm.WARM_UP_START_FIELD])
+        val order = assertIs<FormResult.Invalid>(SessionForm("1", "", "2026-12-12", "8:00", "9:00", "8:45").validate(id, meet)).errors
+        assertEquals(mapOf(SessionForm.START_FIELD to "The session can't start before warm-up ends"), order)
+        val warmUp = assertIs<FormResult.Invalid>(SessionForm("1", "", "2026-12-12", "9:00", "8:00", "").validate(id, meet)).errors
+        assertEquals(mapOf(SessionForm.WARM_UP_END_FIELD to "Warm-up must end after it starts"), warmUp)
+        val oneDay = meet.copy(endDate = meet.startDate)
+        assertEquals("The meet is on 2026-12-12", assertIs<FormResult.Invalid>(SessionForm("1", "", "2026-12-13").validate(id, oneDay)).errors[SessionForm.DAY_FIELD])
+    }
+
+    @Test fun aNewSessionFollowsTheLastOne() {
+        assertEquals(SessionForm(number = "1", day = "2026-12-12"), SessionForm.next(emptyList(), meet))
+        val last = dev.neomeet.core.model.Session(id, 3, LocalDate(2026, 12, 13))
+        assertEquals(SessionForm(number = "4", day = "2026-12-13"), SessionForm.next(listOf(last), meet))
+    }
+}

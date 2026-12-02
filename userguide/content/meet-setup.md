@@ -1,6 +1,6 @@
 # Setting up a meet
 
-This page covers creating a meet and adding its teams, athletes and events. To enter swimmers in events, see [Entries](entries.md).
+This page covers creating a meet and adding its teams, athletes, events and sessions. To enter swimmers in events, see [Entries](entries.md).
 
 Every change is saved to the meet file as soon as you click **Save**. There's no separate save step.
 
@@ -98,3 +98,40 @@ Go to the **Events** screen.
 | Qualifying time | Optional. Entries slower than this time get a warning (see [Entries](entries.md#warnings)). Type it like `1:05.39`. |
 
 As you fill in the window, the line **Shown as:** at the bottom shows the event's full name.
+
+## Sessions
+
+A session is a block of the meet with its own warm-up and start time, such as **Saturday Morning**. Each session holds its events in the order they're swum. Add your events first, then arrange them into sessions on the **Sessions** screen.
+
+![The Sessions screen with the sample meet's Saturday session](images/app/sessions.png)
+
+- **Add a session:** click **Add session**. The next free number is filled in, on the same day as the last session.
+- **Change a session's details:** select it and click **Edit session**.
+- **Delete a session:** select it and click **Delete session**. Its events stay in the meet; they just aren't in a session any more.
+
+![Adding a session](images/app/session-dialog.png)
+
+| Field | Notes |
+|---|---|
+| Session number | Sessions are numbered in the order they're swum. Each number can be used once. |
+| Day | One of the meet's days, typed as `YYYY-MM-DD`. |
+| Session name | Optional, e.g. **Saturday Morning**. The session is called **Session 1: Saturday Morning**, or just **Session 1** without a name. |
+| Warm-up starts, Warm-up ends, Session starts | Optional. Type 24-hour times like `07:30` or `17:45`, or `5:45 PM`. Warm-up must end after it starts, and the session can't start before warm-up ends. |
+
+### Putting events in a session
+
+1. Select the session and click **Add events**.
+2. Tick the events to add. The list shows the events that aren't in a session yet. To move an event from another session, tick **Also show events that are in another session**.
+3. Click **Add**. The events go at the end of the session, in event-number order.
+
+![Picking events to add to a session](images/app/add-events-dialog.png)
+
+An event is swum in one session only, so adding an event that's in another session moves it.
+
+### Changing the order
+
+The session lists its events in swimming order. Use the arrows on an event's row to move it earlier or later, and the cross to take it out of the session. Moving events doesn't change their numbers.
+
+The bottom of the session list shows how many events aren't in any session yet. Once a meet has sessions, the **Events** screen shows which session each event is in.
+
+> **Tip:** Every change on this screen can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>, including deleting a session.

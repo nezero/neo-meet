@@ -16,6 +16,8 @@ import dev.neomeet.core.model.MeetDiff
 import dev.neomeet.core.model.MeetSnapshot
 import dev.neomeet.core.model.PoolConfig
 import dev.neomeet.core.model.Round
+import dev.neomeet.core.model.Session
+import dev.neomeet.core.model.SessionId
 import dev.neomeet.core.model.Stroke
 import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
@@ -30,6 +32,7 @@ import dev.neomeet.data.history.EntryRecord
 import dev.neomeet.data.history.EventRecord
 import dev.neomeet.data.history.MeetRecord
 import dev.neomeet.data.history.ResultRecord
+import dev.neomeet.data.history.SessionRecord
 import dev.neomeet.data.history.StoredDiff
 import dev.neomeet.data.history.TeamRecord
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -275,6 +278,34 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
         db.resultQueries.delete(entryId.value)
     }
 
+    // --- Sessions ---------------------------------------------------------------------------
+
+    /** Every session, by number, each with its events in swimming order. */
+    fun sessions(): List<Session> {
+        val events = db.sessionQueries.selectAllEvents().executeAsList()
+            .groupBy({ it.session_id }, { EventId(it.event_id) })
+        return db.sessionQueries.selectAll().executeAsList().map { s ->
+            SessionRecord(s.id, s.number.toInt(), s.day, s.name, s.warm_up_start, s.warm_up_end, s.start_time, emptyList())
+                .toDomain().copy(eventIds = events[s.id].orEmpty())
+        }
+    }
+
+    /**
+     * Saves a session and its list of events (replacing the old list).
+     * Fails if one of the events is in another session: take it out of that one first.
+     */
+    fun saveSession(session: Session) = logged(Change.SessionSaved(SessionRecord.of(session))) {
+        val r = SessionRecord.of(session)
+        db.sessionQueries.upsert(r.id, r.number.toLong(), r.day, r.name, r.warmUpStart, r.warmUpEnd, r.startTime)
+        db.sessionQueries.deleteEvents(r.id)
+        r.eventIds.forEachIndexed { i, event -> db.sessionQueries.insertEvent(r.id, (i + 1).toLong(), event) }
+    }
+
+    /** Deletes a session. Its events stay in the meet, unscheduled. */
+    fun deleteSession(id: SessionId) = logged(Change.SessionDeleted(id.value)) {
+        db.sessionQueries.delete(id.value)
+    }
+
     // --- Whole meet -------------------------------------------------------------------------
 
     /** Reads the whole meet consistently (inside one transaction). */
@@ -288,6 +319,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             events = events(),
             entries = entries,
             results = results(entries.associateBy { it.id.value }),
+            sessions = sessions(),
         )
     }
 
@@ -299,6 +331,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
         snapshot.events.forEach(::saveEvent)
         snapshot.entries.forEach(::saveEntry)
         snapshot.results.forEach(::saveResult)
+        snapshot.sessions.forEach(::saveSession)
     }
 
     // --- History ----------------------------------------------------------------------------
@@ -342,6 +375,8 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             is Change.EntryDeleted -> deleteEntry(EntryId(change.id))
             is Change.ResultSaved -> saveResultRecord(change.result)
             is Change.ResultDeleted -> deleteResult(EntryId(change.entryId))
+            is Change.SessionSaved -> saveSession(change.session.toDomain())
+            is Change.SessionDeleted -> deleteSession(SessionId(change.id))
         }
     }
 

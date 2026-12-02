@@ -38,6 +38,18 @@ Each team needs its own code. Choose a different code, or edit the existing team
 
 Another event already has that number in the same round. Choose another number, or a different round if this is the final of an event with prelims.
 
+## "Session number … is already used by …"
+
+Another session already has that number. Choose the next free number, or change the other session's number first.
+
+## "The session can't start before warm-up ends"
+
+The times in the session window are in an impossible order. Warm-up must end after it starts, and the session must start after warm-up starts and no earlier than it ends. Leave a time empty if you don't know it yet.
+
+## A session's day is shown in red
+
+The meet's dates were changed after the session was set up, and the session's day is now outside the meet. Click **Edit session** and choose one of the meet's days.
+
 ## "… still has … athletes" when deleting a team
 
 A team can only be deleted once it has no athletes. Move them to another team (edit each athlete and choose the new team) or delete them, then delete the team.

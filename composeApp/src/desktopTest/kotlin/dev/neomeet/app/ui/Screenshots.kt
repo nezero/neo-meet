@@ -11,6 +11,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import dev.neomeet.app.App
@@ -67,6 +68,24 @@ class Screenshots {
                 onNodeWithTag("Minimum age").performTextInput("11")
                 onNodeWithTag("Maximum age").performTextInput("12")
                 shot(out, "event-dialog")
+                onNodeWithText("Cancel").performClick()
+
+                onNodeWithTag("nav Sessions").performClick()
+                shot(out, "sessions")
+                onNodeWithTag("Add session").performClick()
+                onNodeWithTag("Session name").performTextInput("Sunday Afternoon")
+                onNodeWithTag("Day").performTextClearance()
+                onNodeWithTag("Day").performTextInput("2026-12-13")
+                onNodeWithTag("Warm-up starts").performTextInput("12:30")
+                onNodeWithTag("Warm-up ends").performTextInput("13:45")
+                onNodeWithTag("Session starts").performTextInput("2:00 pm")
+                shot(out, "session-dialog")
+                onNodeWithText("Cancel").performClick()
+                onNodeWithTag("Add events").performClick()
+                onNodeWithTag("showScheduled").performClick()
+                onNodeWithTag("pick 13").performClick()
+                onNodeWithTag("pick 14").performClick()
+                shot(out, "add-events-dialog")
                 onNodeWithText("Cancel").performClick()
 
                 onNodeWithTag("nav Meet").performClick()

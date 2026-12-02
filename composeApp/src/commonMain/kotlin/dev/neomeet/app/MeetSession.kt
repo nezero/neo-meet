@@ -9,6 +9,9 @@ import dev.neomeet.core.model.Event
 import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.Meet
 import dev.neomeet.core.model.MeetSnapshot
+import dev.neomeet.core.model.Schedule
+import dev.neomeet.core.model.Session
+import dev.neomeet.core.model.SessionId
 import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
@@ -32,11 +35,20 @@ class MeetSession(
     val athletes: List<Athlete>,
     val events: List<Event>,
     val entries: List<Entry>,
+    sessions: List<Session> = emptyList(),
     private val converter: CourseConverter = CourseConverter(),
 ) {
     constructor(snapshot: MeetSnapshot) : this(
-        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries,
+        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries, snapshot.sessions,
     )
+
+    /** Sessions and the events in each. */
+    val schedule = Schedule(sessions, events)
+
+    /** Sessions in the order they're swum. */
+    val sessions: List<Session> get() = schedule.sessions
+
+    fun session(id: SessionId): Session? = sessions.firstOrNull { it.id == id }
 
     private val teamsById = teams.associateBy { it.id }
     private val athletesById = athletes.associateBy { it.id }

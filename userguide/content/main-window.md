@@ -1,6 +1,6 @@
 # The main window
 
-When a meet is open, the bar on the left switches between the four main screens: **Meet**, **Events**, **Athletes** and **Teams**. The window title shows the name of the open meet file.
+When a meet is open, the bar on the left switches between the five main screens: **Meet**, **Events**, **Sessions**, **Athletes** and **Teams**. The window title shows the name of the open meet file.
 
 ## Several windows
 
@@ -37,7 +37,7 @@ An overview of the open meet. Click **Edit meet** to change its settings (see [M
 | Name and dates | The meet name and its first and last day |
 | Course | `SCY` short course yards, `SCM` short course meters, or `LCM` long course meters |
 | Lanes | Number of lanes used for seeding |
-| Teams, Athletes, Events, Entries | How many of each the meet contains |
+| Teams, Athletes, Events, Sessions, Entries | How many of each the meet contains |
 | Age-up date | The date competition ages are worked out on |
 | Lanes used | The lanes swimmers are seeded into |
 | Individual events per athlete | The entry limit, if there is one |
@@ -56,7 +56,11 @@ Select an event to see it on the right:
 - **Entries** lists everyone entered. Add, change and remove entries here (see [Entries](entries.md)).
 - **Heat sheet** shows the heats and lanes (see [Heat sheets and seeding](heat-sheets.md)).
 
-**Add event**, **Edit event** and **Delete event** are described in [Setting up a meet](meet-setup.md#events).
+**Add event**, **Edit event** and **Delete event** are described in [Setting up a meet](meet-setup.md#events). Once the meet has sessions, the line under the event's name also says which session it's in.
+
+## Sessions
+
+Lists the meet's sessions in order, each with its day, start time and number of events. Select a session to see its events in swimming order, and to add, reorder or remove them (see [Sessions](meet-setup.md#sessions)).
 
 ### How event names are built
 

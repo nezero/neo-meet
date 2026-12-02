@@ -13,6 +13,8 @@ import dev.neomeet.core.model.Gender
 import dev.neomeet.core.model.Meet
 import dev.neomeet.core.model.PoolConfig
 import dev.neomeet.core.model.Round
+import dev.neomeet.core.model.Session
+import dev.neomeet.core.model.SessionId
 import dev.neomeet.core.model.Stroke
 import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
@@ -20,6 +22,7 @@ import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.results.ResultStatus
 import dev.neomeet.core.time.SwimTime
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -108,6 +111,18 @@ sealed interface Change {
         override fun summary() = "Delete result for entry $entryId"
     }
 
+    @Serializable @SerialName("session.save")
+    data class SessionSaved(val session: SessionRecord) : Change {
+        override val recordId get() = session.id
+        override fun summary() = "Save session ${session.number}"
+    }
+
+    @Serializable @SerialName("session.delete")
+    data class SessionDeleted(val id: String) : Change {
+        override val recordId get() = id
+        override fun summary() = "Delete session $id"
+    }
+
     /** The `type` written into the JSON, also stored in the `op` column for querying. */
     val op: String get() = opOf(this)
 
@@ -129,6 +144,8 @@ sealed interface Change {
             is EntryDeleted -> "entry.delete"
             is ResultSaved -> "result.save"
             is ResultDeleted -> "result.delete"
+            is SessionSaved -> "session.save"
+            is SessionDeleted -> "session.delete"
         }
     }
 }
@@ -218,6 +235,33 @@ data class EventRecord(
         fun of(e: Event) = EventRecord(
             e.id.value, e.number, e.gender.name, e.ageGroup.minAge, e.ageGroup.maxAge, e.distance, e.stroke.name,
             e.isRelay, e.round.name, e.qualifyingTime?.hundredths,
+        )
+    }
+}
+
+/** A session with its events in swimming order. Dates are ISO (`2026-12-12`), times `HH:MM`. */
+@Serializable
+data class SessionRecord(
+    val id: String,
+    val number: Int,
+    val day: String,
+    val name: String,
+    val warmUpStart: String?,
+    val warmUpEnd: String?,
+    val startTime: String?,
+    val eventIds: List<String>,
+) {
+    fun toDomain() = Session(
+        SessionId(id), number, LocalDate.parse(day), name,
+        warmUpStart?.let(LocalTime::parse), warmUpEnd?.let(LocalTime::parse), startTime?.let(LocalTime::parse),
+        eventIds.map(::EventId),
+    )
+
+    companion object {
+        fun of(s: Session) = SessionRecord(
+            s.id.value, s.number, s.day.toString(), s.name,
+            s.warmUpStart?.toString(), s.warmUpEnd?.toString(), s.startTime?.toString(),
+            s.eventIds.map { it.value },
         )
     }
 }

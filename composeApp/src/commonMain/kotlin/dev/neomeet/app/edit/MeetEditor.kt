@@ -13,6 +13,8 @@ import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.Meet
 import dev.neomeet.core.model.MeetDiff
 import dev.neomeet.core.model.MeetSnapshot
+import dev.neomeet.core.model.Session
+import dev.neomeet.core.model.SessionId
 import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
@@ -128,6 +130,7 @@ class MeetEditor(
     fun newAthleteId() = AthleteId(newId())
     fun newEventId() = EventId(newId())
     fun newEntryId() = EntryId(newId())
+    fun newSessionId() = SessionId(newId())
 
     // --- Meet -----------------------------------------------------------------------------------
 
@@ -282,7 +285,69 @@ class MeetEditor(
         return write("Remove $who from event ${event?.number}", notice = "Removed $who from event ${event?.number}") { store.deleteEntry(id) }
     }
 
-    // --- Plumbing -------------------------------------------------------------------------------
+    // --- Sessions -------------------------------------------------------------------------------
+
+    /**
+     * Adds or edits a session. Session numbers are unique. Events listed in it that are in another
+     * session move here (an event is swum once); events that no longer exist are dropped.
+     */
+    fun saveSession(updated: Session): String? {
+        refresh()
+        deletedElsewhere(updated.id.value, findSession(updated.id) != null, "Session ${updated.number}")?.let { return it }
+        session.sessions.firstOrNull { it.id != updated.id && it.number == updated.number }?.let {
+            return "Session number ${updated.number} is already used by ${it.title}"
+        }
+        val cleaned = updated.copy(eventIds = updated.eventIds.filter { session.event(it) != null })
+        val verb = if (findSession(updated.id) == null) "Add" else "Edit"
+        return write("$verb ${label(cleaned)}") { saveWithEvents(cleaned) }
+    }
+
+    /** Deletes a session. Its events stay in the meet, unscheduled. */
+    fun deleteSession(id: SessionId): String? {
+        refresh()
+        val s = findSession(id) ?: return null
+        return write("Delete ${label(s)}", notice = "Deleted session ${s.number}") { store.deleteSession(id) }
+    }
+
+    /** Adds [eventIds] to the end of the session, in that order, moving them out of any other session. */
+    fun addEventsToSession(id: SessionId, eventIds: List<EventId>): String? {
+        refresh()
+        val s = findSession(id) ?: return "That session no longer exists"
+        val added = eventIds.distinct().filter { it !in s.eventIds && session.event(it) != null }
+        if (added.isEmpty()) return null
+        val what = if (added.size == 1) "event ${session.event(added.single())!!.number}" else "${added.size} events"
+        return write("Add $what to session ${s.number}") { saveWithEvents(s.withEvents(added)) }
+    }
+
+    /** Takes an event out of its session; it stays in the meet, unscheduled. */
+    fun removeEventFromSession(id: SessionId, eventId: EventId): String? {
+        refresh()
+        val s = findSession(id)?.takeIf { eventId in it.eventIds } ?: return null
+        return write("Remove event ${session.event(eventId)?.number} from session ${s.number}") {
+            store.saveSession(s.withoutEvents(listOf(eventId)))
+        }
+    }
+
+    /** Moves an event [by] places within its session (negative = earlier). */
+    fun moveEventInSession(id: SessionId, eventId: EventId, by: Int): String? {
+        refresh()
+        val s = findSession(id)?.takeIf { eventId in it.eventIds } ?: return null
+        val moved = s.withEventMoved(eventId, by)
+        if (moved == s) return null
+        val direction = if (by < 0) "earlier" else "later"
+        return write("Move event ${session.event(eventId)?.number} $direction in session ${s.number}") { store.saveSession(moved) }
+    }
+
+    private fun findSession(id: SessionId) = session.session(id)
+
+    private fun label(s: Session) = "session ${s.number}" + if (s.name.isBlank()) "" else " (${s.name.trim()})"
+
+    /** Saves [s], first taking its events out of any other session (the file allows one session per event). */
+    private fun saveWithEvents(s: Session) {
+        session.sessions.filter { it.id != s.id && it.eventIds.any { e -> e in s.eventIds } }
+            .forEach { store.saveSession(it.withoutEvents(s.eventIds)) }
+        store.saveSession(s)
+    }
 
     // --- Undo / redo ----------------------------------------------------------------------------
 
@@ -340,9 +405,17 @@ class MeetEditor(
 
     /** Writes [diff] through the store in an order the database's references allow. */
     private fun apply(diff: MeetDiff) {
-        // 1. Remove results and entries (they refer to everything else).
+        // 1. Remove results and entries (they refer to everything else), and removed sessions.
         diff.results.filter { it.isRemoved }.forEach { store.deleteResult(it.before!!.entry.id) }
         diff.entries.filter { it.isRemoved }.forEach { store.deleteEntry(it.before!!.id) }
+        diff.sessions.filter { it.isRemoved }.forEach { store.deleteSession(it.before!!.id) }
+        // Sessions that give events away let go of them first, so the session receiving one can take it.
+        val released = diff.sessions.mapNotNull { c ->
+            val before = c.before ?: return@mapNotNull null
+            val after = c.after ?: return@mapNotNull null
+            if (before.eventIds.all { it in after.eventIds }) null
+            else after.copy(eventIds = after.eventIds.filter { it in before.eventIds }).also(store::saveSession)
+        }
         // 2. Add and update, parents before children.
         diff.meet?.after?.let(store::saveMeet)
         diff.teams.mapNotNull { it.after }.forEach(store::saveTeam)
@@ -350,6 +423,7 @@ class MeetEditor(
         diff.events.mapNotNull { it.after }.forEach(store::saveEvent)
         diff.entries.mapNotNull { it.after }.forEach(store::saveEntry)
         diff.results.mapNotNull { it.after }.forEach(store::saveResult)
+        diff.sessions.mapNotNull { it.after }.filter { it !in released }.forEach(store::saveSession)
         // 3. Remove events, athletes and teams once nothing refers to them.
         diff.events.filter { it.isRemoved }.forEach { store.deleteEvent(it.before!!.id) }
         diff.athletes.filter { it.isRemoved }.forEach { store.deleteAthlete(it.before!!.id) }
@@ -452,7 +526,7 @@ class MeetEditor(
         if (!exists && id in goneElsewhere) "$name was deleted in another window, so these changes can't be saved." else null
 
     private fun MeetSnapshot.recordIds(): Set<String> =
-        (teams.map { it.id.value } + athletes.map { it.id.value } + events.map { it.id.value } + entries.map { it.id.value }).toSet()
+        (teams.map { it.id.value } + athletes.map { it.id.value } + events.map { it.id.value } + entries.map { it.id.value } + sessions.map { it.id.value }).toSet()
 
     private fun plural(n: Int, one: String, many: String = "${one}s") = "$n ${if (n == 1) one else many}"
 }

@@ -9,3 +9,5 @@ import kotlin.jvm.JvmInline
 @JvmInline value class EventId(val value: String)
 
 @JvmInline value class EntryId(val value: String)
+
+@JvmInline value class SessionId(val value: String)

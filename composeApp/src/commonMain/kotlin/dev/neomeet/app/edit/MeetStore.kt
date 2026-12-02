@@ -9,6 +9,8 @@ import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.Meet
 import dev.neomeet.core.model.MeetDiff
 import dev.neomeet.core.model.MeetSnapshot
+import dev.neomeet.core.model.Session
+import dev.neomeet.core.model.SessionId
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.results.Result
@@ -40,6 +42,9 @@ interface MeetStore {
     fun deleteEntry(id: EntryId)
     fun saveResult(result: Result)
     fun deleteResult(entryId: EntryId)
+    /** Saves a session with its events. An event in another session must be taken out of it first. */
+    fun saveSession(session: Session)
+    fun deleteSession(id: SessionId)
 
     // Undo and redo are kept with the meet so they survive closing and reopening it. These writes are
     // not part of the change history. The editor calls them inside the edit's own transaction.

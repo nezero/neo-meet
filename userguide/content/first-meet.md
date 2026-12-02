@@ -8,7 +8,7 @@ This walkthrough creates a practice meet filled with sample data, so you can exp
 2. Click **Try Neo Meet with sample data…**. (From the menus, it's **File → New Meet from Sample Data…**.)
 3. Pick a folder and a name, for example `Practice Meet`, and click **Save**.
 
-Neo Meet creates the file `Practice Meet.neomeet` and opens it. The sample meet has four teams, 96 athletes and 24 events in a short course yards pool with eight lanes.
+Neo Meet creates the file `Practice Meet.neomeet` and opens it. The sample meet has four teams, 96 athletes and 24 events in a short course yards pool with eight lanes, swum in two sessions: Saturday morning and Sunday morning.
 
 ## 2. Look at the meet overview
 

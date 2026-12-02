@@ -1,5 +1,9 @@
 package dev.neomeet.app.ui
 
+import dev.neomeet.app.edit.display
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +52,7 @@ import dev.neomeet.core.model.Athlete
 import dev.neomeet.core.model.Entry
 import dev.neomeet.core.model.Event
 import dev.neomeet.core.model.EventId
+import dev.neomeet.core.model.Session
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.seeding.SeedingMethod
 import dev.neomeet.core.time.formatSeed
@@ -108,6 +113,7 @@ fun MeetScreen(editor: MeetEditor, editing: Boolean, backupStatus: String? = nul
             StatCard("Teams", session.teams.size.toString())
             StatCard("Athletes", session.athletes.size.toString())
             StatCard("Events", session.events.size.toString())
+            StatCard("Sessions", session.sessions.size.toString())
             StatCard("Entries", session.entries.size.toString())
         }
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -212,7 +218,9 @@ private fun EventDetail(editor: MeetEditor, event: Event, onEdit: () -> Unit, on
     var heatSheet by remember { mutableStateOf(false) }
     var circle by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        ScreenTitle("Event ${event.number}", event.title(session.meet.course) + " · ${event.round.label}") {
+        // Once the meet has sessions, say which one the event is swum in.
+        val inSession = if (session.sessions.isEmpty()) "" else " · " + (session.schedule.sessionOf(event.id)?.title ?: "Not in a session")
+        ScreenTitle("Event ${event.number}", event.title(session.meet.course) + " · ${event.round.label}" + inSession) {
             OutlinedButton(onClick = onEdit, modifier = Modifier.testTag("Edit event")) { Text("Edit event") }
             OutlinedButton(onClick = onDelete, modifier = Modifier.testTag("Delete event")) { Text("Delete event") }
         }
@@ -398,4 +406,158 @@ fun TeamsScreen(editor: MeetEditor) {
         }
     }
     refusal?.let { MessageDialog("Can't delete team", it) { refusal = null } }
+}
+
+// --- Sessions ----------------------------------------------------------------------------------
+
+@Composable
+fun SessionsScreen(editor: MeetEditor) {
+    val session = editor.session
+    val schedule = session.schedule
+    var selectedId by remember { mutableStateOf(session.sessions.firstOrNull()?.id) }
+    var mode by remember { mutableStateOf<Mode<Session>>(Mode.Idle) }
+    var addingEvents by remember { mutableStateOf<Session?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.width(380.dp).fillMaxHeight()) {
+            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(plural(session.sessions.size, "session"), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                AddButton("Add session") { mode = Mode.Editing(null) }
+            }
+            HorizontalDivider()
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                items(session.sessions, key = { it.id.value }) { s ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(if (s.id == selectedId) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+                            .clickable { selectedId = s.id }
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .testTag("session ${s.number}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("#${s.number}", Modifier.width(44.dp), fontWeight = FontWeight.SemiBold)
+                        Column(Modifier.weight(1f)) {
+                            Text(s.name.ifBlank { "Session ${s.number}" })
+                            Text(sessionWhen(s, short = true), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("${s.eventIds.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            HorizontalDivider()
+            val unscheduled = schedule.unscheduled.size
+            Text(
+                if (unscheduled == 0) "Every event is in a session" else "${plural(unscheduled, "event")} not in a session yet",
+                Modifier.padding(16.dp).testTag("unscheduled"),
+                color = if (unscheduled == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary,
+            )
+        }
+        VerticalDivider()
+        val selected = selectedId?.let(session::session)
+        if (selected == null) {
+            Text(
+                if (session.sessions.isEmpty()) "No sessions yet. Click Add session to create one, then add its events." else "Select a session",
+                Modifier.padding(24.dp),
+            )
+        } else {
+            SessionDetail(
+                editor, selected,
+                onAddEvents = { addingEvents = selected },
+                onEdit = { mode = Mode.Editing(selected) },
+                onDelete = { mode = Mode.Deleting(selected) },
+                onFailure = { failure = it },
+            )
+        }
+    }
+    when (val m = mode) {
+        Mode.Idle -> {}
+        is Mode.Editing -> SessionDialog(editor, m.record, onClose = { mode = Mode.Idle }, onSaved = { selectedId = it.id })
+        is Mode.Deleting -> {
+            val events = m.record.eventIds.size
+            ConfirmDialog(
+                "Delete session ${m.record.number}?",
+                m.record.title + if (events > 0) "\n\nIts ${plural(events, "event")} stay in the meet, without a session." else "",
+                "Delete",
+                onConfirm = {
+                    failure = editor.deleteSession(m.record.id)
+                    if (failure == null) selectedId = session.sessions.filter { it.id != m.record.id }.let { rest ->
+                        rest.lastOrNull { it.number < m.record.number } ?: rest.firstOrNull()
+                    }?.id
+                    mode = Mode.Idle
+                },
+                onDismiss = { mode = Mode.Idle },
+            )
+        }
+    }
+    addingEvents?.let { target -> AddEventsDialog(editor, target) { addingEvents = null } }
+    failure?.let { MessageDialog("Couldn't change the session", it) { failure = null } }
+}
+
+/** "Saturday 2026-12-12 · Warm-up 07:30–08:45 · Starts 09:00"; [short] leaves out the warm-up. */
+private fun sessionWhen(s: Session, short: Boolean = false): String = buildList {
+    add("${s.day.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }} ${s.day}")
+    if (!short) {
+        val from = s.warmUpStart?.display()
+        val to = s.warmUpEnd?.display()
+        when {
+            from != null && to != null -> add("Warm-up $from–$to")
+            from != null -> add("Warm-up from $from")
+            to != null -> add("Warm-up until $to")
+        }
+    }
+    s.startTime?.let { add("Starts ${it.display()}") }
+}.joinToString(" · ")
+
+@Composable
+private fun SessionDetail(
+    editor: MeetEditor,
+    s: Session,
+    onAddEvents: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onFailure: (String) -> Unit,
+) {
+    val session = editor.session
+    val events = session.schedule.eventsOf(s)
+    Column(Modifier.fillMaxSize()) {
+        ScreenTitle(s.title, sessionWhen(s)) {
+            Button(onClick = onAddEvents, modifier = Modifier.testTag("Add events")) {
+                Icon(Icons.Filled.Add, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text("Add events")
+            }
+            OutlinedButton(onClick = onEdit, modifier = Modifier.testTag("Edit session")) { Text("Edit session") }
+            OutlinedButton(onClick = onDelete, modifier = Modifier.testTag("Delete session")) { Text("Delete session") }
+        }
+        session.schedule.warnings(s, session.meet).forEach {
+            Text(it, Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.error)
+        }
+        Text(
+            if (events.isEmpty()) "No events in this session yet. Click Add events." else "${plural(events.size, "event")} in swimming order",
+            Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        HorizontalDivider()
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(events.size, key = { events[it].id.value }) { i ->
+                val event = events[i]
+                val tag = eventTag(event)
+                Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${i + 1}.", Modifier.width(36.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("#${event.number}", Modifier.width(52.dp), fontWeight = FontWeight.SemiBold)
+                    Text(eventLabel(event, session.meet.course), Modifier.weight(1f))
+                    Text(plural(session.entriesFor(event.id).size, "entry", "entries"), Modifier.padding(end = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconButton(onClick = { editor.moveEventInSession(s.id, event.id, -1)?.let(onFailure) }, enabled = i > 0, modifier = Modifier.testTag("earlier $tag")) {
+                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move event ${event.number} earlier")
+                    }
+                    IconButton(onClick = { editor.moveEventInSession(s.id, event.id, 1)?.let(onFailure) }, enabled = i < events.lastIndex, modifier = Modifier.testTag("later $tag")) {
+                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move event ${event.number} later")
+                    }
+                    IconButton(onClick = { editor.removeEventFromSession(s.id, event.id)?.let(onFailure) }, modifier = Modifier.testTag("remove $tag")) {
+                        Icon(Icons.Filled.Close, contentDescription = "Take event ${event.number} out of this session")
+                    }
+                }
+            }
+        }
+    }
 }
