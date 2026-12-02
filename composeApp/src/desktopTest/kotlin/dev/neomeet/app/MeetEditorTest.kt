@@ -21,6 +21,7 @@ import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.time.SwimTime
 import dev.neomeet.data.MeetFile
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -377,6 +378,87 @@ class MeetEditorTest {
         next.saveTeam(Team(TeamId("zz"), "ZZ", "Zed"))
         assertNull(next.redoDescription)
         assertNull(reopened().redoDescription)
+    }
+
+    // --- Several windows on one meet ---------------------------------------------------------
+
+    @Test fun anotherEditorsChangesAndUndoListsArePickedUp() {
+        val other = reopened() // e.g. a second window
+        assertNull(other.saveTeam(Team(TeamId("rt"), "RT", "Riptide")))
+        assertTrue(editor.refresh())
+        assertEquals("Riptide", session.team(TeamId("rt"))!!.name)
+        assertEquals("Add team RT (Riptide)", editor.undoDescription, "undo is the meet's, not the window's")
+        assertNull(editor.undo())
+        assertTrue(other.refresh())
+        assertNull(other.session.team(TeamId("rt")))
+        assertEquals("Add team RT (Riptide)", other.redoDescription)
+        assertNull(other.redo())
+        editor.refresh()
+        assertViewMatchesFile()
+        assertTrue(!editor.refresh(), "nothing new")
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun editsCheckTheLatestMeetWithoutWaitingForARefresh() {
+        val other = reopened()
+        other.saveTeam(Team(TeamId("rt"), "RT", "Riptide"))
+        assertEquals("Team code rt is already used by Riptide", editor.saveTeam(Team(TeamId("x"), "rt", "Copycat")))
+        assertNull(editor.deleteAthlete(ava.id))
+        assertNull(editor.undo(), "undoes only this edit")
+        assertEquals("Riptide", file.repository.teams().single { it.id == TeamId("rt") }.name)
+        assertNotNull(file.repository.athletes().singleOrNull { it.id == ava.id })
+    }
+
+    @Test fun aWriteThatSlipsInJustBeforeAnEditIsNotPartOfItsUndo() {
+        var slipIn = true
+        val racing = MeetEditor(object : dev.neomeet.app.edit.MeetStore by RepositoryStore(file.repository) {
+            override fun <R> transaction(description: String, body: () -> R): R {
+                // Someone else commits after the editor refreshed but before its own transaction starts.
+                if (slipIn) { slipIn = false; file.repository.saveTeam(Team(TeamId("rt"), "RT", "Riptide")) }
+                return file.repository.transaction(description, body)
+            }
+        })
+        assertNull(racing.saveTeam(Team(TeamId("zz"), "ZZ", "Zed")))
+        assertEquals("Add team ZZ (Zed)", racing.undoDescription)
+        assertNotNull(racing.session.team(TeamId("rt")), "view has both changes")
+        assertNull(racing.undo())
+        assertNull(file.repository.teams().singleOrNull { it.id == TeamId("zz") })
+        assertNotNull(file.repository.teams().singleOrNull { it.id == TeamId("rt") }, "the other change stays")
+    }
+
+    @Test fun savingARecordDeletedInAnotherWindowIsRefused() {
+        val other = reopened()
+        other.deleteAthlete(ava.id)
+        other.deleteEntry(aqRelay.id)
+        editor.refresh()
+        assertEquals("Ava Adams was deleted in another window, so these changes can't be saved.", editor.saveAthlete(ava.copy(firstName = "Ava")))
+        assertEquals("This entry was deleted in another window, so these changes can't be saved.", editor.saveEntry(aqRelay))
+        assertNull(file.repository.athletes().singleOrNull { it.id == ava.id }, "not brought back")
+        assertNull(editor.saveAthlete(Athlete(editor.newAthleteId(), "New", "Swimmer", Gender.FEMALE, LocalDate(2014, 1, 1), aq.id)), "new records are fine")
+        other.refresh()
+        assertEquals("Add athlete New Swimmer", other.undoDescription, "one undo list for the meet")
+        repeat(3) { assertNull(other.undo()) } // the new athlete, the relay entry, then Ava
+        assertNull(editor.saveAthlete(ava.copy(firstName = "Avery")), "it exists again")
+    }
+
+    @Test fun followChangesKeepsTheViewInSync() = kotlinx.coroutines.runBlocking {
+        val following = launch { editor.followChanges() }
+        kotlinx.coroutines.yield()
+        reopened().saveTeam(Team(TeamId("rt"), "RT", "Riptide"))
+        kotlinx.coroutines.withTimeout(5_000) { while (session.team(TeamId("rt")) == null) kotlinx.coroutines.yield() }
+        following.cancel()
+        assertViewMatchesFile()
+    }
+
+    @Test fun theUndoPromptOnlyUndoesItsOwnAction() {
+        val other = reopened()
+        editor.deleteAthlete(mia.id)
+        val notice = editor.lastNotice!!
+        assertTrue(editor.isNextUndo(notice))
+        other.saveTeam(Team(TeamId("rt"), "RT", "Riptide"))
+        assertTrue(!editor.isNextUndo(notice), "another window acted since")
+        other.undo()
+        assertTrue(editor.isNextUndo(notice), "back on top")
     }
 
     @Test fun deletionsAnnounceThemselvesForAnUndoPrompt() {

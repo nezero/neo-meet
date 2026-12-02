@@ -88,6 +88,20 @@ class MeetController(
         recent.firstOrNull()?.takeIf { it.exists() }?.let(::open)
     }
 
+    /**
+     * Another editor on the open meet, for a second window. Editors on one meet follow each other's
+     * changes (see [MeetEditor.followChanges]). `null` if no meet is open or it can't be read.
+     */
+    fun newEditor(): MeetEditor? {
+        val current = file ?: return null
+        return try {
+            MeetEditor(RepositoryStore(current.repository))
+        } catch (e: Exception) {
+            error = e.userMessage()
+            null
+        }
+    }
+
     fun saveCopyAs(target: Path) {
         val current = file ?: return
         try {

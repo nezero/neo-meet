@@ -23,6 +23,7 @@ import dev.neomeet.app.RepositoryStore
 import dev.neomeet.app.SampleMeet
 import dev.neomeet.app.edit.MeetEditor
 import dev.neomeet.core.model.Swimmer
+import dev.neomeet.core.model.Team
 import dev.neomeet.data.MeetFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +45,26 @@ class EditingUiTest {
     private fun ComposeUiTest.type(field: String, text: String) {
         onNodeWithTag(field).performTextClearance()
         onNodeWithTag(field).performTextInput(text)
+    }
+
+    @Test fun changesFromAnotherWindowShowUpAndDeletedRecordsAreNotBroughtBack() = runComposeUiTest {
+        MeetFile.inMemory(SampleMeet.create()).use { file ->
+            val first = MeetEditor(RepositoryStore(file.repository))
+            val second = MeetEditor(RepositoryStore(file.repository))
+            setContent { App(second) } // the window being looked at
+            onNodeWithTag("nav Teams").performClick()
+
+            val team = Team(first.newTeamId(), "NM", "Neo Mariners")
+            runOnIdle { assertNull(first.saveTeam(team)) } // made in the other window
+            waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Neo Mariners").fetchSemanticsNodes().isNotEmpty() }
+
+            onNodeWithTag("edit NM").performClick()
+            type("Team name", "Neo Mariners SC")
+            runOnIdle { assertNull(first.deleteTeam(team.id)) } // deleted there while the form is open here
+            onNodeWithTag("save").performClick()
+            onNodeWithText("Team NM was deleted in another window, so these changes can't be saved.").assertExists()
+            assertNull(file.repository.teams().firstOrNull { it.code == "NM" })
+        }
     }
 
     @Test fun addTeam() = withApp { file, _ ->

@@ -32,6 +32,10 @@ import dev.neomeet.data.history.MeetRecord
 import dev.neomeet.data.history.ResultRecord
 import dev.neomeet.data.history.StoredDiff
 import dev.neomeet.data.history.TeamRecord
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 import dev.neomeet.data.db.Athlete as AthleteRow
 import dev.neomeet.data.db.Entry as EntryRow
@@ -55,6 +59,9 @@ data class LoggedChange(val seq: Long, val batchId: Long, val change: Change)
  * Every write is also recorded in the meet's change history (`change_batch` / `change_log`), in the
  * same transaction. Replaying the history onto an empty meet rebuilds it at any point in time.
  *
+ * Everyone using the meet can follow [revision] to hear about changes made by anyone else (another
+ * window, an import), so all views stay in sync with the file.
+ *
  * @param clock current time in Unix milliseconds, stamped on each history batch.
  */
 class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
@@ -63,9 +70,21 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     /** The action being recorded by the outermost open transaction. Created in the database on its first write. */
     private class OpenBatch(val description: String, val at: Long?) {
         var id: Long? = null
+        /** Whether anything was written, including undo state (which isn't in the history). */
+        var wrote = false
     }
 
     private var openBatch: OpenBatch? = null
+
+    private val _revision = MutableStateFlow(0L)
+
+    /**
+     * Goes up by one each time a transaction that wrote something is committed (meet data or the saved
+     * undo lists), right after the commit. Rolled-back and read-only transactions don't change it.
+     * Collect it to reload when the meet changes; compare values to tell whether anything changed
+     * since a value was read.
+     */
+    val revision: StateFlow<Long> = _revision.asStateFlow()
 
     /**
      * Runs [body] atomically: either all of its writes are committed or none are. Its writes are
@@ -78,7 +97,10 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
         if (openBatch != null) {
             body()
         } else {
-            openBatch = OpenBatch(description, at)
+            val batch = OpenBatch(description, at)
+            openBatch = batch
+            // Announced only once the data is on disk, so a listener that reloads sees the change.
+            afterCommit { if (batch.wrote) _revision.update { it + 1 } }
             try {
                 body()
             } finally {
@@ -95,6 +117,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
 
     private fun record(change: Change) {
         val batch = checkNotNull(openBatch) { "writes must run inside a transaction" }
+        batch.wrote = true
         val batchId = batch.id ?: run {
             db.changeLogQueries.insertBatch(batch.at ?: clock(), batch.description, MeetDb.Schema.version)
             db.changeLogQueries.lastInsertRowId().executeAsOne()
@@ -335,22 +358,22 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
         db.undoQueries.undoActions(stack.name).executeAsList().map { UndoAction(it.description, StoredDiff.decode(it.diff)) }
 
     /** Puts [action] on top of [stack]. */
-    fun pushUndoAction(stack: UndoStack, action: UndoAction) {
+    fun pushUndoAction(stack: UndoStack, action: UndoAction) = undoWrite {
         db.undoQueries.pushUndoAction(stack.name, action.description, StoredDiff.encode(action.diff))
     }
 
     /** Removes the top action of [stack], if any. */
-    fun popUndoAction(stack: UndoStack) {
-        db.undoQueries.popUndoAction(stack.name)
-    }
+    fun popUndoAction(stack: UndoStack) = undoWrite { db.undoQueries.popUndoAction(stack.name) }
 
     /** Keeps only the newest [keep] actions of [stack]. */
-    fun trimUndoActions(stack: UndoStack, keep: Int) {
-        db.undoQueries.trimUndoActions(stack.name, keep.toLong())
-    }
+    fun trimUndoActions(stack: UndoStack, keep: Int) = undoWrite { db.undoQueries.trimUndoActions(stack.name, keep.toLong()) }
 
-    fun clearUndoActions(stack: UndoStack) {
-        db.undoQueries.clearUndoActions(stack.name)
+    fun clearUndoActions(stack: UndoStack) = undoWrite { db.undoQueries.clearUndoActions(stack.name) }
+
+    /** A write to the undo lists: joins the open transaction (or makes one) without recording history. */
+    private fun undoWrite(write: () -> Unit) = transaction {
+        write()
+        openBatch!!.wrote = true
     }
 }
 

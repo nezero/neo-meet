@@ -20,6 +20,7 @@ import dev.neomeet.data.UndoStack
 
 /** [MeetStore] backed by the open meet file: every edit is committed to disk immediately. */
 class RepositoryStore(private val repository: MeetRepository) : MeetStore {
+    override val revision = repository.revision
     override fun snapshot(): MeetSnapshot = repository.snapshot()
     override fun <R> transaction(description: String, body: () -> R): R = repository.transaction(description, body)
     override fun saveMeet(meet: Meet) = repository.saveMeet(meet)

@@ -54,6 +54,22 @@ class MeetControllerTest {
         next.closeMeet()
     }
 
+    @Test fun aSecondWindowsEditorStaysInSyncWithTheFirst() {
+        assertNull(controller.newEditor(), "no meet open")
+        controller.createFromSample(meetPath("two windows"))
+        val first = controller.editor!!
+        val second = controller.newEditor()!!
+        val athlete = second.session.athletes.first()
+        assertNull(second.deleteAthlete(athlete.id))
+        assertTrue(first.refresh())
+        assertNull(first.session.athlete(athlete.id))
+        assertEquals("Delete athlete ${athlete.displayName}", first.undoDescription)
+        assertNull(first.undo())
+        second.refresh()
+        assertNotNull(second.session.athlete(athlete.id))
+        assertNull(controller.file!!.verifyHistory())
+    }
+
     @Test fun reopenLastIgnoresMissingFile() {
         val next = MeetController(InMemoryRecentMeets(listOf(meetPath("gone"))))
         next.reopenLast()

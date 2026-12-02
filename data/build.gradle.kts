@@ -10,6 +10,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.core)
+            api(libs.kotlinx.coroutines.core) // MeetRepository.revision is a StateFlow
             implementation(libs.kotlinx.serialization.json)
         }
         jvmMain.dependencies {

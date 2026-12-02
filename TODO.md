@@ -24,7 +24,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Editing screens write through `MeetRepository` and refresh the view (`MeetEditor`: cross-record rules, one transaction per edit, reload after every write)
 - [x] **P0** New empty meet (File → New Meet…) that opens meet setup first
 - [x] Headless Compose UI tests of the editing flows, and generated app screenshots
-- [ ] **P1** Repository change notifications (Flow) so several windows stay in sync
+- [x] **P1** Repository change notifications (Flow) so several windows stay in sync: `MeetRepository.revision`, editors follow it; Window → New Window; one shared undo list; saving a record deleted in another window is refused
+- [ ] **P2** Check several windows on a real display (Windows, macOS, Linux)
 - [ ] **P1** "Save As" that moves the working file (today only "Save Copy As")
 - [ ] **P1** Warn when a meet file is already open in another Neo Meet instance
 - [x] **P0** Change history ("binlog") in every meet file: each write is logged in the same transaction as a versioned JSON change, grouped into described actions; replay rebuilds the meet at any action or time; append-only (triggers); `verifyHistory`; `:data:meetHistory` debugging tool

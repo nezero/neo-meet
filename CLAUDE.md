@@ -23,6 +23,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 
 - Kotlin 2.4 Multiplatform, Compose Multiplatform 1.12 (Desktop), Material 3
 - SQLDelight 2.4 + SQLite (`sqlite-jdbc`) for persistence; kotlinx-serialization (JSON) for the change history
+- kotlinx-coroutines-core: `:data` exposes it as `api` (`MeetRepository.revision` is a `StateFlow`)
 - kotlinx-datetime 0.8. Use `LocalDate.day` and `month.number`; `dayOfMonth`/`monthNumber` are deprecated.
 - Gradle 9.9 wrapper; all versions live in `gradle/libs.versions.toml`
 - Compose libraries are declared by explicit Maven coordinates, not the deprecated `compose.*` accessors. Material 3 has its own version (`compose-material3`).
@@ -86,6 +87,12 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - **Text-input validation lives in form classes** (`edit/Forms.kt`: `MeetForm`, `TeamForm`, `AthleteForm`, `EventForm`, `EntryForm`). They hold raw text and return `FormResult.Valid` or `Invalid(field → message)`. Unit-test them in `commonTest`. Dialogs (`ui/EditDialogs.kt`) only wire fields to forms.
 - **Undo/redo** lives in `MeetEditor`: every successful `write(...)` stores an `Action(description, MeetDiff)` (`:core` `MeetDiff.between(before, after)`). Undo applies `diff.reversed()` through the store as a new action "Undo: …" (so the change history records it); redo applies the diff. Before applying it re-reads the store and checks `isAppliedTo`; on mismatch it refuses and clears both stacks. Apply order: delete results/entries → upsert parents→children → delete events/athletes/teams. New store writes must go through `write(...)` to be undoable. Deletions pass a `notice` → the "Undo" snackbar in `App`.
 - **Undo survives reopening.** The stacks are stored in the meet file (`undo_action` table, `Undo.sq`; diffs as `history/StoredDiff` JSON, a stored format with the same rules as `Change`). `write(...)` pushes/trims/clears them through `MeetStore.pushAction/trimActions/clearActions` **inside the edit's transaction**, so stacks and data can't disagree. Undo-table writes are not logged in the change history. On construction `MeetEditor` loads them and drops both if the tops don't match the file (`isAppliedTo`). Tests that make several editors on one file see each other's stacks.
+- **Several windows** (Window → New Window, `MeetWindow` in `Main.kt`). Every window shows the one open meet; window 1 uses `controller.editor`, the others `controller.newEditor()`. They stay in sync through `MeetRepository.revision` (`MeetStore.revision`), a `StateFlow` that goes up once per committed transaction that wrote anything (data or undo lists), announced in SQLDelight's `afterCommit`. `App` runs `editor.followChanges()`, which calls `refresh()`: if the revision moved, reload the snapshot **and the undo lists from the file**. Rules:
+  - Every public edit, `undo`/`redo` and `isNextUndo` call `refresh()` first, so checks never use a stale session. `write` also re-reads inside its transaction if another writer slipped in, so an undo diff only holds its own edit.
+  - The editor tracks its own commits (`ownTransaction` → `seenRevision`) so it doesn't reload after its own writes. New store writes must go through `write`/`ownTransaction`.
+  - There is **one undo list per meet** (it's in the file): Undo in any window undoes the meet's last action. `isNextUndo` compares by value, so the deletion snackbar only undoes its own action.
+  - Records that vanish in a `refresh` are remembered (`goneElsewhere`); saving one is refused ("… was deleted in another window …") so an open edit form can't re-create it. Otherwise the last save wins.
+  - `OpenDialogs` is global, so a dialog in any window disables Undo/Redo in all of them. Errors show in every window.
 - `OpenDialogs.Track()` must be called by every dialog (FormDialog, ConfirmDialog, MessageDialog, RestoreBackupDialog do). Main disables Undo/Redo menu items while any dialog is open so a shortcut can't change the meet under a form.
 - Eligibility problems on entries are **warnings, not errors** (the referee can allow exceptions). Hard rules (duplicates, wrong entry type) are refused by `MeetEditor`.
 - Deletes: deleting an athlete deletes their individual entries and removes them from relay legs; a team can only be deleted once it has no athletes (`teamDeleteBlocker`); deleting an event cascades. Confirm dialogs state the impact.
@@ -119,6 +126,7 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
   - A meet without history (format 1) gets a baseline batch (`BASELINE_DESCRIPTION`) when first opened.
   - Deleted athletes' personal data stays in the history. Purging is a TODO; mention it when relevant.
 - **SQLDelight JDBC gotcha:** on a *file* database the driver gives each statement its own connection unless it runs inside the driver's transaction (`MeetDb(driver).transaction { }`). Raw `BEGIN`/`COMMIT` via `driver.execute` does **not** make a transaction. Migrations and initialisation use the driver transaction for that reason.
+- **Change notifications:** `MeetRepository.revision` goes up by one after each committed transaction that wrote something (rolled-back and read-only ones don't count; undo-list writes do). It's how windows stay in sync, so every write must run inside `transaction`/`logged`/`undoWrite`.
 - Deleting a team or athlete that is still referenced throws `RecordInUseException`. Deleting an event or entry cascades to its entries, results and splits.
 
 ## Desktop packaging gotchas
@@ -145,6 +153,7 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 
 - `CourseConverter` uses approximate factors, not an official conversion table (tracked in TODO.md).
 - Undo/redo is kept in the meet file (last 100); the change history is permanent. Neither is purged of deleted athletes' data yet.
+- Several windows are covered by headless tests only. On the last try the display was locked (Robot captured black at 0×0), so a real two-window run is still to do.
 - Checked on Linux (real display): menus and accelerators work; **Ctrl+Z in a focused text field undoes the typing and never reaches the Edit menu** (even with nothing left to undo in the field), so a meet change can't be undone by accident while typing. The second-folder picker is Swing `JFileChooser` with the GTK look (works; looks dated). Windows and macOS (native folder dialog) are still unchecked.
 - Keyed `LazyColumn`s keep their scroll position on the first visible key: a filtered list must scroll to the top when its filter changes (`LaunchedEffect(query) { listState.scrollToItem(0) }`), or clearing a search leaves the list mid-way.
 - Dates are typed as `YYYY-MM-DD` only (no locale formats or date picker yet).

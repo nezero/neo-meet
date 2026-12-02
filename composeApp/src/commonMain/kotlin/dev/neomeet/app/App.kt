@@ -56,6 +56,9 @@ fun App(editor: MeetEditor, startWithSetup: Boolean = false, backupStatus: Strin
             var undoFailure by remember { mutableStateOf<String?>(null) }
             val snackbar = remember { SnackbarHostState() }
 
+            // Reload when another window (with its own editor on the same meet) changes it.
+            LaunchedEffect(editor) { editor.followChanges() }
+
             // After a deletion, offer to undo it straight away.
             val notice = editor.lastNotice
             LaunchedEffect(notice) {

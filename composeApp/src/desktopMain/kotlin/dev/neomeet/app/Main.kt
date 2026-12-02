@@ -3,6 +3,7 @@ package dev.neomeet.app
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -50,12 +51,46 @@ fun main(args: Array<String>) = application {
         }
     }
 
+    // Back up every few minutes while the meet is changing (and on open/close, in the controller).
+    val interval = controller.backupSettings.intervalMillis
+    LaunchedEffect(controller.file, interval) {
+        while (controller.file != null) {
+            delay(interval)
+            controller.backupIfChanged()
+        }
+    }
+
+    // Every window shows the one open meet. Window 1 uses the controller's editor; the others get their
+    // own, and all of them follow the meet file's changes, so they stay in sync.
+    var windows by remember { mutableStateOf(listOf(1)) }
+    windows.forEach { number ->
+        key(number) {
+            MeetWindow(
+                controller = controller,
+                number = number,
+                onNewWindow = { windows = windows + ((windows.maxOrNull() ?: 0) + 1) },
+                onClose = {
+                    if (windows.size == 1) {
+                        controller.closeMeet()
+                        exitApplication()
+                    } else {
+                        windows = windows - number
+                    }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * One app window. [number] 1 is the first window; others were opened with Window → New Window.
+ * Errors show in every window, so they're seen wherever the user is working; OK in one closes them all.
+ */
+@Composable
+private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () -> Unit, onClose: () -> Unit) {
     Window(
-        onCloseRequest = {
-            controller.closeMeet()
-            exitApplication()
-        },
-        title = controller.title,
+        onCloseRequest = onClose,
+        title = if (number == 1) controller.title else controller.title.replaceFirst(" — ", " ($number) — "),
         state = rememberWindowState(width = 1280.dp, height = 800.dp),
     ) {
         fun openDialog() = chooseMeetFile(window, "Open Meet", save = false)?.let(controller::open)
@@ -77,17 +112,8 @@ fun main(args: Array<String>) = application {
         var restoring by remember { mutableStateOf<List<Backup>?>(null) }
         var editingBackupSettings by remember { mutableStateOf(false) }
 
-        // Back up every few minutes while the meet is changing (and on open/close, in the controller).
-        val interval = controller.backupSettings.intervalMillis
-        LaunchedEffect(controller.file, interval) {
-            while (controller.file != null) {
-                delay(interval)
-                controller.backupIfChanged()
-            }
-        }
-
-        val editor = controller.editor
-        // Undo/redo shortcuts must not change the meet underneath an open dialog.
+        val editor = if (number == 1) controller.editor else remember(controller.file) { controller.newEditor() }
+        // Undo/redo shortcuts must not change the meet underneath an open dialog (in any window).
         val canEdit = editor != null && !OpenDialogs.any && controller.error == null && restoring == null
 
         MenuBar {
@@ -120,6 +146,10 @@ fun main(args: Array<String>) = application {
                     editor?.redo()?.let(controller::reportError)
                 }
             }
+            Menu("Window", mnemonic = 'W') {
+                Item("New Window", shortcut = shortcut(Key.N, shift = true), enabled = controller.file != null, onClick = onNewWindow)
+                Item("Close Window", onClick = onClose)
+            }
             Menu("Help", mnemonic = 'H') {
                 Item("User Guide", shortcut = KeyShortcut(Key.F1), onClick = ::openUserGuide)
             }
@@ -136,7 +166,7 @@ fun main(args: Array<String>) = application {
             )
         } else {
             // A new editor (another meet) starts with fresh screen state.
-            key(editor) { App(editor, startWithSetup = controller.isNewMeet, backupStatus = backupStatus(controller)) }
+            key(editor) { App(editor, startWithSetup = number == 1 && controller.isNewMeet, backupStatus = backupStatus(controller)) }
         }
 
         restoring?.let { backups ->

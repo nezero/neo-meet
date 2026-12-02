@@ -2,6 +2,18 @@
 
 When a meet is open, the bar on the left switches between the four main screens: **Meet**, **Events**, **Athletes** and **Teams**. The window title shows the name of the open meet file.
 
+## Several windows
+
+To see two screens at once, for example the **Events** screen on one monitor and **Athletes** on another, choose **Window → New Window** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>). The new window shows the same meet, and its title has a number, such as **Spring Invitational.neomeet (2) — Neo Meet**.
+
+- A change made in one window shows up in the others straight away.
+- **Edit → Undo** in any window undoes the meet's last change, whichever window it was made in. The **Undo** button that appears after a deletion only undoes that deletion, and does nothing once something else has changed since.
+- While an editing window is open in one window, Undo and Redo are switched off in all of them.
+- Opening or closing a meet does it in every window.
+- **Window → Close Window** closes just that window. Closing the last window quits Neo Meet.
+
+> **Note:** If two windows edit the same record at the same time, the one saved last wins. If you edit something that was deleted in another window, Neo Meet won't save it, so the deleted record doesn't come back by accident (see [Troubleshooting](troubleshooting.md#-was-deleted-in-another-window-so-these-changes-cant-be-saved)).
+
 ## Welcome screen
 
 When no meet is open, the welcome screen offers:

@@ -58,6 +58,10 @@ The list leaves out athletes already entered in the event, and those outside the
 
 The records that change touched were changed in another way afterwards, so undoing it could overwrite newer work. Neo Meet doesn't undo it, and clears the undo history. Make the correction by hand instead.
 
+## "… was deleted in another window, so these changes can't be saved"
+
+You were editing a team, athlete, event or entry while someone deleted it in another Neo Meet window on the same meet. Saving would bring it back, so Neo Meet doesn't. Click **Cancel**. If the deletion was a mistake, use **Edit → Undo** to bring the record back, then edit it again.
+
 ## "Automatic backup failed"
 
 Neo Meet couldn't write a backup, for example because the computer's disk is full or the backups folder can't be written to. Your meet is still saved as normal. Neo Meet tells you once and keeps trying every few minutes.

@@ -28,14 +28,25 @@ import dev.neomeet.core.model.TeamId
  * reverse diff as a new action ("Undo: …"), so the meet's change history records undos too.
  * The undo and redo lists (up to [maxUndo] actions) are saved in the meet, in the same transaction as
  * each edit, so they're still there after the meet is closed and reopened.
+ *
+ * Several editors can share one meet (one per window). Each follows [MeetStore.revision] with
+ * [followChanges] and reloads when another one writes; every edit also [refresh]es first, so its checks
+ * see the latest meet. The undo lists live in the file, so Undo in any window undoes the meet's last
+ * action, whichever window made it.
  */
 class MeetEditor(
     private val store: MeetStore,
     private val maxUndo: Int = 100,
     private val newId: () -> String = { randomId() },
 ) {
+    /** The store's [MeetStore.revision] that [snapshot] and the undo lists reflect. Read before the snapshot. */
+    private var seenRevision: Long = store.revision.value
+
     /** Everything in the meet, as last read from the store (includes results, which [session] doesn't expose). */
     private var snapshot: MeetSnapshot = store.snapshot()
+
+    /** Ids of records that disappeared in a [refresh]: deleted by someone else. Saving one must not re-create it. */
+    private val goneElsewhere = mutableSetOf<String>()
 
     var session: MeetSession by mutableStateOf(MeetSession(snapshot))
         private set
@@ -68,6 +79,8 @@ class MeetEditor(
      * would then overwrite something else.
      */
     private fun loadSavedActions() {
+        undoStack.clear()
+        redoStack.clear()
         val saved = try {
             store.savedActions(ActionStack.UNDO) to store.savedActions(ActionStack.REDO)
         } catch (e: Exception) {
@@ -78,12 +91,37 @@ class MeetEditor(
         val matches = undo.lastOrNull()?.diff?.isAppliedTo(snapshot) != false &&
             redo.lastOrNull()?.diff?.reversed()?.isAppliedTo(snapshot) != false
         if (saved == null || !matches) {
-            if (undo.isNotEmpty() || redo.isNotEmpty()) clearUndo()
+            if (undo.isNotEmpty() || redo.isNotEmpty()) clearUndo() else updateLabels()
             return
         }
         undo.forEach { undoStack.addLast(Action(it.description, it.diff)) }
         redo.forEach { redoStack.addLast(Action(it.description, it.diff)) }
         updateLabels()
+    }
+
+    /**
+     * Reloads the meet and the undo lists if someone else (another window) changed the file since this
+     * editor last read it. Returns whether anything was reloaded.
+     */
+    fun refresh(): Boolean {
+        val revision = store.revision.value
+        if (revision == seenRevision) return false
+        val current = try {
+            store.snapshot()
+        } catch (_: Exception) {
+            return false // keep showing what we have; the next change or edit tries again
+        }
+        seenRevision = revision
+        goneElsewhere += snapshot.recordIds() - current.recordIds()
+        snapshot = current
+        session = MeetSession(current)
+        loadSavedActions()
+        return true
+    }
+
+    /** Keeps this editor in sync with changes made by others, until the calling coroutine is cancelled. */
+    suspend fun followChanges() {
+        store.revision.collect { refresh() }
     }
 
     fun newTeamId() = TeamId(newId())
@@ -98,6 +136,7 @@ class MeetEditor(
      * course changes, those entries are pinned to the old course so their times keep their meaning.
      */
     fun saveMeet(meet: Meet): String? {
+        refresh()
         val oldCourse = session.meet.course
         return write("Edit meet setup") {
             if (meet.course != oldCourse) {
@@ -111,6 +150,8 @@ class MeetEditor(
     // --- Teams ----------------------------------------------------------------------------------
 
     fun saveTeam(team: Team): String? {
+        refresh()
+        deletedElsewhere(team.id.value, session.team(team.id) != null, "Team ${team.code}")?.let { return it }
         session.teams.firstOrNull { it.id != team.id && it.code.equals(team.code, ignoreCase = true) }?.let {
             return "Team code ${team.code} is already used by ${it.name}"
         }
@@ -128,6 +169,7 @@ class MeetEditor(
 
     /** Deletes a team that has no athletes, together with its relay entries. */
     fun deleteTeam(id: TeamId): String? {
+        refresh()
         val team = session.team(id) ?: return null
         teamDeleteBlocker(id)?.let { return it }
         return write("Delete team ${team.code} (${team.name})", notice = "Deleted team ${team.code}") {
@@ -140,6 +182,8 @@ class MeetEditor(
 
     /** Saves an athlete. Moving an athlete to another team moves their individual entries too. */
     fun saveAthlete(athlete: Athlete): String? {
+        refresh()
+        deletedElsewhere(athlete.id.value, session.athlete(athlete.id) != null, athlete.displayName)?.let { return it }
         if (session.team(athlete.teamId) == null) return "Choose a team for ${athlete.displayName}"
         val before = session.athlete(athlete.id)
         val teamChanged = before != null && before.teamId != athlete.teamId
@@ -163,6 +207,7 @@ class MeetEditor(
 
     /** Deletes an athlete together with their individual entries, and takes them off any relay. */
     fun deleteAthlete(id: AthleteId): String? {
+        refresh()
         val athlete = session.athlete(id) ?: return null
         return write("Delete athlete ${athlete.displayName}", notice = "Deleted ${athlete.displayName}") {
             session.individualEntriesOf(id).forEach { store.deleteEntry(it.id) }
@@ -177,6 +222,8 @@ class MeetEditor(
     // --- Events ---------------------------------------------------------------------------------
 
     fun saveEvent(event: Event): String? {
+        refresh()
+        deletedElsewhere(event.id.value, session.event(event.id) != null, "Event ${event.number}")?.let { return it }
         session.events.firstOrNull { it.id != event.id && it.number == event.number && it.round == event.round }?.let {
             return "Event ${event.number} (${event.round.label}) already exists: ${it.title(session.meet.course)}"
         }
@@ -191,6 +238,7 @@ class MeetEditor(
 
     /** Deletes an event with all of its entries and results. */
     fun deleteEvent(id: EventId): String? {
+        refresh()
         val event = session.event(id) ?: return null
         return write("Delete event ${event.number}: ${event.title(session.meet.course)}", notice = "Deleted event ${event.number}") {
             store.deleteEvent(id)
@@ -200,7 +248,9 @@ class MeetEditor(
     // --- Entries --------------------------------------------------------------------------------
 
     fun saveEntry(entry: Entry): String? {
+        refresh()
         val event = session.event(entry.eventId) ?: return "That event no longer exists"
+        deletedElsewhere(entry.id.value, session.entries.any { it.id == entry.id }, "This entry")?.let { return it }
         val others = session.entriesFor(event.id).filter { it.id != entry.id }
         when (val s = entry.swimmer) {
             is Swimmer.Individual -> {
@@ -225,6 +275,7 @@ class MeetEditor(
 
     /** Deletes an entry with its result. */
     fun deleteEntry(id: EntryId): String? {
+        refresh()
         val entry = session.entries.firstOrNull { it.id == id } ?: return null
         val event = session.event(entry.eventId)
         val who = session.swimmerName(entry.swimmer)
@@ -235,17 +286,23 @@ class MeetEditor(
 
     // --- Undo / redo ----------------------------------------------------------------------------
 
-    /** Whether [action] is the one Undo would undo next. */
-    fun isNextUndo(action: Action): Boolean = undoStack.lastOrNull() === action
+    /** Whether [action] is the one Undo would undo next (not, say, an action made since in another window). */
+    fun isNextUndo(action: Action): Boolean {
+        refresh()
+        val next = undoStack.lastOrNull() ?: return false
+        return next.description == action.description && next.diff == action.diff
+    }
 
     /** Undoes the most recent action. Returns `null` on success or a message. */
     fun undo(): String? {
+        refresh()
         val action = undoStack.lastOrNull() ?: return "There's nothing to undo"
         return replay(action, undoStack, redoStack, "Undo", action.diff.reversed())
     }
 
     /** Redoes the most recently undone action. Returns `null` on success or a message. */
     fun redo(): String? {
+        refresh()
         val action = redoStack.lastOrNull() ?: return "There's nothing to redo"
         return replay(action, redoStack, undoStack, "Redo", action.diff)
     }
@@ -304,7 +361,7 @@ class MeetEditor(
         redoStack.clear()
         updateLabels()
         try {
-            store.transaction("Clear undo") {
+            ownTransaction("Clear undo") {
                 store.clearActions(ActionStack.UNDO)
                 store.clearActions(ActionStack.REDO)
             }
@@ -325,10 +382,14 @@ class MeetEditor(
      * meet. With [record], a successful change becomes undoable (and clears redo).
      */
     private fun write(action: String, notice: String? = null, record: Boolean = true, block: () -> Unit): String? {
-        val before = snapshot
         var done: Action? = null
+        var stale = false
         val after = try {
-            store.transaction(action) {
+            ownTransaction(action) {
+                // Normally fresh (edits refresh first); re-read if another writer slipped in since, so the
+                // undo diff holds only this edit's changes.
+                stale = store.revision.value != seenRevision
+                val before = if (stale) store.snapshot() else snapshot
                 block()
                 val after = store.snapshot()
                 if (record) {
@@ -346,6 +407,7 @@ class MeetEditor(
         } catch (e: Exception) {
             // The transaction rolled back. Reload anyway: the view must match the file.
             try {
+                seenRevision = store.revision.value
                 snapshot = store.snapshot()
                 session = MeetSession(snapshot)
             } catch (_: Exception) {
@@ -354,6 +416,13 @@ class MeetEditor(
         }
         snapshot = after
         session = MeetSession(after)
+        if (stale) {
+            // Someone else's change came first: take the undo lists from the file, which has both.
+            seenRevision = -1
+            refresh()
+            lastNotice = done?.takeIf { notice != null }
+            return null
+        }
         done?.let {
             undoStack.addLast(it)
             while (undoStack.size > maxUndo) undoStack.removeFirst()
@@ -363,6 +432,27 @@ class MeetEditor(
         }
         return null
     }
+
+    /**
+     * Runs [block] in a store transaction and notes that this editor has seen its own commit. If
+     * someone else also committed meanwhile, [seenRevision] stays behind so the next [refresh] reloads.
+     */
+    private fun <R> ownTransaction(description: String, block: () -> R): R {
+        var inside = 0L
+        val result = store.transaction(description) {
+            inside = store.revision.value
+            block()
+        }
+        if (inside == seenRevision && store.revision.value <= inside + 1) seenRevision = store.revision.value
+        return result
+    }
+
+    /** Refuses to save a record someone else deleted: saving would silently bring it back. */
+    private fun deletedElsewhere(id: String, exists: Boolean, name: String): String? =
+        if (!exists && id in goneElsewhere) "$name was deleted in another window, so these changes can't be saved." else null
+
+    private fun MeetSnapshot.recordIds(): Set<String> =
+        (teams.map { it.id.value } + athletes.map { it.id.value } + events.map { it.id.value } + entries.map { it.id.value }).toSet()
 
     private fun plural(n: Int, one: String, many: String = "${one}s") = "$n ${if (n == 1) one else many}"
 }
