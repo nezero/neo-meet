@@ -158,6 +158,12 @@ fun EventsScreen(editor: MeetEditor) {
     var addingSeries by remember { mutableStateOf(false) }
     var seedingMany by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+    // Bring the selected event into view, e.g. a new one that sorts above the top of the list.
+    LaunchedEffect(selectedId) {
+        val index = editor.session.events.indexOfFirst { it.id == selectedId }
+        if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
+    }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(380.dp).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +171,7 @@ fun EventsScreen(editor: MeetEditor) {
                 AddButton("Add event") { mode = Mode.Editing(null) }
             }
             HorizontalDivider()
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("eventList")) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("eventList"), state = listState) {
                 items(session.events, key = { it.id.value }) { event ->
                     val isSelected = event.id == selectedId
                     Row(
@@ -213,7 +219,7 @@ fun EventsScreen(editor: MeetEditor) {
             )
         }
     }
-    if (addingSeries) EventSeriesDialog(editor) { addingSeries = false }
+    if (addingSeries) EventSeriesDialog(editor, onAdded = { selectedId = it.firstOrNull()?.id ?: selectedId }) { addingSeries = false }
     if (seedingMany) SeedEventsDialog(editor) { seedingMany = false }
     failure?.let { MessageDialog("Couldn't delete event", it) { failure = null } }
 }

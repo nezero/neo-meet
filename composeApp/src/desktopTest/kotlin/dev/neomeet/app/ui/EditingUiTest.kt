@@ -167,7 +167,7 @@ class EditingUiTest {
         runOnIdle { assertNull(editor.saveEvent(relay)) }
         val girls = editor.session.athletesOf(dev.neomeet.core.model.TeamId("AQ")).filter { editor.session.fitsRelay(it, relay) }.sortedBy { it.sortName }
         onNodeWithTag("nav Events").performClick()
-        onNodeWithTag("eventList").performScrollToIndex(0) // the list keeps its place on event 1; the prelim is above it
+        onNodeWithTag("eventList").performScrollToIndex(0) // added in code (as by another window), so not selected: scroll up to it
         onNodeWithText("Girls 11-12 200 Yard Medley Relay").performClick()
         onNodeWithTag("Add entry").performClick()
         onNodeWithText("AQ — Aqua Comets").performClick()
@@ -246,6 +246,19 @@ class EditingUiTest {
         runOnIdle { assertNull(editor.undo()) } // the DQ
         assertEquals(heat1.size, file.repository.results().size)
         assertNull(file.verifyHistory())
+    }
+
+    @Test fun aNewEventIsSelectedAndShownEvenAboveTheTop() = withApp { file, _ ->
+        onNodeWithTag("nav Events").performClick()
+        onNodeWithTag("eventList").performScrollToIndex(20) // the list scrolled down
+        onNodeWithTag("Add event").performClick()
+        type("Event number", "1")
+        type("Distance", "50")
+        onNodeWithTag("Round=Preliminaries").performClick() // prelims of event 1: first in the list
+        onNodeWithTag("save").performClick()
+        val added = file.repository.events().single { it.round == dev.neomeet.core.model.Round.PRELIM }
+        onNodeWithText("Event 1").assertExists()
+        onNodeWithText(added.title(dev.neomeet.core.model.Course.SCY)).assertIsDisplayed()
     }
 
     @Test fun anEventShowsItsSession() = withApp { _, _ ->

@@ -383,13 +383,16 @@ private fun RelaySwimmers(session: dev.neomeet.app.MeetSession, event: Event, ed
 
 /** Adds many events at once: every combination of genders, age groups and swims. */
 @Composable
-fun EventSeriesDialog(editor: MeetEditor, onClose: () -> Unit) {
+fun EventSeriesDialog(editor: MeetEditor, onAdded: (List<Event>) -> Unit = {}, onClose: () -> Unit) {
     val session = editor.session
     val course = session.meet.course
     var form by remember { mutableStateOf(EventSeriesForm.next(session.events)) }
     var sessionChoice by remember { mutableStateOf<Session?>(null) }
     val state = remember { FormState() }
-    fun save() = state.submit(form.validate(course, session.events, editor::newEventId), { editor.addEvents(it.created, sessionChoice?.id) }) { onClose() }
+    fun save() = state.submit(form.validate(course, session.events, editor::newEventId), { editor.addEvents(it.created, sessionChoice?.id) }) {
+        onAdded(it.created)
+        onClose()
+    }
 
     FormDialog("Add several events", onClose, ::save, state.message, saveLabel = "Add events") {
         MultiChoiceChips("Genders", EventGender.entries, form.genders, ::eventGenderLabel, { form = form.copy(genders = it) }, state[EventSeriesForm.GENDERS_FIELD])

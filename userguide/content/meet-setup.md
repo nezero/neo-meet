@@ -101,7 +101,7 @@ Go to the **Events** screen.
 | Round | Timed Finals, Preliminaries, Semi-Finals, Finals or Swim-off. |
 | Qualifying time | Optional. Entries slower than this time get a warning (see [Entries](entries.md#warnings)). Type it like `1:05.39`. |
 
-As you fill in the window, the line **Shown as:** at the bottom shows the event's full name.
+As you fill in the window, the line **Shown as:** at the bottom shows the event's full name. When you save, the new event is selected in the list, which scrolls to show it.
 
 ### Adding several events at once
 
