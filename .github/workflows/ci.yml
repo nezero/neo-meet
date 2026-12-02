@@ -44,7 +44,12 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Package installer
-        run: ./gradlew :composeApp:packageDistributionForCurrentOS --stacktrace
+        shell: bash
+        # On a v* tag, the tag is the version (v1.2.0 → 1.2.0); otherwise gradle.properties decides.
+        run: |
+          VERSION_ARG=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION_ARG="-Pneomeet.version=${GITHUB_REF_NAME#v}"; fi
+          ./gradlew :composeApp:packageDistributionForCurrentOS $VERSION_ARG --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: neo-meet-${{ matrix.name }}

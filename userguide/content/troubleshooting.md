@@ -2,6 +2,10 @@
 
 When something goes wrong, Neo Meet shows a **Something went wrong** box with a message. This page explains each message and what to do.
 
+## Asking for help
+
+Choose **Help → About Neo Meet** (on a Mac, **Neo Meet → About Neo Meet**) to see which version you have. Click **Copy details** and paste them into your email or report: they say which version of Neo Meet, Java and the operating system you're using, and where the open meet and its backups are.
+
 ## "… is not a Neo Meet file"
 
 The file you tried to open isn't a Neo Meet meet. It might be a different kind of file renamed to `.neomeet`, a file from another program, or a damaged copy.

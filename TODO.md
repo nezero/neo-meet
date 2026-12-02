@@ -52,7 +52,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] CI job that builds installers on Windows x64, macOS arm64 + x64 and Linux x64 (manual-only for now)
 - [x] `.neomeet` file association: double-click opens the meet (Windows/Linux arguments, macOS open-file event)
 - [ ] **P0** Release workflow: on a `v*` tag, attach installers to a GitHub Release
-- [ ] **P0** App version from git tag (single source of truth) shown in an About dialog
+- [x] **P0** App version from git tag (single source of truth) shown in an About dialog (`BuildInfo.VERSION` from `neomeet.version`; CI passes the `v*` tag)
 - [ ] **P1** Windows code signing (no SmartScreen "unknown publisher" warning)
 - [ ] **P1** macOS signing + notarization (no Gatekeeper block)
 - [ ] **P1** Automatic update check with one-click download of the new installer

@@ -77,7 +77,8 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - "No time" (NT) is a `null` `SwimTime`, never a sentinel value. Times are stored as integer hundredths.
 - IDs are `@JvmInline value class`es (`AthleteId`, `TeamId`, `EventId`, `EntryId`) wrapping strings.
 - Package root: `dev.neomeet`.
-- The product version lives in `gradle.properties` (`neomeet.version`). It's used for the installers and the guide footer. MSI/DMG require MAJOR ≥ 1.
+- The product version lives in `gradle.properties` (`neomeet.version`). It's used for the installers, the guide footer and the app itself: the `generateBuildInfo` task writes `BuildInfo.VERSION` (commonMain, generated under `build/generated/buildInfo`). `-Pneomeet.version=…` overrides it everywhere; CI does that from a `v*` tag. MSI/DMG require MAJOR ≥ 1.
+- Help → About Neo Meet (`AboutDialog`, details from `aboutInfo` in `Main.kt`; macOS uses `Desktop.setAboutHandler`) shows it, with "Copy details" for support.
 - Commits: the repo has a repo-local git identity. Work so far has been committed straight to `main` and pushed to `origin` (`git@github.com:nezero/neo-meet.git`).
 
 ## Editing and UI tests (`:composeApp`)

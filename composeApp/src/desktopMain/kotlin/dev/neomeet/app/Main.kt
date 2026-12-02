@@ -23,6 +23,8 @@ import dev.neomeet.app.ui.NeoMeetTheme
 import dev.neomeet.app.ui.OpenDialogs
 import dev.neomeet.app.ui.PrintDialog
 import dev.neomeet.app.ui.ImportDialog
+import dev.neomeet.app.ui.AboutDialog
+import dev.neomeet.app.ui.AboutInfo
 import dev.neomeet.app.reports.Reports
 import dev.neomeet.app.ui.RestoreBackupDialog
 import dev.neomeet.app.ui.RecentMeet
@@ -120,6 +122,14 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         val meetFolder = controller.file?.path?.absolute()?.parent
         var editingBackupSettings by remember { mutableStateOf(false) }
         var printing by remember { mutableStateOf(false) }
+        var showingAbout by remember { mutableStateOf(false) }
+        // On macOS the app menu's "About Neo Meet" item opens the same dialog.
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_ABOUT)) {
+                Desktop.getDesktop().setAboutHandler { showingAbout = true }
+            }
+            onDispose {}
+        }
         var importing by remember { mutableStateOf<dev.neomeet.app.edit.ImportPlan?>(null) }
         fun importDialog() {
             val current = controller.editor ?: return // the same meet in every window
@@ -178,6 +188,8 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             }
             Menu("Help", mnemonic = 'H') {
                 Item("User Guide", shortcut = KeyShortcut(Key.F1), onClick = ::openUserGuide)
+                Separator()
+                Item("About Neo Meet", onClick = { showingAbout = true })
             }
         }
 
@@ -218,6 +230,10 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     onDismiss = { restoring = null },
                 )
             }
+        }
+
+        if (showingAbout) {
+            NeoMeetTheme { AboutDialog(aboutInfo(controller)) { showingAbout = false } }
         }
 
         importing?.let { plan ->
@@ -296,6 +312,18 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         }
     }
 }
+
+/** What Help → About shows: the version, and what support needs to know about this computer. */
+internal fun aboutInfo(controller: MeetController): AboutInfo = AboutInfo(
+    BuildInfo.VERSION,
+    listOfNotNull(
+        "Meet file format" to "${MeetFile.SCHEMA_VERSION}",
+        "Java" to "${System.getProperty("java.version")} (${System.getProperty("java.vendor")})",
+        "System" to "${System.getProperty("os.name")} ${System.getProperty("os.version")} (${System.getProperty("os.arch")})",
+        controller.file?.path?.let { "Open meet" to it.toString() },
+        controller.backups?.root?.let { "Backups" to it.toString() },
+    ),
+)
 
 /** Windows uses Ctrl+Y for redo; macOS and Linux use Cmd/Ctrl+Shift+Z. */
 private fun redoShortcut(): KeyShortcut =
