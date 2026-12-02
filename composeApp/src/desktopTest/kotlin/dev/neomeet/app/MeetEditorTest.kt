@@ -386,6 +386,51 @@ class MeetEditorTest {
         assertUndoable("Remove result of Adams, Ava in event 1") { editor.deleteResult(avaFree.id) }
     }
 
+    @Test fun scratchesBeforeAndAfterSeeding() {
+        val miaFree = Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
+        editor.saveEntry(miaFree)
+        assertUndoable("Scratch Baker, Mia from event 1") { editor.scratch(miaFree.id) }
+        editor.scratch(miaFree.id)
+        assertTrue(session.isScratched(miaFree.id))
+        assertTrue(!session.hasSwum(free.id), "a scratch isn't a swim")
+        assertNull(editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard))
+        assertEquals(listOf(avaFree.id), session.heats(free.id).flatMap { h -> h.lanes.map { it.entry.id } }, "left out of seeding")
+        assertTrue(session.notInAHeat(free.id).isEmpty(), "and not waiting for a lane")
+        assertUndoable("Undo scratch of Baker, Mia in event 1") { editor.unscratch(miaFree.id) }
+        // After seeding, a deck scratch keeps the lane.
+        editor.unscratch(miaFree.id)
+        editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        editor.scratch(avaFree.id)
+        assertTrue(session.entries.single { it.id == avaFree.id }.isSeeded)
+        editor.saveResult(miaFree.id, SwimTime.of(1, 9), dev.neomeet.core.results.ResultStatus.OK)
+        assertEquals("Baker, Mia has already swum this event", editor.scratch(miaFree.id))
+    }
+
+    @Test fun movingSwimmersBetweenLanesAndHeats() {
+        val miaFree = Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
+        editor.saveEntry(miaFree)
+        editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        val ava0 = session.entries.single { it.id == avaFree.id }
+        val mia0 = session.entries.single { it.id == miaFree.id }
+        assertUndoable("Swap Adams, Ava and Baker, Mia in event 1") { editor.moveEntry(avaFree.id, mia0.heat!!, mia0.lane!!) }
+        editor.moveEntry(avaFree.id, mia0.heat!!, mia0.lane!!)
+        assertEquals(mia0.lane, session.entries.single { it.id == avaFree.id }.lane)
+        assertEquals(ava0.lane, session.entries.single { it.id == miaFree.id }.lane)
+        assertUndoable("Move Adams, Ava to heat 2 lane 1 in event 1") { editor.moveEntry(avaFree.id, 2, 1) }
+        assertEquals("Lane 9 isn't used in this pool", editor.moveEntry(avaFree.id, 1, 9))
+        // A late entry can go to an empty lane only.
+        val zoe = Athlete(AthleteId("z"), "Zoe", "Chen", Gender.FEMALE, LocalDate(2014, 1, 1), aq.id)
+        editor.saveAthlete(zoe)
+        editor.saveEntry(Entry(EntryId("late"), free.id, Swimmer.Individual(zoe.id, aq.id)))
+        val taken = session.entries.single { it.id == miaFree.id }
+        assertEquals("Heat ${taken.heat} lane ${taken.lane} is taken. Choose an empty lane.", editor.moveEntry(EntryId("late"), taken.heat!!, taken.lane!!))
+        assertNull(editor.moveEntry(EntryId("late"), 1, 6))
+        assertTrue(session.notInAHeat(free.id).isEmpty())
+        editor.saveResult(avaFree.id, SwimTime.of(1, 2), dev.neomeet.core.results.ResultStatus.OK)
+        assertEquals("This swim already has a result, so it can't move", editor.moveEntry(avaFree.id, 1, 2))
+        assertNull(file.verifyHistory())
+    }
+
     @Test fun swumEventsKeepTheirHeats() {
         editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
         file.repository.saveResult(dev.neomeet.core.results.Result(session.entries.single { it.id == avaFree.id }, SwimTime.of(1, 2)))

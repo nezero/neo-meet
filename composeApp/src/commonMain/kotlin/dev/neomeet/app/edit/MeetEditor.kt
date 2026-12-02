@@ -306,6 +306,53 @@ class MeetEditor(
         return write("Remove result of ${session.swimmerName(entry.swimmer)} in event ${session.event(entry.eventId)?.number}") { store.deleteResult(entryId) }
     }
 
+    // --- Scratches and moving swimmers -----------------------------------------------------------
+
+    /** Withdraws a swimmer from an event (an SCR result). After seeding their lane stays, empty. */
+    fun scratch(entryId: EntryId): String? {
+        refresh()
+        val entry = session.entries.firstOrNull { it.id == entryId } ?: return "That entry no longer exists"
+        val existing = session.resultOf(entryId)
+        if (existing != null && existing.status != dev.neomeet.core.results.ResultStatus.SCRATCHED) return "${session.swimmerName(entry.swimmer)} has already swum this event"
+        if (existing != null) return null
+        return write("Scratch ${session.swimmerName(entry.swimmer)} from event ${session.event(entry.eventId)?.number}") {
+            store.saveResult(dev.neomeet.core.results.Result(entry, null, dev.neomeet.core.results.ResultStatus.SCRATCHED))
+        }
+    }
+
+    /** Takes a scratch back: the swimmer swims after all. */
+    fun unscratch(entryId: EntryId): String? {
+        refresh()
+        val entry = session.entries.firstOrNull { it.id == entryId } ?: return null
+        if (!session.isScratched(entryId)) return null
+        return write("Undo scratch of ${session.swimmerName(entry.swimmer)} in event ${session.event(entry.eventId)?.number}") { store.deleteResult(entryId) }
+    }
+
+    /**
+     * Puts a swimmer of a seeded event into [heat] and [lane]. If another swimmer is there, the two swap
+     * places (a swimmer not yet in a heat can only go to an empty lane). Refused once either has swum.
+     */
+    fun moveEntry(entryId: EntryId, heat: Int, lane: Int): String? {
+        refresh()
+        val entry = session.entries.firstOrNull { it.id == entryId } ?: return "That entry no longer exists"
+        val event = session.event(entry.eventId) ?: return "That event no longer exists"
+        if (!session.isSeeded(event.id)) return "Seed event ${event.number} first"
+        if (heat < 1) return "Heats are numbered from 1"
+        if (lane !in session.meet.pool.usableLanes) return "Lane $lane isn't used in this pool"
+        if (entry.heat == heat && entry.lane == lane) return null
+        val other = session.entriesFor(event.id).firstOrNull { it.id != entryId && it.heat == heat && it.lane == lane }
+        fun swum(e: Entry) = session.resultOf(e.id)?.let { it.status != dev.neomeet.core.results.ResultStatus.SCRATCHED } == true
+        if (swum(entry) || (other != null && swum(other))) return "This swim already has a result, so it can't move"
+        if (other != null && !entry.isSeeded) return "Heat $heat lane $lane is taken. Choose an empty lane."
+        val who = session.swimmerName(entry.swimmer)
+        val action = if (other == null) "Move $who to heat $heat lane $lane in event ${event.number}"
+        else "Swap $who and ${session.swimmerName(other.swimmer)} in event ${event.number}"
+        return write(action) {
+            other?.let { store.saveEntry(it.seededAt(entry.heat, entry.lane)) }
+            store.saveEntry(entry.seededAt(heat, lane))
+        }
+    }
+
     // --- Seeding --------------------------------------------------------------------------------
 
     /**
@@ -314,7 +361,7 @@ class MeetEditor(
      */
     fun seedEvents(eventIds: List<EventId>, method: SeedingMethod): String? {
         refresh()
-        val events = eventIds.distinct().mapNotNull(session::event).filter { session.resultsFor(it.id).isEmpty() }
+        val events = eventIds.distinct().mapNotNull(session::event).filter { !session.hasSwum(it.id) }
         if (events.isEmpty()) return null
         val action = if (events.size == 1) "Seed event ${events.single().number}" else "Seed ${plural(events.size, "event")}"
         return write(action) {
@@ -326,7 +373,7 @@ class MeetEditor(
     fun clearSeeding(eventId: EventId): String? {
         refresh()
         val event = session.event(eventId) ?: return null
-        if (session.resultsFor(eventId).isNotEmpty()) return "Event ${event.number} already has results, so its heats can't change"
+        if (session.hasSwum(eventId)) return "Event ${event.number} already has results, so its heats can't change"
         val seeded = session.entriesFor(eventId).filter { it.isSeeded }
         if (seeded.isEmpty()) return null
         return write("Clear seeding of event ${event.number}") { seeded.forEach { store.saveEntry(it.seededAt(null, null)) } }

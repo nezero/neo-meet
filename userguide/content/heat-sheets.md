@@ -25,14 +25,23 @@ Until an event is seeded, its heat sheet is a **preview**: it's worked out again
 
 After seeding:
 
-- An entry added later isn't in any heat. It's listed above the heats as **Not in a heat yet**. Reseed the event to place it, or leave it out.
+- An entry added later isn't in any heat. It's listed above the heats as **Not in a heat yet**. Place it in an empty lane (see [Moving swimmers by hand](#moving-swimmers-by-hand)), reseed the event, or leave it out.
 - Removing an entry leaves its lane empty; the other swimmers stay where they are.
 - Changing an entry's seed time doesn't move it.
 - Once an event has results, its heats can't be reseeded or cleared.
 
 Seeding many events at once is one change, so a single <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it.
 
-> **Note:** Moving a swimmer to another lane or heat by hand is planned.
+## Moving swimmers by hand
+
+Once an event is seeded, each row on the **Heat sheet** tab has a **Move…** button.
+
+1. Click **Move…** on the swimmer's row.
+2. Choose the heat, or **New heat** to add one after the last.
+3. Click a lane. Each lane shows who's in it. Choosing an occupied lane **swaps** the two swimmers; choosing an empty one just moves the swimmer.
+4. Click **Move**.
+
+Swimmers entered after seeding are listed above the heats with **Place in a lane…**: put them in an empty lane without reseeding everyone else. Swims that already have a result can't move.
 
 ## Standard seeding
 

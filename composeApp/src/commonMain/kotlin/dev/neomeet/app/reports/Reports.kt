@@ -92,14 +92,17 @@ object Reports {
         return listOf(heading) + listOfNotNull(waiting) + heats.map { heat ->
             Block.Table(
                 "Heat ${heat.number} of ${heats.size}", columns,
-                heat.lanes.map { (lane, entry) -> listOf("$lane") + swimmerCells(session, entry) },
+                heat.lanes.map { (lane, entry) ->
+                    val cells = listOf("$lane") + swimmerCells(session, entry)
+                    if (session.isScratched(entry.id)) cells.dropLast(1) + "SCR" else cells
+                },
                 details(session, event, heat.lanes.map { it.entry }),
             )
         }
     }
 
     private fun psychSheet(session: MeetSession, event: Event): List<Block> {
-        val entries = session.entriesFor(event.id)
+        val entries = session.entriesFor(event.id).filter { !session.isScratched(it.id) }
         if (entries.isEmpty()) return listOf(eventHeading(session, event), Block.Note("No entries"))
         // Fastest first, no-time entries last; equal times share a rank.
         val ranked = entries.sortedWith(compareBy(nullsLast()) { e: Entry -> session.effectiveSeed(e)?.hundredths })

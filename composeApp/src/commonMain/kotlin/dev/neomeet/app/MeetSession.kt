@@ -77,7 +77,7 @@ class MeetSession(
 
     /** Entries of a seeded event that aren't in a heat (added after seeding). */
     fun notInAHeat(eventId: EventId): List<Entry> =
-        if (!isSeeded(eventId)) emptyList() else entriesFor(eventId).filter { !it.isSeeded }
+        if (!isSeeded(eventId)) emptyList() else entriesFor(eventId).filter { !it.isSeeded && !isScratched(it.id) }
 
     /** Sessions and the events in each. */
     val schedule = Schedule(sessions, events)
@@ -207,8 +207,15 @@ class MeetSession(
         return converter.convert(seed, distance, event.stroke, from, meet.course)
     }
 
+    /** Seeds the event's entries (scratched ones are left out). Deterministic per event. */
     fun seed(eventId: EventId, method: SeedingMethod, random: Random = Random(eventId.hashCode())): List<Heat> =
-        Seeder(meet.pool, random = random).seed(entriesFor(eventId), method, ::effectiveSeed)
+        Seeder(meet.pool, random = random).seed(entriesFor(eventId).filter { !isScratched(it.id) }, method, ::effectiveSeed)
+
+    /** Scratched: withdrawn from the event (an SCR result), before or after seeding. */
+    fun isScratched(entryId: EntryId): Boolean = resultOf(entryId)?.status == dev.neomeet.core.results.ResultStatus.SCRATCHED
+
+    /** Whether the event has been (partly) swum: any result other than a scratch. Its heats are then fixed. */
+    fun hasSwum(eventId: EventId): Boolean = resultsFor(eventId).any { it.status != dev.neomeet.core.results.ResultStatus.SCRATCHED }
 
     /** Case-insensitive search on name, team code and team name. */
     fun searchAthletes(query: String): List<Athlete> {

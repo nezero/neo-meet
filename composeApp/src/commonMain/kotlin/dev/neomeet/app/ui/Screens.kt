@@ -231,7 +231,7 @@ internal fun SeedingBar(editor: MeetEditor, event: Event, method: SeedingMethod)
     val session = editor.session
     var failure by remember { mutableStateOf<String?>(null) }
     val seeded = session.isSeeded(event.id)
-    val hasResults = session.resultsFor(event.id).isNotEmpty()
+    val hasResults = session.hasSwum(event.id)
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             when {
@@ -286,7 +286,7 @@ private fun EventDetail(editor: MeetEditor, event: Event, onEdit: () -> Unit, on
         if (heatSheet) {
             val method = if (circle) SeedingMethod.Circle(3) else SeedingMethod.Standard
             SeedingBar(editor, event, method)
-            HeatSheet(session, event, method)
+            HeatSheet(editor, event, method)
         } else {
             EntryList(editor, event)
         }
@@ -310,7 +310,11 @@ private fun EntryList(editor: MeetEditor, event: Event) {
                 val name = session.swimmerName(entry.swimmer)
                 Row(Modifier.fillMaxWidth().clickable { mode = Mode.Editing(entry) }, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(name + if (entry.exhibition) "  (exhibition)" else "")
+                        val scratched = session.isScratched(entry.id)
+                        Text(
+                            name + (if (entry.exhibition) "  (exhibition)" else "") + (if (scratched) "  (scratched)" else ""),
+                            color = if (scratched) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        )
                         (entry.swimmer as? dev.neomeet.core.model.Swimmer.Relay)?.let { relay ->
                             Text(
                                 session.relaySwimmers(relay) ?: "Swimmers not chosen yet",
@@ -321,6 +325,12 @@ private fun EntryList(editor: MeetEditor, event: Event) {
                     }
                     Text(session.team(entry.teamId)?.code ?: "", Modifier.width(60.dp))
                     Text(entry.seedTime.formatSeed() + (entry.seedCourse?.let { " ${it.code}" } ?: ""), Modifier.width(100.dp), style = mono)
+                    val swum = session.resultOf(entry.id)?.let { it.status != dev.neomeet.core.results.ResultStatus.SCRATCHED } == true
+                    TextButton(
+                        onClick = { failure = if (session.isScratched(entry.id)) editor.unscratch(entry.id) else editor.scratch(entry.id) },
+                        enabled = !swum,
+                        modifier = Modifier.testTag("scratch $name"),
+                    ) { Text(if (session.isScratched(entry.id)) "Unscratch" else "Scratch") }
                     RowActions(name, onEdit = { mode = Mode.Editing(entry) }, onDelete = { mode = Mode.Deleting(entry) })
                 }
             }
@@ -341,18 +351,29 @@ private fun EntryList(editor: MeetEditor, event: Event) {
 }
 
 @Composable
-private fun HeatSheet(session: MeetSession, event: Event, method: SeedingMethod) {
+private fun HeatSheet(editor: MeetEditor, event: Event, method: SeedingMethod) {
+    val session = editor.session
     val heats = remember(session, event, method) { session.heats(event.id, method) }
     val waiting = remember(session, event) { session.notInAHeat(event.id) }
+    val seeded = session.isSeeded(event.id)
+    var moving by remember { mutableStateOf<Entry?>(null) }
     val mono = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         if (heats.isEmpty() && waiting.isEmpty()) item { Text("No entries to seed.", Modifier.padding(top = 16.dp)) }
-        if (waiting.isNotEmpty()) item(key = "waiting") {
-            Text(
-                "Not in a heat yet (entered after seeding): " + waiting.joinToString(", ") { session.swimmerName(it.swimmer) } +
-                    ". Reseed to place them, or leave them out.",
-                Modifier.padding(top = 12.dp).testTag("notInAHeat"), color = MaterialTheme.colorScheme.tertiary,
-            )
+        if (waiting.isNotEmpty()) {
+            item(key = "waiting") {
+                Text(
+                    "Not in a heat yet (entered after seeding). Place them in an empty lane, or reseed.",
+                    Modifier.padding(top = 12.dp).testTag("notInAHeat"), color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
+            items(waiting, key = { "w-${it.id.value}" }) { entry ->
+                val name = session.swimmerName(entry.swimmer)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, Modifier.weight(1f))
+                    TextButton(onClick = { moving = entry }, modifier = Modifier.testTag("move $name")) { Text("Place in a lane…") }
+                }
+            }
         }
         heats.forEach { heat ->
             item(key = "h${heat.number}") {
@@ -361,13 +382,64 @@ private fun HeatSheet(session: MeetSession, event: Event, method: SeedingMethod)
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
             }
             items(heat.lanes, key = { "h${heat.number}-${it.lane}" }) { (lane, entry) ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                val name = session.swimmerName(entry.swimmer)
+                val scratched = session.isScratched(entry.id)
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("$lane", Modifier.width(40.dp), style = mono)
-                    Text(session.swimmerName(entry.swimmer), Modifier.weight(1f))
+                    Text(name + if (scratched) "  (scratched)" else "", Modifier.weight(1f), color = if (scratched) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                     Text(session.team(entry.teamId)?.code ?: "", Modifier.width(60.dp))
-                    val seedLabel = entry.seedTime.formatSeed() + (entry.seedCourse?.let { " ${it.code}" } ?: "")
+                    val seedLabel = if (scratched) "SCR" else entry.seedTime.formatSeed() + (entry.seedCourse?.let { " ${it.code}" } ?: "")
                     Text(seedLabel, Modifier.width(100.dp), style = mono)
+                    if (seeded) {
+                        TextButton(onClick = { moving = entry }, enabled = !session.hasSwum(event.id), modifier = Modifier.testTag("move $name")) { Text("Move…") }
+                    }
                 }
+            }
+        }
+    }
+    moving?.let { entry -> MoveEntryDialog(editor, event, entry) { moving = null } }
+}
+
+/** Picks a heat and lane for a swimmer of a seeded event; a taken lane swaps the two swimmers. */
+@Composable
+private fun MoveEntryDialog(editor: MeetEditor, event: Event, entry: Entry, onClose: () -> Unit) {
+    val session = editor.session
+    val heats = session.heats(event.id)
+    val lastHeat = heats.maxOfOrNull { it.number } ?: 0
+    var heat by remember { mutableStateOf(entry.heat ?: 1) }
+    var lane by remember { mutableStateOf(entry.lane) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val name = session.swimmerName(entry.swimmer)
+    FormDialog("Move $name", onClose, onSave = {
+        val chosen = lane
+        if (chosen == null) message = "Choose a lane" else {
+            message = editor.moveEntry(entry.id, heat, chosen)
+            if (message == null) onClose()
+        }
+    }, error = message, saveLabel = "Move") {
+        ChoiceChips("Heat", (1..lastHeat + 1).toList(), heat, { if (it > lastHeat) "New heat $it" else "Heat $it" }, { heat = it })
+        Text("Lane", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val inHeat = heats.firstOrNull { it.number == heat }?.lanes.orEmpty().associate { it.lane to it.entry }
+        session.meet.pool.usableLanes.forEach { l ->
+            val occupant = inHeat[l]
+            val selected = l == lane
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+                    .clickable { lane = l }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .testTag("lane $l"),
+            ) {
+                Text("Lane $l", Modifier.width(80.dp))
+                Text(
+                    when {
+                        occupant == null -> "Empty"
+                        occupant.id == entry.id -> "$name (now)"
+                        !entry.isSeeded -> session.swimmerName(occupant.swimmer) + " (taken)"
+                        else -> session.swimmerName(occupant.swimmer) + " (swaps)"
+                    },
+                    color = if (occupant == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }

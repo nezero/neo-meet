@@ -134,8 +134,9 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P0** Entry grid: fast keyboard entry of athletes × events with live validation
 - [x] **P0** Import entries from Hy-Tek Team Manager files (`.hy3`, `.cl2`/SDIF, `.zip` entry bundles): File → Import Entries; matching, update on re-import
 - [ ] **P1** Check the importers against real Team Manager / SDIF exports (built from the SDIF v3 spec and the hytek-parser layouts; no real files tested yet)
-- [ ] **P0** Scratches (before seeding, and deck scratches after seeding) with "scratch rule" penalties
-- [ ] **P1** Late entries and deck entries after seeding (insert into empty lanes or reseed)
+- [x] **P0** Scratches (before seeding, and deck scratches after seeding): Scratch/Unscratch on entries, SCR on the Run screen
+- [ ] **P2** "Scratch rule" penalties (missed check-in/declared false start bars an athlete from later events)
+- [x] **P1** Late entries and deck entries after seeding (insert into empty lanes or reseed)
 - [ ] **P1** Proof-of-time / seed time verification against an imported times database
 - [ ] **P1** Bonus events (athletes who made a standard in another event)
 - [ ] **P1** Entry reports: entries by team, entries by event, athletes over entry limit, invoices
@@ -151,7 +152,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Finals selection from prelims, with swim-off detection for ties at the cut-off
 - [x] Finals entries seeded from prelim times (A final full, B final before it)
 - [x] **P0** Seeding screen: seed one, many, or all events; reseed; lock seeded heats (stored heat/lane per entry, schema v7)
-- [ ] **P0** Manual adjustments: drag a swimmer to another lane or heat, swap lanes, empty lanes
+- [x] **P0** Manual adjustments: move a swimmer to another lane or heat (or a new heat), swap lanes (Move… on the heat sheet)
 - [ ] **P1** Positive check-in (deck seeding): seed only athletes who checked in before the deadline
 - [ ] **P1** Seed heats slowest-first vs fastest-first, alternate lanes, seed by age group within the event
 - [ ] **P1** Swim-off events created from detected ties

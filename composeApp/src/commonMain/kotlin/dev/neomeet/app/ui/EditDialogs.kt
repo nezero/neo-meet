@@ -434,7 +434,7 @@ fun SeedEventsDialog(editor: MeetEditor, onClose: () -> Unit) {
     var reseed by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val inScope = (only?.let { session.schedule.eventsOf(it) } ?: session.events).filter { session.entriesFor(it.id).isNotEmpty() }
-    val swum = inScope.filter { session.resultsFor(it.id).isNotEmpty() }
+    val swum = inScope.filter { session.hasSwum(it.id) }
     val alreadySeeded = inScope.filter { it !in swum && session.isSeeded(it.id) }
     val toSeed = inScope.filter { it !in swum && (reseed || it !in alreadySeeded) }
     fun save() {

@@ -71,6 +71,15 @@ Some things are never allowed, and the entry isn't saved:
 - **Change an entry:** click it, or the pencil button on its row. You can change the swimmer, seed time, course and exhibition setting.
 - **Remove an entry:** click the bin button on its row and confirm. Any result for that swim is deleted too.
 
+## Scratches
+
+When a swimmer withdraws from an event, click **Scratch** on their row instead of removing the entry. The entry stays, marked **(scratched)**, and:
+
+- before seeding, they're left out of the heats and off the psych sheet;
+- after seeding (a deck scratch), their lane stays where it is and shows as scratched, so the other swimmers don't move.
+
+Click **Unscratch** if they swim after all. A swimmer who has already swum can't be scratched. On the **Run** screen, typing `SCR` in a lane does the same as **Scratch** (see [Running the meet](run.md)).
+
 ## Relay swimmers
 
 A relay entry can name who swims each leg, in order, and up to four alternates. You can leave the swimmers out until the coach declares them, or name only some of them.

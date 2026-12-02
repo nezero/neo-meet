@@ -276,6 +276,27 @@ class EditingUiTest {
         onNodeWithTag("points $code", useUnmergedTree = true).assertTextEquals("0")
     }
 
+    @Test fun scratchAndMoveFromTheEventsScreen() = withApp { file, editor ->
+        val e1 = dev.neomeet.core.model.EventId("E1")
+        val names = editor.session.entriesFor(e1).map { editor.session.swimmerName(it.swimmer) }
+        onNodeWithTag("scratch ${names[0]}").performClick()
+        onNodeWithText("${names[0]}  (scratched)").assertExists()
+        onNodeWithText("Heat sheet").performClick()
+        onNodeWithTag("Seed event").performClick()
+        onNodeWithText(names[0], substring = true).assertDoesNotExist()
+        val seeded = editor.session.heats(e1)
+        val first = seeded[0].lanes[0]
+        val target = seeded[0].lanes[1] // 8 swimmers left: one heat, so swap two lanes in it
+        val mover = editor.session.swimmerName(first.entry.swimmer)
+        onNodeWithTag("move $mover").performClick()
+        onNodeWithTag("Heat=New heat ${seeded.size + 1}").assertExists()
+        onNodeWithTag("lane ${target.lane}").performClick()
+        onNodeWithTag("save").performClick()
+        val moved = file.repository.entries().single { it.id == first.entry.id }
+        assertEquals(seeded[0].number to target.lane, moved.heat to moved.lane)
+        assertEquals(first.lane, file.repository.entries().single { it.id == target.entry.id }.lane, "swapped")
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()
