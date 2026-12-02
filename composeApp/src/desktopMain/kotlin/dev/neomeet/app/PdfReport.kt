@@ -8,8 +8,11 @@ import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.PDPageContentStream
 import org.apache.pdfbox.pdmodel.common.PDRectangle
-import org.apache.pdfbox.pdmodel.font.PDType1Font
-import org.apache.pdfbox.pdmodel.font.Standard14Fonts
+import org.apache.fontbox.ttf.TTFParser
+import org.apache.fontbox.ttf.TrueTypeFont
+import org.apache.pdfbox.io.RandomAccessReadBuffer
+import org.apache.pdfbox.pdmodel.font.PDFont
+import org.apache.pdfbox.pdmodel.font.PDType0Font
 import org.apache.pdfbox.printing.PDFPageable
 import java.awt.print.PrinterJob
 import java.nio.file.Path
@@ -21,12 +24,20 @@ import kotlin.io.path.createDirectories
  * Lays a [Report] out on pages and writes it as a PDF, or prints it. Printing sends the same PDF to
  * the printer, so paper and PDF match.
  *
- * Text uses the built-in PDF fonts (Helvetica), which need nothing installed and cover Western
- * European letters. Other characters print as "?" (embedding a Unicode font is a TODO).
+ * Text uses Liberation Sans (bundled, SIL Open Font License; the same letter widths as Helvetica and
+ * Arial), embedded in each PDF with only the letters it uses, so the PDF looks the same everywhere.
+ * It covers Latin (including Central European), Greek and Cyrillic; other letters print as "?".
  */
 class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
-    private val regular = PDType1Font(Standard14Fonts.FontName.HELVETICA)
-    private val bold = PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD)
+    /** The fonts of the document being built (embedded per document). */
+    private lateinit var regular: Font
+    private lateinit var bold: Font
+
+    /** An embedded font, and which characters it can show. */
+    private class Font(val pdf: PDFont, private val ttf: TrueTypeFont) {
+        private val cmap = ttf.getUnicodeCmapLookup()
+        fun canShow(codePoint: Int): Boolean = cmap.getGlyphId(codePoint) != 0
+    }
 
     private val margin = 40f
     private val headerHeight = 34f
@@ -64,8 +75,10 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
 
     /** The laid-out PDF. The caller closes it. */
     fun document(report: Report): PDDocument {
-        val pages = paginate(report.blocks)
         val doc = PDDocument()
+        regular = embed(doc, REGULAR)
+        bold = embed(doc, BOLD)
+        val pages = paginate(report.blocks)
         try {
             pages.forEachIndexed { i, layout ->
                 val page = PDPage(pageSize)
@@ -234,7 +247,7 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
         }
     }
 
-    private fun cells(out: PDPageContentStream, font: PDType1Font, columns: List<Column>, cells: List<String>, top: Float) {
+    private fun cells(out: PDPageContentStream, font: Font, columns: List<Column>, cells: List<String>, top: Float) {
         val total = columns.sumOf { it.width.toDouble() }.toFloat()
         val padding = 6f
         var x = left
@@ -249,15 +262,15 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
         }
     }
 
-    private fun text(out: PDPageContentStream, font: PDType1Font, size: Float, text: String, x: Float, y: Float, maxWidth: Float) {
+    private fun text(out: PDPageContentStream, font: Font, size: Float, text: String, x: Float, y: Float, maxWidth: Float) {
         out.beginText()
-        out.setFont(font, size)
+        out.setFont(font.pdf, size)
         out.newLineAtOffset(x, y)
         out.showText(fit(font, size, text, maxWidth))
         out.endText()
     }
 
-    private fun textRight(out: PDPageContentStream, font: PDType1Font, size: Float, text: String, x: Float, y: Float) {
+    private fun textRight(out: PDPageContentStream, font: Font, size: Float, text: String, x: Float, y: Float) {
         val safe = printable(font, text)
         text(out, font, size, safe, x - width(font, size, safe), y, Float.MAX_VALUE)
     }
@@ -269,10 +282,10 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
         out.stroke()
     }
 
-    private fun width(font: PDType1Font, size: Float, text: String) = font.getStringWidth(text) / 1000f * size
+    private fun width(font: Font, size: Float, text: String) = font.pdf.getStringWidth(text) / 1000f * size
 
     /** [text] shortened with "…" to fit [maxWidth]. */
-    private fun fit(font: PDType1Font, size: Float, text: String, maxWidth: Float): String {
+    private fun fit(font: Font, size: Float, text: String, maxWidth: Float): String {
         val safe = printable(font, text)
         if (width(font, size, safe) <= maxWidth) return safe
         var end = safe.length
@@ -280,14 +293,33 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
         return safe.take(end) + "…"
     }
 
-    /** Replaces characters the built-in font can't show with "?". */
-    private fun printable(font: PDType1Font, text: String): String = buildString {
-        text.forEach { c ->
-            append(if (runCatching { font.encode(c.toString()) }.isSuccess) c else '?')
+    /** Replaces characters the font can't show with "?". */
+    private fun printable(font: Font, text: String): String = buildString {
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            if (font.canShow(cp)) appendCodePoint(cp) else append('?')
+            i += Character.charCount(cp)
         }
     }
 
     companion object {
+        private const val REGULAR = "/fonts/LiberationSans-Regular.ttf"
+        private const val BOLD = "/fonts/LiberationSans-Bold.ttf"
+
+        /** Font files, read from the app once. */
+        private val fontBytes = mutableMapOf<String, ByteArray>()
+
+        private fun embed(doc: PDDocument, resource: String): Font {
+            val bytes = synchronized(fontBytes) {
+                fontBytes.getOrPut(resource) {
+                    PdfReport::class.java.getResourceAsStream(resource)?.use { it.readBytes() } ?: error("Missing font $resource")
+                }
+            }
+            val ttf = TTFParser().parse(RandomAccessReadBuffer(bytes))
+            return Font(PDType0Font.load(doc, ttf, true), ttf)
+        }
+
         /** US Letter in the US, Canada and other Letter countries; A4 elsewhere. */
         fun defaultPageSize(locale: Locale = Locale.getDefault()): PDRectangle =
             if (locale.country in setOf("US", "CA", "MX", "PH", "CL", "CO", "VE", "GT", "PR")) PDRectangle.LETTER else PDRectangle.A4

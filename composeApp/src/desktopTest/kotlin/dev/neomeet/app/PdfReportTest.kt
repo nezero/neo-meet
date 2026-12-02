@@ -75,14 +75,23 @@ class PdfReportTest {
         assertEquals(120, pages.sumOf { p -> p.lines().count { it.startsWith("Swimmer ") || Regex("""^\d+ Swimmer \d+$""").matches(it) } })
     }
 
-    @Test fun longTextIsShortenedAndUnknownLettersBecomeQuestionMarks() {
+    @Test fun namesInManyAlphabetsPrintAndLongTextIsShortened() {
         val columns = listOf(Column("Name", 1f), Column("Team", 1f))
-        val report = Report("Test", "Meet", "2026-12-12", listOf(Block.Table(null, columns, listOf(listOf("Žofia Łukasiewicz-" + "very long ".repeat(20), "李")))))
-        val text = pagesOf(report).single()
-        assertTrue("Žofia" in text, "Western European letters print")
-        assertTrue("?ukasiewicz" in text, "Ł isn't in the built-in font")
-        assertTrue("…" in text)
-        assertTrue("?" in text.lines().first { "?ukasiewicz" in it })
+        val names = listOf("Żofia Łukasiewicz", "Ayşe Şahin", "Анна Иванова", "Ελένη Παπαδοπούλου", "Nguyễn Thị Lan")
+        val rows = names.map { listOf(it, "AQ") } + listOf(listOf("Long " + "very long ".repeat(20), "李"))
+        val text = pagesOf(Report("Test", "Meet", "2026-12-12", listOf(Block.Table(null, columns, rows)))).single()
+        names.forEach { assertTrue(it in text, "$it prints") }
+        assertTrue("…" in text, "long text is shortened")
+        assertTrue(text.lines().any { it.trimEnd().endsWith("?") && it.startsWith("Long") }, "letters the font lacks print as ?")
+    }
+
+    @Test fun theFontIsEmbedded() {
+        val path = dir.resolve("font.pdf")
+        PdfReport().save(Report("Test", "Meet", "2026-12-12", listOf(Block.Note("Hello"))), path)
+        Loader.loadPDF(path.toFile()).use { doc ->
+            val fonts = doc.getPage(0).resources.fontNames.map { doc.getPage(0).resources.getFont(it) }
+            assertTrue(fonts.isNotEmpty() && fonts.all { it.isEmbedded && "LiberationSans" in it.name }, fonts.map { it.name }.toString())
+        }
     }
 
     @Test fun paperSizeFollowsTheCountry() {

@@ -74,3 +74,7 @@ written straight to disk, and there is no "Save" step. To carry on a meet on ano
 4. Run `./gradlew :data:generateCommonMainMeetDbSchema` to add the `<N+1>.db` snapshot, and commit it.
 5. `./gradlew check` checks that the old snapshot plus your migrations equals the new schema.
 6. If the change adds a field to a record, add it to the matching record in `data/.../history/Change.kt` **with a default value**, so older history still replays.
+
+## Third-party software
+
+The desktop app bundles, among its Kotlin/Compose libraries: Apache PDFBox (Apache License 2.0) for PDFs and printing, the SQLite JDBC driver (Apache License 2.0), and the Liberation Sans fonts (SIL Open Font License 1.1; see `composeApp/src/desktopMain/resources/fonts/LICENSE-LiberationSans.txt`).

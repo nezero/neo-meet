@@ -126,7 +126,7 @@ There's nothing to undo yet, or an editing window is open. Undo is also cleared 
 
 ## Some letters print as "?"
 
-The PDF font Neo Meet uses covers English and Western European letters. Names with other letters, such as Ł, Ş or Chinese characters, print with `?` in their place for now. The names are stored correctly in the meet.
+The font Neo Meet prints with covers Latin (including Central European and Vietnamese), Greek and Cyrillic letters. Names in other scripts, such as Chinese, Japanese or Korean, print with `?` in their place. The names are stored correctly in the meet.
 
 ## The print window doesn't appear, or nothing prints
 

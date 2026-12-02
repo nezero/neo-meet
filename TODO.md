@@ -66,7 +66,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 
 ## 0c. Laptop / deck workflow
 - [ ] **P0** Printing: heat sheets, lane timer sheets, results and labels straight to any system printer, plus PDF export (heat sheets and psych sheets done: File → Print or Save as PDF)
-- [ ] **P1** Embed a Unicode font in PDFs (today non-Western-European letters print as "?")
+- [x] **P1** Embed a Unicode font in PDFs (Liberation Sans: Latin incl. Central European, Vietnamese, Greek, Cyrillic)
+- [ ] **P2** CJK names in PDFs (needs a large font, or using one installed on the computer)
 - [ ] **P1** Second window on another screen: announcer view, scoreboard or results display for a projector/TV
 - [ ] **P1** Resilience: autosave every change, so a crash or lost power loses nothing; reopen the last meet on start
 - [ ] **P1** Serial (USB-to-RS232) and network connections to timing consoles, with port auto-detection

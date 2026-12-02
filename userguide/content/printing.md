@@ -41,6 +41,6 @@ Each event with results lists its swimmers by place, with their seed and final t
 
 Each lane gets its own page, listing every heat swum in that lane in order: event, heat, swimmer and team, with room to write three watch times. Only **seeded** events are included, because their heats are fixed. Events with entries that aren't seeded yet are listed at the start of the first page, so seed them before printing.
 
-> **Note:** Names are printed with the standard PDF font, which covers English and Western European letters (é, ñ, ö, ß…). Other letters, such as Ł or Chinese characters, print as `?` for now.
+> **Note:** Reports use the Liberation Sans font, which is built in and saved inside each PDF, so the PDF looks the same on any computer. It covers Latin letters, including Central European ones (é, ñ, ß, Ł, Ş, ő…), Vietnamese, Greek and Cyrillic. Characters it doesn't have, such as Chinese, Japanese or Korean, print as `?`.
 
 > **Tip:** The printed heat sheet matches the **Heat sheet** tab on the **Events** screen, so you can check an event on screen before printing.

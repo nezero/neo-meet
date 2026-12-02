@@ -124,7 +124,7 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - `reports/Reports.build(session, ReportRequest)` turns the meet into a `Report`: plain blocks (session/event `Heading`s, `Table`s with a caption, `Note`s), no page positions. Unit-test report **content** there (`ReportsTest`).
 - `PdfReport` (desktop, Apache PDFBox) does the page layout and writes the PDF; **printing sends that same PDF** (`PDFPageable` + `PrinterJob`), so paper and PDF match. Layout rules: a session starts a new page; headings never end a page; a heat (captioned table) stays whole when it fits and a moved heat repeats its event title "(continued)"; uncaptioned lists (psych sheet) split with their titles repeated. `PdfReportTest` checks the text of real PDFs (`PDFTextStripper`; note it lists the footer third).
 - Report kinds: heat sheet, psych sheet, results (events with results only; session headings without content are dropped), lane timer sheets (a level-1 heading per lane so each starts a page; `Table.writeIn` gives handwriting room; seeded events only).
-- Fonts are the built-in Helvetica (WinAnsi): characters it can't encode become "?". Paper: Letter in Letter countries, else A4 (`defaultPageSize`).
+- Fonts: Liberation Sans Regular/Bold (`desktopMain/resources/fonts`, SIL OFL; keep `LICENSE-LiberationSans.txt` with them), metric-compatible with Helvetica, embedded per document as a subset (`PDType0Font`). Characters without a glyph (checked in the font's Unicode cmap) print as "?" (CJK). Paper: Letter in Letter countries, else A4 (`defaultPageSize`).
 - To look at a page, `Screenshots.heatSheetPage` renders page 1 to PNG (`PDFRenderer`).
 
 ## Automatic backups (`composeApp/desktopMain/Backups.kt`)
