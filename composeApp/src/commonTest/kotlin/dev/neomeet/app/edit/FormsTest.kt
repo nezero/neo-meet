@@ -250,3 +250,56 @@ class SessionFormTest {
         assertEquals(SessionForm(number = "4", day = "2026-12-13"), SessionForm.next(listOf(last), meet))
     }
 }
+
+class EventSeriesFormTest {
+    private var ids = 0
+    private val newId = { EventId("n${++ids}") }
+    private val free50 = Event(EventId("x"), 1, EventGender.FEMALE, AgeGroup.andUnder(8), 50, Stroke.FREESTYLE)
+
+    @Test fun ageGroupsInTheUsualForms() {
+        assertEquals(AgeGroup.andUnder(8), parseAgeGroup("8&U"))
+        assertEquals(AgeGroup.andUnder(8), parseAgeGroup("8 & Under"))
+        assertEquals(AgeGroup.range(9, 10), parseAgeGroup(" 9-10 "))
+        assertEquals(AgeGroup.andOver(13), parseAgeGroup("13&O"))
+        assertEquals(AgeGroup.andOver(15), parseAgeGroup("15+"))
+        assertEquals(AgeGroup.range(10, 10), parseAgeGroup("10"))
+        assertEquals(AgeGroup.OPEN, parseAgeGroup("Open"))
+        listOf("", "12-11", "kids", "8&").forEach { assertNull(parseAgeGroup(it), it) }
+    }
+
+    @Test fun swimsInTheUsualForms() {
+        assertEquals(dev.neomeet.core.model.Swim(50, Stroke.FREESTYLE), parseSwim("50 free"))
+        assertEquals(dev.neomeet.core.model.Swim(100, Stroke.BACKSTROKE), parseSwim("100back"))
+        assertEquals(dev.neomeet.core.model.Swim(200, Stroke.MEDLEY), parseSwim("200 IM"))
+        assertEquals(dev.neomeet.core.model.Swim(100, Stroke.BUTTERFLY), parseSwim("100 Fly"))
+        assertEquals(dev.neomeet.core.model.Swim(400, Stroke.FREESTYLE), parseSwim("400 free relay"))
+        assertEquals(dev.neomeet.core.model.Swim(200, Stroke.MEDLEY), parseSwim("200 medley relay"))
+        listOf("free", "50", "50 crawl", "fifty free").forEach { assertNull(parseSwim(it), it) }
+    }
+
+    @Test fun validSeries() {
+        val form = EventSeriesForm(ageGroups = "8&U, 9-10", swims = "50 free; 50 back", firstNumber = "2")
+        val out = assertIs<FormResult.Valid<dev.neomeet.core.model.EventSeries.Outcome>>(form.validate(Course.SCY, listOf(free50), newId)).value
+        assertEquals(7, out.created.size, "2 genders × 2 ages × 2 swims, less the one already there")
+        assertEquals((2..8).toList(), out.created.map { it.number })
+        assertEquals(1, out.skipped.size)
+    }
+
+    @Test fun problemsArePerField() {
+        val errors = assertIs<FormResult.Invalid>(EventSeriesForm(genders = emptySet(), ageGroups = "8&U, tots", swims = "25 IM", firstNumber = "").validate(Course.SCY, emptyList(), newId)).errors
+        assertEquals("Choose at least one gender", errors[EventSeriesForm.GENDERS_FIELD])
+        assertEquals("Couldn't read \"tots\". Use forms like 8&U, 9-10, 15&O or Open", errors[EventSeriesForm.AGES_FIELD])
+        assertEquals("25 IM: An individual medley is at least 100", errors[EventSeriesForm.SWIMS_FIELD])
+        assertEquals("First event number is required", errors[EventSeriesForm.FIRST_NUMBER_FIELD])
+        val lcm = assertIs<FormResult.Invalid>(EventSeriesForm(ageGroups = "Open", swims = "100 free", isRelay = true, firstNumber = "1").validate(Course.LCM, emptyList(), newId)).errors
+        assertEquals("100 free: Each leg must be a whole number of 50 m lengths", lcm[EventSeriesForm.SWIMS_FIELD])
+    }
+
+    @Test fun clashesAndDuplicatesAreExplained() {
+        val clash = assertIs<FormResult.Invalid>(EventSeriesForm(ageGroups = "9-10", swims = "50 free", firstNumber = "1").validate(Course.SCY, listOf(free50), newId)).errors
+        assertEquals("Event 1 (Timed Finals) already exists. Start at 2 or choose free numbers", clash[EventSeriesForm.FIRST_NUMBER_FIELD])
+        val nothing = assertIs<FormResult.Invalid>(EventSeriesForm(genders = setOf(EventGender.FEMALE), ageGroups = "8&U", swims = "50 free", firstNumber = "5").validate(Course.SCY, listOf(free50), newId)).errors
+        assertEquals("All of these events are already in the meet", nothing[GENERAL_FIELD])
+        assertEquals(EventSeriesForm(firstNumber = "2"), EventSeriesForm.next(listOf(free50)))
+    }
+}

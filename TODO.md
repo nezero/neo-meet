@@ -102,7 +102,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Event model: number, gender (Girls/Boys/Women/Men/Mixed), age group, distance, stroke, relay, round, qualifying time
 - [x] Hy-Tek-style event titles ("Girls 11-12 100 Yard Freestyle")
 - [x] **P0** Event editor: add / edit / delete with validation (distance fits the pool, unique number per round, live event title)
-- [ ] **P0** Event bulk create ("add 8&U, 9-10, 11-12, 13-14 for 50/100 of every stroke")
+- [x] **P0** Event bulk create ("add 8&U, 9-10, 11-12, 13-14 for 50/100 of every stroke"): `EventSeries`, Events → Add several events at once
 - [ ] **P0** Rounds: timed finals, prelims → finals, prelims → semis → finals, with automatic finals events
 - [ ] **P0** Final formats: A final only; A/B; A/B/C; bonus heats; consolation finals
 - [ ] **P1** Combined events: several age groups or genders swim together, scored separately

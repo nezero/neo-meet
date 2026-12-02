@@ -152,6 +152,33 @@ fun <T> ChoiceChips(
     }
 }
 
+/** A labelled row of chips; any number can be selected. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> MultiChoiceChips(
+    label: String,
+    options: List<T>,
+    selected: Set<T>,
+    optionLabel: (T) -> String,
+    onChange: (Set<T>) -> Unit,
+    error: String? = null,
+) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            options.forEach { option ->
+                FilterChip(
+                    selected = option in selected,
+                    onClick = { onChange(if (option in selected) selected - option else selected + option) },
+                    label = { Text(optionLabel(option)) },
+                    modifier = Modifier.testTag("$label=${optionLabel(option)}"),
+                )
+            }
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
 /** Type to filter, then click a row. For lists too long for chips (teams, athletes). */
 @Composable
 fun <T> SearchPicker(

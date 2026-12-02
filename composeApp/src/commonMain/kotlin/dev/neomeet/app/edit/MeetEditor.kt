@@ -239,6 +239,25 @@ class MeetEditor(
         return write("$verb event ${event.number}: ${event.title(session.meet.course)}") { store.saveEvent(event) }
     }
 
+    /**
+     * Adds several new events in one action (see `EventSeries`), optionally at the end of a session.
+     * Refused if a number is already used in the same round.
+     */
+    fun addEvents(events: List<Event>, sessionId: SessionId? = null): String? {
+        refresh()
+        if (events.isEmpty()) return null
+        val taken = session.events.map { it.number to it.round }.toSet()
+        events.firstOrNull { (it.number to it.round) in taken }?.let { return "Event ${it.number} (${it.round.label}) already exists" }
+        val target = sessionId?.let { findSession(it) ?: return "That session no longer exists" }
+        val numbers = events.map { it.number }
+        val range = if (numbers.size == 1) "${numbers.single()}" else "${numbers.min()}–${numbers.max()}"
+        val action = "Add ${plural(events.size, "event")} ($range)" + (target?.let { " to session ${it.number}" } ?: "")
+        return write(action) {
+            events.forEach(store::saveEvent)
+            target?.let { store.saveSession(it.withEvents(events.map { e -> e.id })) }
+        }
+    }
+
     /** Deletes an event with all of its entries and results. */
     fun deleteEvent(id: EventId): String? {
         refresh()

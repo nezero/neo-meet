@@ -152,6 +152,7 @@ fun EventsScreen(editor: MeetEditor) {
     val session = editor.session
     var selectedId by remember { mutableStateOf(session.events.firstOrNull()?.id) }
     var mode by remember { mutableStateOf<Mode<Event>>(Mode.Idle) }
+    var addingSeries by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.width(380.dp).fillMaxHeight()) {
@@ -160,7 +161,7 @@ fun EventsScreen(editor: MeetEditor) {
                 AddButton("Add event") { mode = Mode.Editing(null) }
             }
             HorizontalDivider()
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 items(session.events, key = { it.id.value }) { event ->
                     val isSelected = event.id == selectedId
                     Row(
@@ -175,6 +176,10 @@ fun EventsScreen(editor: MeetEditor) {
                         Text("${session.entriesFor(event.id).size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+            }
+            HorizontalDivider()
+            TextButton(onClick = { addingSeries = true }, modifier = Modifier.padding(4.dp).testTag("Add several events")) {
+                Text("Add several events at once…")
             }
         }
         VerticalDivider()
@@ -203,6 +208,7 @@ fun EventsScreen(editor: MeetEditor) {
             )
         }
     }
+    if (addingSeries) EventSeriesDialog(editor) { addingSeries = false }
     failure?.let { MessageDialog("Couldn't delete event", it) { failure = null } }
 }
 

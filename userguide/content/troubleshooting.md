@@ -36,7 +36,11 @@ Each team needs its own code. Choose a different code, or edit the existing team
 
 ## "Event … already exists"
 
-Another event already has that number in the same round. Choose another number, or a different round if this is the final of an event with prelims.
+Another event already has that number in the same round. Choose another number, or a different round if this is the final of an event with prelims. When adding several events at once, change **First event number** to the number Neo Meet suggests.
+
+## "Couldn't read …" when adding several events
+
+An age group or swim isn't in a form Neo Meet understands. Age groups look like `8&U`, `9-10`, `13&O` or `Open`; swims look like `50 free`, `100 back`, `100 breast`, `100 fly` or `200 IM`. Separate them with commas.
 
 ## "Session number … is already used by …"
 

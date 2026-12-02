@@ -45,4 +45,27 @@ data class Event(
         append(' ').append(distance).append(' ').append(course.unitLabel)
         append(' ').append(stroke.label(isRelay))
     }
+
+    /** Same swim as [other] (gender, ages, distance, stroke, relay, round), whatever the number. */
+    fun sameSwimAs(other: Event): Boolean =
+        gender == other.gender && ageGroup == other.ageGroup && distance == other.distance &&
+            stroke == other.stroke && isRelay == other.isRelay && round == other.round
+
+    companion object {
+        /**
+         * Why [distance] can't be swum in [course], or `null` if it can: it must be whole pool lengths
+         * (per leg for relays), relays split into four legs, and an individual medley is at least 100.
+         */
+        fun distanceProblem(distance: Int, stroke: Stroke, isRelay: Boolean, course: Course): String? {
+            val unit = if (course.isYards) "yards" else "m"
+            return when {
+                distance <= 0 -> "The distance must be more than 0"
+                isRelay && distance % 4 != 0 -> "A relay distance must split into four equal legs"
+                (if (isRelay) distance / 4 else distance) % course.poolLength != 0 ->
+                    "${if (isRelay) "Each leg" else "The distance"} must be a whole number of ${course.poolLength} $unit lengths"
+                !isRelay && stroke == Stroke.MEDLEY && distance < 100 -> "An individual medley is at least 100"
+                else -> null
+            }
+        }
+    }
 }

@@ -143,6 +143,19 @@ class EditingUiTest {
         assertNull(file.verifyHistory())
     }
 
+    @Test fun addSeveralEventsAtOnce() = withApp { file, _ ->
+        onNodeWithTag("nav Events").performClick()
+        onNodeWithTag("Add several events").performClick()
+        type("Age groups", "8&U, 9-10")
+        type("Swims", "25 fly, 50 fly")
+        onNodeWithTag("seriesPreview").assertTextEquals("Creates 8 events, #25 Girls 8 & Under 25 Yard Butterfly to #32 Boys 9-10 50 Yard Butterfly.")
+        onNodeWithTag("Add to session=Session 2").performClick()
+        onNodeWithTag("save").performClick()
+        assertEquals(32, file.repository.events().size)
+        assertEquals((25..32).toList(), file.eventNumbers(2).takeLast(8))
+        assertEquals("Add 8 events (25–32) to session 2", file.repository.batches().last().description)
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

@@ -99,6 +99,25 @@ Go to the **Events** screen.
 
 As you fill in the window, the line **Shown as:** at the bottom shows the event's full name.
 
+### Adding several events at once
+
+Most meets swim the same strokes for every age group. Instead of adding them one by one, click **Add several events at once…** under the event list.
+
+![Adding girls' and boys' butterfly for three age groups in one go](images/app/event-series-dialog.png)
+
+| Field | Notes |
+|---|---|
+| Genders | Tick one or more. Girls and boys events alternate, girls first. |
+| Age groups | Separated by commas: `8&U` (8 & under), `9-10`, `13&O` or `15+` (& over), a single age like `10`, or `Open`. |
+| Type | **Individual** or **Relay**, for all of them. |
+| Swims | Separated by commas: a distance and a stroke, e.g. `50 free, 100 back, 100 breast, 100 fly, 200 IM`. For relays, `200 free` or `200 medley`. Each distance is checked against the pool, as for a single event. |
+| Round | The same round for all of them. |
+| First event number | The new events are numbered from here, one after another. It starts after the last event. |
+| Numbering | **Stroke by stroke** numbers every age group's 50 free, then every age group's 100 back, and so on. **Age group by age group** numbers all of 8 & under's events, then all of 9-10's, and so on. |
+| Add to session | Optional. The new events go at the end of that session. |
+
+The line at the bottom says how many events will be created and how they're numbered. Events the meet already has (same gender, ages, distance, stroke and round) are left out and don't use up a number. The whole set is one change, so a single <kbd>Ctrl</kbd>+<kbd>Z</kbd> removes it again.
+
 ## Sessions
 
 A session is a block of the meet with its own warm-up and start time, such as **Saturday Morning**. Each session holds its events in the order they're swum. Add your events first, then arrange them into sessions on the **Sessions** screen.

@@ -18,7 +18,10 @@ import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.model.Team
 import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.time.SwimTime
+import dev.neomeet.core.model.EventSeries
+import dev.neomeet.core.model.SeriesOrder
 import dev.neomeet.core.model.Session
+import dev.neomeet.core.model.Swim
 import dev.neomeet.core.model.SessionId
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -288,15 +291,7 @@ data class EventForm(
         val max = p.int(MAX_AGE_FIELD, maxAge, "Maximum age", 0..120, required = false)
         if (min != null && max != null && min > max) p.add(MAX_AGE_FIELD, "Maximum age is below the minimum age")
         val dist = p.int(DISTANCE_FIELD, distance, "Distance", 1..10_000)
-        if (dist != null) {
-            val unit = if (course.isYards) "yards" else "m"
-            when {
-                isRelay && dist % 4 != 0 -> p.add(DISTANCE_FIELD, "A relay distance must split into four equal legs")
-                (if (isRelay) dist / 4 else dist) % course.poolLength != 0 ->
-                    p.add(DISTANCE_FIELD, "${if (isRelay) "Each leg" else "The distance"} must be a whole number of ${course.poolLength} $unit lengths")
-                !isRelay && stroke == Stroke.MEDLEY && dist < 100 -> p.add(DISTANCE_FIELD, "An individual medley is at least 100")
-            }
-        }
+        if (dist != null) Event.distanceProblem(dist, stroke, isRelay, course)?.let { p.add(DISTANCE_FIELD, it) }
         val qt = SwimTime.parseSeed(qualifyingTime).getOrElse {
             p.add(QUALIFYING_FIELD, "Not a valid time. Type it like 1:05.39, or leave blank")
             null
@@ -449,5 +444,88 @@ data class SessionForm(
             number = ((sessions.maxOfOrNull { it.number } ?: 0) + 1).toString(),
             day = (sessions.maxByOrNull { it.number }?.day ?: meet.startDate).toString(),
         )
+    }
+}
+
+// --- Several events at once --------------------------------------------------------------------
+
+/** Reads one age group: `8&U`, `8 & under`, `9-10`, `13&O`, `15+`, `10`, `Open`. `null` if it can't. */
+fun parseAgeGroup(text: String): AgeGroup? {
+    val t = text.trim().lowercase().replace(" ", "")
+    if (t == "open") return AgeGroup.OPEN
+    Regex("""^(\d{1,3})(?:&u|&under|andunder|u|under)$""").matchEntire(t)?.let { return AgeGroup.andUnder(it.groupValues[1].toInt()) }
+    Regex("""^(\d{1,3})(?:&o|&over|andover|o|over|\+)$""").matchEntire(t)?.let { return AgeGroup.andOver(it.groupValues[1].toInt()) }
+    Regex("""^(\d{1,3})-(\d{1,3})$""").matchEntire(t)?.let {
+        val (a, b) = it.groupValues[1].toInt() to it.groupValues[2].toInt()
+        return if (a <= b) AgeGroup.range(a, b) else null
+    }
+    Regex("""^(\d{1,3})$""").matchEntire(t)?.let { val n = it.groupValues[1].toInt(); return AgeGroup.range(n, n) }
+    return null
+}
+
+/** Reads one swim: `50 free`, `100back`, `200 IM`, `100 fly`, `400 free relay`, `200 medley`. `null` if it can't. */
+fun parseSwim(text: String): Swim? {
+    val m = Regex("""^(\d{1,5})\s*([a-z .]+?)(?:\s*relay)?$""").matchEntire(text.trim().lowercase()) ?: return null
+    val stroke = when (m.groupValues[2].trim().replace(".", "")) {
+        "free", "fr", "freestyle" -> Stroke.FREESTYLE
+        "back", "bk", "backstroke" -> Stroke.BACKSTROKE
+        "breast", "br", "breaststroke" -> Stroke.BREASTSTROKE
+        "fly", "fl", "butterfly" -> Stroke.BUTTERFLY
+        "im", "medley", "individual medley" -> Stroke.MEDLEY
+        else -> return null
+    }
+    return Swim(m.groupValues[1].toInt(), stroke)
+}
+
+private fun items(text: String) = text.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+
+/** "Add several events": every combination of genders, age groups and swims, numbered in one go. */
+data class EventSeriesForm(
+    val genders: Set<EventGender> = setOf(EventGender.FEMALE, EventGender.MALE),
+    val ageGroups: String = "",
+    val swims: String = "",
+    val isRelay: Boolean = false,
+    val round: Round = Round.TIMED_FINAL,
+    val firstNumber: String = "",
+    val order: SeriesOrder = SeriesOrder.BY_STROKE,
+) {
+    fun validate(course: Course, existing: List<Event>, newId: () -> EventId): FormResult<EventSeries.Outcome> {
+        val p = Problems()
+        if (genders.isEmpty()) p.add(GENDERS_FIELD, "Choose at least one gender")
+        val ages = items(ageGroups).map { it to parseAgeGroup(it) }
+        when {
+            ages.isEmpty() -> p.add(AGES_FIELD, "Type at least one age group, e.g. 8&U, 9-10, 11-12, 13&O or Open")
+            ages.any { it.second == null } -> p.add(AGES_FIELD, "Couldn't read \"${ages.first { it.second == null }.first}\". Use forms like 8&U, 9-10, 15&O or Open")
+        }
+        val swimList = items(swims).map { it to parseSwim(it) }
+        when {
+            swimList.isEmpty() -> p.add(SWIMS_FIELD, "Type at least one swim, e.g. 50 free, 100 back, 200 IM")
+            swimList.any { it.second == null } -> p.add(SWIMS_FIELD, "Couldn't read \"${swimList.first { it.second == null }.first}\". Use forms like 50 free, 100 back, 100 breast, 100 fly, 200 IM")
+            else -> swimList.firstNotNullOfOrNull { (text, swim) ->
+                Event.distanceProblem(swim!!.distance, swim.stroke, isRelay, course)?.let { "$text: $it" }
+            }?.let { p.add(SWIMS_FIELD, it) }
+        }
+        val first = p.int(FIRST_NUMBER_FIELD, firstNumber, "First event number", 1..9999)
+        if (p.errors.isNotEmpty()) return FormResult.Invalid(p.errors)
+        val outcome = EventSeries(genders.sortedBy { it.ordinal }, ages.map { it.second!! }.distinct(), swimList.map { it.second!! }.distinct(), isRelay, round, first!!, order)
+            .generate(existing, newId)
+        when {
+            outcome.created.isEmpty() -> p.add(GENERAL_FIELD, "All of these events are already in the meet")
+            outcome.clashes(existing).isNotEmpty() -> p.add(
+                FIRST_NUMBER_FIELD,
+                "Event ${outcome.clashes(existing).first()} (${round.label}) already exists. Start at ${(existing.filter { it.round == round }.maxOfOrNull { it.number } ?: 0) + 1} or choose free numbers",
+            )
+        }
+        return p.result { outcome }
+    }
+
+    companion object {
+        const val GENDERS_FIELD = "genders"
+        const val AGES_FIELD = "ageGroups"
+        const val SWIMS_FIELD = "swims"
+        const val FIRST_NUMBER_FIELD = "firstNumber"
+
+        /** Starts numbering after the last event. */
+        fun next(events: List<Event>) = EventSeriesForm(firstNumber = ((events.maxOfOrNull { it.number } ?: 0) + 1).toString())
     }
 }

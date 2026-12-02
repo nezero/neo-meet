@@ -70,6 +70,13 @@ class Screenshots {
                 shot(out, "event-dialog")
                 onNodeWithText("Cancel").performClick()
 
+                onNodeWithTag("Add several events").performClick()
+                onNodeWithTag("Age groups").performTextInput("8&U, 9-10, 11-12")
+                onNodeWithTag("Swims").performTextInput("50 fly, 100 fly")
+                onNodeWithTag("Add to session=Session 2").performClick()
+                shot(out, "event-series-dialog")
+                onNodeWithText("Cancel").performClick()
+
                 onNodeWithTag("nav Sessions").performClick()
                 shot(out, "sessions")
                 onNodeWithTag("Add session").performClick()

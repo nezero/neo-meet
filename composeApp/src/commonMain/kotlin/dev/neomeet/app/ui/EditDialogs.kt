@@ -1,5 +1,6 @@
 package dev.neomeet.app.ui
 
+import dev.neomeet.core.model.SeriesOrder
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,7 @@ import dev.neomeet.app.edit.AthleteForm
 import dev.neomeet.app.edit.BackupSettingsForm
 import dev.neomeet.app.edit.EntryForm
 import dev.neomeet.app.edit.EventForm
+import dev.neomeet.app.edit.EventSeriesForm
 import dev.neomeet.app.edit.FormResult
 import dev.neomeet.app.edit.GENERAL_FIELD
 import dev.neomeet.app.edit.MeetEditor
@@ -303,6 +305,46 @@ fun BackupSettingsDialog(
 @Composable
 private fun Hint(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+// --- Several events ----------------------------------------------------------------------------
+
+/** Adds many events at once: every combination of genders, age groups and swims. */
+@Composable
+fun EventSeriesDialog(editor: MeetEditor, onClose: () -> Unit) {
+    val session = editor.session
+    val course = session.meet.course
+    var form by remember { mutableStateOf(EventSeriesForm.next(session.events)) }
+    var sessionChoice by remember { mutableStateOf<Session?>(null) }
+    val state = remember { FormState() }
+    fun save() = state.submit(form.validate(course, session.events, editor::newEventId), { editor.addEvents(it.created, sessionChoice?.id) }) { onClose() }
+
+    FormDialog("Add several events", onClose, ::save, state.message, saveLabel = "Add events") {
+        MultiChoiceChips("Genders", EventGender.entries, form.genders, ::eventGenderLabel, { form = form.copy(genders = it) }, state[EventSeriesForm.GENDERS_FIELD])
+        FormField("Age groups", form.ageGroups, { form = form.copy(ageGroups = it) }, state[EventSeriesForm.AGES_FIELD], ::save, hint = "e.g. 8&U, 9-10, 11-12, 13&O")
+        ChoiceChips("Type", listOf(false, true), form.isRelay, { if (it) "Relay" else "Individual" }, { form = form.copy(isRelay = it) })
+        FormField(
+            "Swims", form.swims, { form = form.copy(swims = it) }, state[EventSeriesForm.SWIMS_FIELD], ::save,
+            hint = if (form.isRelay) "e.g. 200 free, 200 medley" else "e.g. 50 free, 100 back, 100 breast, 100 fly, 200 IM",
+        )
+        ChoiceChips("Round", Round.entries, form.round, { it.label }, { form = form.copy(round = it) })
+        FieldRow { m ->
+            FormField("First event number", form.firstNumber, { form = form.copy(firstNumber = it) }, state[EventSeriesForm.FIRST_NUMBER_FIELD], ::save, m)
+            Column(m) { ChoiceChips("Numbering", SeriesOrder.entries, form.order, { it.label }, { form = form.copy(order = it) }) }
+        }
+        if (session.sessions.isNotEmpty()) {
+            ChoiceChips("Add to session", listOf<Session?>(null) + session.sessions, sessionChoice, { it?.let { s -> "Session ${s.number}" } ?: "None" }, { sessionChoice = it })
+        }
+        // Preview of what Save will create.
+        (form.validate(course, session.events) { dev.neomeet.core.model.EventId("preview") } as? FormResult.Valid)?.value?.let { out ->
+            val first = out.created.first()
+            val last = out.created.last()
+            val text = if (out.created.size == 1) "Creates 1 event: #${first.number} ${eventLabel(first, course)}" else
+                "Creates ${out.created.size} events, #${first.number} ${eventLabel(first, course)} to #${last.number} ${eventLabel(last, course)}"
+            val skipped = if (out.skipped.isEmpty()) "" else " ${out.skipped.size} already in the meet are left out."
+            Hint("$text.$skipped", Modifier.testTag("seriesPreview"))
+        }
+    }
 }
 
 // --- Session -----------------------------------------------------------------------------------

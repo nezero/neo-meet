@@ -314,6 +314,17 @@ class MeetEditorTest {
         assertNull(editor.renumberEventsInSwimmingOrder(), "nothing to do")
     }
 
+    @Test fun severalEventsAreOneUndoableAction() {
+        withSessions()
+        val series = dev.neomeet.core.model.EventSeries(
+            listOf(EventGender.FEMALE, EventGender.MALE), listOf(AgeGroup(9, 10)), listOf(dev.neomeet.core.model.Swim(50, Stroke.BUTTERFLY)), firstNumber = 4,
+        ).generate(session.events, editor::newEventId).created
+        assertUndoable("Add 2 events (4–5) to session 2") { editor.addEvents(series, SessionId("pm")) }
+        assertNull(editor.addEvents(series, SessionId("pm")))
+        assertEquals(series.map { it.id }, session.session(SessionId("pm"))!!.eventIds)
+        assertEquals("Event 4 (Timed Finals) already exists", editor.addEvents(listOf(series.first().copy(id = EventId("other"))), null))
+    }
+
     @Test fun sessionRules() {
         withSessions()
         assertEquals("Session number 1 is already used by Session 1: Morning", editor.saveSession(Session(SessionId("x"), 1, day)))
