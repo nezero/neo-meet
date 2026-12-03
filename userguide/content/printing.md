@@ -11,6 +11,8 @@ Neo Meet prints heat sheets, psych sheets, results and lane timer sheets straigh
    - **Results**: places and times of every event that has results.
    - **Lane Timer Sheets**: a page for each lane, for its timers.
    - **Team Scores**: the team standings (see [Team scores](scores.md)).
+   - **Entries by Team**: each team's swimmers and their events, for coaches to check.
+   - **Invoices**: what each team owes in entry fees.
 3. If the meet has [sessions](meet-setup.md#sessions), choose **Whole meet** or one session.
 4. For a heat sheet, choose the **Seeding**: **Standard**, or **Circle seed fastest 3 heats** (see [Heat sheets and seeding](heat-sheets.md)).
 5. Click **Print…** to choose a printer in your computer's print window, or **Save as PDF…** to choose where to save the file. A saved PDF opens straight away so you can check it.
@@ -42,6 +44,16 @@ Each event with results lists its swimmers by place, with their seed and final t
 ![A lane timer sheet](images/app/lane-sheet-page.png)
 
 Each lane gets its own page, listing every heat swum in that lane in order: event, heat, swimmer and team, with room to write three watch times. Only **seeded** events are included, because their heats are fixed. Events with entries that aren't seeded yet are listed at the start of the first page, so seed them before printing.
+
+## Entries by team
+
+A page per team, listing each swimmer (with their age) and their events with seed times, and heat and lane once seeded, then the team's relays with their swimmers. Send it to coaches to check their entries before the meet.
+
+## Invoices
+
+![The top of an invoice page](images/app/invoice-page.png)
+
+A page per team with entries, using the **Entry fees** in meet setup (see [Meet setup](meet-setup.md#meet-setup)): individual entries, relay entries, the athlete surcharge and the team fee, each with its quantity, price and amount, and the total. Every entry counts, including scratches and exhibition swims, as entry fees are usually owed once entered.
 
 > **Note:** Reports use the Liberation Sans font, which is built in and saved inside each PDF, so the PDF looks the same on any computer. It covers Latin letters, including Central European ones (é, ñ, ß, Ł, Ş, ő…), Vietnamese, Greek and Cyrillic. Characters it doesn't have, such as Chinese, Japanese or Korean, print as `?`.
 

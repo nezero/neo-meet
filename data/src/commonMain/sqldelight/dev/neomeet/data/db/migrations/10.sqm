@@ -1,0 +1,7 @@
+-- Version 10 → 11: entry fees.
+
+ALTER TABLE meet ADD COLUMN fee_individual INTEGER;
+ALTER TABLE meet ADD COLUMN fee_relay INTEGER;
+ALTER TABLE meet ADD COLUMN fee_athlete INTEGER;
+ALTER TABLE meet ADD COLUMN fee_team INTEGER;
+ALTER TABLE meet ADD COLUMN currency TEXT;

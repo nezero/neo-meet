@@ -128,6 +128,15 @@ fun MeetScreen(editor: MeetEditor, editing: Boolean, backupStatus: String? = nul
             Detail("Individual events per day", meet.maxIndividualEntriesPerDay?.toString() ?: "No limit")
             Detail("Relays per athlete", meet.maxRelaysPerAthlete?.toString() ?: "No limit")
             Detail("Team scoring", meet.scoring.label)
+            Detail(
+                "Entry fees",
+                if (meet.fees.isFree) "None" else listOfNotNull(
+                    meet.fees.perIndividualEntry.takeIf { it > 0 }?.let { "${meet.fees.format(it)} per entry" },
+                    meet.fees.perRelayEntry.takeIf { it > 0 }?.let { "${meet.fees.format(it)} per relay" },
+                    meet.fees.perAthlete.takeIf { it > 0 }?.let { "${meet.fees.format(it)} per athlete" },
+                    meet.fees.perTeam.takeIf { it > 0 }?.let { "${meet.fees.format(it)} per team" },
+                ).joinToString(", "),
+            )
             backupStatus?.let { Detail("Automatic backup", it) }
         }
     }

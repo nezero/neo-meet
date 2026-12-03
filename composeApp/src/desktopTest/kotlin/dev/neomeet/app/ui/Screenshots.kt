@@ -301,6 +301,20 @@ class Screenshots {
         }
     }
 
+    /** The first page of the invoices, with fees set on the sample meet. */
+    @Test fun invoicePage() {
+        val out = dir ?: return
+        out.mkdirs()
+        val sample = SampleMeet.create()
+        val fees = dev.neomeet.core.model.Fees(perIndividualEntry = 650, perRelayEntry = 1200, perAthlete = 300, perTeam = 5000)
+        val session = dev.neomeet.app.MeetSession(sample.copy(meet = sample.meet.copy(fees = fees)))
+        val report = dev.neomeet.app.reports.Reports.build(session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.INVOICES))
+        dev.neomeet.app.PdfReport(org.apache.pdfbox.pdmodel.common.PDRectangle.LETTER).document(report).use { doc ->
+            val image = org.apache.pdfbox.rendering.PDFRenderer(doc).renderImageWithDPI(0, 100f)
+            ImageIO.write(image.getSubimage(0, 0, image.width, image.height / 3), "png", File(out, "invoice-page.png"))
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

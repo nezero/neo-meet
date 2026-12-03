@@ -173,6 +173,12 @@ data class MeetRecord(
     val maxRelays: Int? = null,
     /** Team scoring preset name. Added in schema 8; `null` = the default. */
     val scoring: String? = null,
+    /** Entry fees in cents, and the currency symbol. Added in schema 11. */
+    val feeIndividual: Int = 0,
+    val feeRelay: Int = 0,
+    val feeAthlete: Int = 0,
+    val feeTeam: Int = 0,
+    val currency: String = "$",
 ) {
     fun toDomain() = Meet(
         name = name,
@@ -185,6 +191,7 @@ data class MeetRecord(
         maxIndividualEntriesPerDay = maxEntriesPerDay,
         maxRelaysPerAthlete = maxRelays,
         scoring = scoringPreset(scoring),
+        fees = dev.neomeet.core.model.Fees(feeIndividual, feeRelay, feeAthlete, feeTeam, currency),
     )
 
     companion object {
@@ -192,6 +199,7 @@ data class MeetRecord(
             m.name, m.startDate.toString(), m.endDate.toString(), m.ageUpDate.toString(), m.course.name,
             m.pool.laneCount, m.pool.firstLaneNumber, m.pool.excludedLanes.sorted(), m.maxIndividualEntriesPerAthlete,
             m.maxIndividualEntriesPerDay, m.maxRelaysPerAthlete, m.scoring.name,
+            m.fees.perIndividualEntry, m.fees.perRelayEntry, m.fees.perAthlete, m.fees.perTeam, m.fees.currency,
         )
     }
 }

@@ -147,6 +147,25 @@ class ReportsTest {
         assertEquals(session.entriesFor(EventId("E1")).size, report.tables().sumOf { it.rows.size })
     }
 
+    @Test fun invoicesAndEntriesByTeam() {
+        val snapshot = SampleMeet.create()
+        val priced = MeetSession(snapshot.copy(meet = snapshot.meet.copy(fees = dev.neomeet.core.model.Fees(perIndividualEntry = 500, perTeam = 2000))))
+        val invoices = Reports.build(priced, ReportRequest(ReportKind.INVOICES))
+        assertEquals(priced.teams.size, invoices.headings(1).size, "a page per team with entries")
+        val aq = invoices.tables().first()
+        val entries = priced.entries.count { it.teamId.value == "AQ" }
+        val fees = priced.meet.fees
+        assertEquals(listOf("Individual entries", "$entries", fees.format(500), fees.format(entries * 500)), aq.rows[0])
+        assertEquals(listOf("Total", "", "", fees.format(entries * 500 + 2000)), aq.rows.last())
+        assertEquals(listOf<Block>(Block.Note("This meet has no entry fees. Set them in meet setup.")), Reports.build(sample, ReportRequest(ReportKind.INVOICES)).blocks)
+
+        val byTeam = Reports.build(sample, ReportRequest(ReportKind.ENTRIES_BY_TEAM))
+        assertEquals(sample.teams.sortedBy { it.code }.map { "${it.code}  ${it.name}" }, byTeam.headings(1).map { it.text })
+        val swimmer = byTeam.tables().first()
+        assertTrue(swimmer.caption!!.endsWith(")") && ", " in swimmer.caption!!, swimmer.caption)
+        assertEquals(sample.entries.size, byTeam.tables().sumOf { it.rows.size })
+    }
+
     @Test fun aMeetWithoutEventsSaysSo() {
         val none = MeetSession(MeetSnapshot(small.meet))
         assertEquals(listOf<Block>(Block.Note("There are no events to print.")), Reports.build(none, ReportRequest(ReportKind.HEAT_SHEET)).blocks)

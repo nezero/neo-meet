@@ -18,6 +18,8 @@ data class Meet(
     val maxRelaysPerAthlete: Int? = null,
     /** How team scores are counted. */
     val scoring: dev.neomeet.core.scoring.ScoringPreset = dev.neomeet.core.scoring.ScoringPreset.DEFAULT,
+    /** Entry fees, for team invoices. */
+    val fees: Fees = Fees(),
 ) {
     init {
         require(maxIndividualEntriesPerDay == null || maxIndividualEntriesPerDay > 0)

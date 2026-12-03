@@ -95,7 +95,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P1** Renumber events in session order (one click, undoable)
 - [ ] **P2** Drag and drop to reorder events in a session, and to move them between sessions
 - [x] **P1** Entry limits per session and per day, plus relay-only limits (warnings; schema v6)
-- [ ] **P1** Entry fees (per individual event, relay, athlete surcharge, team fee) and entry deadlines
+- [ ] **P1** Entry fees (per individual event, relay, athlete surcharge, team fee) and entry deadlines. Done: fees and invoices (schema v11); to do: deadlines
 - [ ] **P1** Masters settings: age-up on Dec 31, relay age groups by summed age (72-99, 100-119…)
 - [ ] **P1** Multiple meet locations or pools (e.g. separate diving well)
 - [ ] **P2** Meet templates: clone an earlier meet's events and settings into a new meet
@@ -140,7 +140,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P1** Late entries and deck entries after seeding (insert into empty lanes or reseed)
 - [ ] **P1** Proof-of-time / seed time verification against an imported times database
 - [ ] **P1** Bonus events (athletes who made a standard in another event)
-- [ ] **P1** Entry reports: entries by team, entries by event, athletes over entry limit, invoices
+- [x] **P1** Entry reports: entries by team, entries by event (psych sheet), athletes over entry limit (Check meet), invoices
 - [ ] **P1** Import entries from CSV and spreadsheet templates
 - [ ] **P2** Online entry portal export/import
 

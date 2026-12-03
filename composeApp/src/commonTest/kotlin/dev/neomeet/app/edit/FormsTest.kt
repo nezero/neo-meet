@@ -370,3 +370,25 @@ class ResultInputTest {
         listOf("59.87", "DQ 1:02.34", "NS").forEach { assertTrue(parseResultInput(it) is ResultInput.Value) }
     }
 }
+
+class FeesFormTest {
+    @Test fun amounts() {
+        assertEquals(650, parseMoney("6.50"))
+        assertEquals(650, parseMoney("6,5"))
+        assertEquals(1200, parseMoney(" 12 "))
+        assertEquals(1205, parseMoney("$12.05"))
+        listOf("abc", "1.234", "-3", "").forEach { assertNull(parseMoney(it), it) }
+        assertEquals("6.50", moneyText(650))
+        assertEquals("", moneyText(0))
+    }
+
+    @Test fun feesInMeetSetup() {
+        val form = MeetForm(name = "M", startDate = "2026-12-12", feeIndividual = "6.50", feeTeam = "50", currency = "€")
+        val meet = assertIs<FormResult.Valid<Meet>>(form.validate()).value
+        assertEquals(dev.neomeet.core.model.Fees(650, 0, 0, 5000, "€"), meet.fees)
+        assertEquals("6.50", MeetForm.of(meet).feeIndividual)
+        assertEquals("50.00", MeetForm.of(meet).feeTeam)
+        val bad = assertIs<FormResult.Invalid>(form.copy(feeRelay = "lots").validate()).errors
+        assertEquals("Type an amount like 6.50, or leave it empty", bad[MeetForm.FEE_RELAY_FIELD])
+    }
+}

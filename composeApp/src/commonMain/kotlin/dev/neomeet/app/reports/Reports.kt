@@ -10,6 +10,7 @@ import dev.neomeet.core.model.SessionId
 import dev.neomeet.core.model.Swimmer
 import dev.neomeet.core.seeding.SeedingMethod
 import dev.neomeet.core.time.formatSeed
+import dev.neomeet.app.ui.eventLabel
 
 enum class ReportKind(val title: String) {
     /** Heats and lanes for every event, in swimming order. */
@@ -26,6 +27,12 @@ enum class ReportKind(val title: String) {
 
     /** Team standings: all events, then by gender and age group. */
     TEAM_SCORES("Team Scores"),
+
+    /** Each team's swimmers and their events, for coaches to check. */
+    ENTRIES_BY_TEAM("Entries by Team"),
+
+    /** What each team owes under the meet's entry fees, a page per team. */
+    INVOICES("Invoices"),
 }
 
 /** What to print: which report, for the whole meet or one session, and how heats are seeded. */
@@ -45,6 +52,8 @@ object Reports {
         val title = request.kind.title + (request.sessionId?.let { id -> session.session(id)?.let { " · Session ${it.number}" } } ?: "")
         val method = if (request.circleSeed) SeedingMethod.Circle(3) else SeedingMethod.Standard
         if (request.kind == ReportKind.TEAM_SCORES) return Report(title, meet.name, dates, teamScores(session))
+        if (request.kind == ReportKind.ENTRIES_BY_TEAM) return Report(title, meet.name, dates, entriesByTeam(session))
+        if (request.kind == ReportKind.INVOICES) return Report(title, meet.name, dates, invoices(session))
         if (request.kind == ReportKind.LANE_TIMER_SHEETS) {
             return Report(title, meet.name, dates, laneTimerSheets(session, groups(session, request.sessionId).flatMap { it.second }))
         }
@@ -54,7 +63,7 @@ object Reports {
                     ReportKind.HEAT_SHEET -> heatSheet(session, event, method)
                     ReportKind.PSYCH_SHEET -> psychSheet(session, event)
                     ReportKind.RESULTS -> results(session, event)
-                    ReportKind.LANE_TIMER_SHEETS, ReportKind.TEAM_SCORES -> emptyList()
+                    ReportKind.LANE_TIMER_SHEETS, ReportKind.TEAM_SCORES, ReportKind.ENTRIES_BY_TEAM, ReportKind.INVOICES -> emptyList()
                 }
             }
         }.dropHeadingsWithoutContent()
@@ -162,6 +171,54 @@ object Reports {
             if (rows.isEmpty()) null else listOf(Block.Heading("Lane $lane", "Write each swimmer's time from your watch", level = 1), Block.Table(null, columns, rows, writeIn = true))
         }.flatten()
         return listOfNotNull(note) + sheets.ifEmpty { listOf(Block.Note("No seeded heats to print. Seed the events first.")) }
+    }
+
+    /** A page per team: each swimmer (by name) and their events, then the team's relays. */
+    private fun entriesByTeam(session: MeetSession): List<Block> {
+        val teams = session.teams.sortedBy { it.code }.filter { t -> session.entries.any { it.teamId == t.id } }
+        if (teams.isEmpty()) return listOf(Block.Note("There are no entries yet."))
+        val columns = listOf(Column("Event", 0.6f, Align.RIGHT), Column("Swim", 3.6f), Column("Seed", 1.1f, Align.RIGHT), Column("Heat / lane", 1.1f, Align.RIGHT))
+        fun where(e: Entry) = e.heat?.let { "${it} / ${e.lane}" } ?: if (session.isScratched(e.id)) "scratched" else ""
+        return teams.flatMap { team ->
+            val swimmers = session.athletesOf(team.id).sortedBy { it.sortName }.mapNotNull { a ->
+                val entries = session.individualEntriesOf(a.id).mapNotNull { e -> session.event(e.eventId)?.let { it to e } }.sortedBy { it.first.number }
+                if (entries.isEmpty()) null else Block.Table(
+                    "${a.sortName} (${session.ageOf(a)})", columns,
+                    entries.map { (ev, e) -> listOf("${ev.number}", eventLabel(ev, session.meet.course), seedText(e), where(e)) },
+                )
+            }
+            val relays = session.entries.filter { it.teamId == team.id && it.swimmer is Swimmer.Relay }
+                .mapNotNull { e -> session.event(e.eventId)?.let { it to e } }.sortedBy { it.first.number }
+            val relayTable = relays.takeIf { it.isNotEmpty() }?.let { list ->
+                Block.Table(
+                    "Relays", columns,
+                    list.map { (ev, e) -> listOf("${ev.number}", eventLabel(ev, session.meet.course) + " '${(e.swimmer as Swimmer.Relay).letter}'", seedText(e), where(e)) },
+                    list.map { (_, e) -> session.relaySwimmers(e.swimmer as Swimmer.Relay) },
+                )
+            }
+            val count = session.entries.count { it.teamId == team.id }
+            listOf(Block.Heading("${team.code}  ${team.name}", "${swimmers.size} swimmers, $count entries", level = 1)) + swimmers + listOfNotNull(relayTable)
+        }
+    }
+
+    /** A page per team with entries: its invoice lines and total. */
+    private fun invoices(session: MeetSession): List<Block> {
+        val fees = session.meet.fees
+        if (fees.isFree) return listOf(Block.Note("This meet has no entry fees. Set them in meet setup."))
+        val snapshot = dev.neomeet.core.model.MeetSnapshot(session.meet, session.teams, session.athletes, session.events, session.entries, session.results, session.sessions)
+        val columns = listOf(Column("Item", 3f), Column("Quantity", 1f, Align.RIGHT), Column("Price", 1f, Align.RIGHT), Column("Amount", 1.2f, Align.RIGHT))
+        val invoices = session.teams.sortedBy { it.code }.map { it to dev.neomeet.core.model.Invoices.forTeam(snapshot, it.id) }.filter { it.second.lines.isNotEmpty() }
+        if (invoices.isEmpty()) return listOf(Block.Note("There are no entries yet."))
+        return invoices.flatMap { (team, invoice) ->
+            listOf(
+                Block.Heading("${team.code}  ${team.name}", "Invoice for entries", level = 1),
+                Block.Table(
+                    null, columns,
+                    invoice.lines.map { listOf(it.description, "${it.quantity}", fees.format(it.unitPrice), fees.format(it.amount)) } +
+                        listOf(listOf("Total", "", "", fees.format(invoice.total))),
+                ),
+            )
+        }
     }
 
     /** Standings for all events, then for each gender and age group (when the meet has more than one). */

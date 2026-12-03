@@ -104,6 +104,16 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
         }
         ChoiceChips("Lane numbering", listOf(1, 0), form.firstLane, { if (it == 1) "Starts at 1" else "Starts at 0" }, { form = form.copy(firstLane = it) })
         ChoiceChips("Team scoring", dev.neomeet.core.scoring.ScoringPreset.entries, form.scoring, { it.label }, { form = form.copy(scoring = it) })
+        Text("Entry fees (leave empty for none). Used for team invoices.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FieldRow { m ->
+            FormField("Per individual entry", form.feeIndividual, { form = form.copy(feeIndividual = it) }, state[MeetForm.FEE_INDIVIDUAL_FIELD], ::save, m, "0.00")
+            FormField("Per relay", form.feeRelay, { form = form.copy(feeRelay = it) }, state[MeetForm.FEE_RELAY_FIELD], ::save, m, "0.00")
+        }
+        FieldRow { m ->
+            FormField("Per athlete", form.feeAthlete, { form = form.copy(feeAthlete = it) }, state[MeetForm.FEE_ATHLETE_FIELD], ::save, m, "0.00")
+            FormField("Per team", form.feeTeam, { form = form.copy(feeTeam = it) }, state[MeetForm.FEE_TEAM_FIELD], ::save, m, "0.00")
+            FormField("Currency", form.currency, { form = form.copy(currency = it) }, null, ::save, m, "$")
+        }
         Text("Entry limits per athlete (individual events in total, individual events per day, relays). Leave empty for no limit.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FieldRow { m ->
             FormField("Individual events", form.maxIndividualEntries, { form = form.copy(maxIndividualEntries = it) }, state[MeetForm.MAX_ENTRIES_FIELD], ::save, m, "No limit")

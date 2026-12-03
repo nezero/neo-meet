@@ -123,6 +123,17 @@ private fun Problems.time(field: String, text: String): LocalTime? {
     }
 }
 
+/** "6.50", "6,5", "12" or "$6.50" → cents; `null` if it isn't an amount. */
+fun parseMoney(text: String): Int? {
+    // Strip a currency symbol, but not a minus sign: fees can't be negative.
+    val t = text.trim().trimStart { !it.isDigit() && it != '-' }.replace(',', '.')
+    val m = Regex("""^(\d{1,6})(?:\.(\d{1,2}))?$""").matchEntire(t) ?: return null
+    return m.groupValues[1].toInt() * 100 + m.groupValues[2].padEnd(2, '0').ifEmpty { "0" }.toInt()
+}
+
+/** Cents as typed in a form: 650 → "6.50", 0 → "". */
+fun moneyText(cents: Int): String = if (cents == 0) "" else "${cents / 100}.${(cents % 100).toString().padStart(2, '0')}"
+
 // --- Meet --------------------------------------------------------------------------------------
 
 data class MeetForm(
@@ -143,6 +154,12 @@ data class MeetForm(
     /** Blank means no limit. */
     val maxRelays: String = "",
     val scoring: dev.neomeet.core.scoring.ScoringPreset = dev.neomeet.core.scoring.ScoringPreset.DEFAULT,
+    /** Entry fees as typed, e.g. "6.50"; blank means none. */
+    val feeIndividual: String = "",
+    val feeRelay: String = "",
+    val feeAthlete: String = "",
+    val feeTeam: String = "",
+    val currency: String = "$",
 ) {
     fun validate(): FormResult<Meet> {
         val p = Problems()
@@ -163,6 +180,14 @@ data class MeetForm(
         val max = p.int(MAX_ENTRIES_FIELD, maxIndividualEntries, "Entry limit", 1..99, required = false)
         val perDay = p.int(MAX_PER_DAY_FIELD, maxEntriesPerDay, "Daily limit", 1..99, required = false)
         val relays = p.int(MAX_RELAYS_FIELD, maxRelays, "Relay limit", 1..99, required = false)
+        fun money(field: String, text: String): Int {
+            if (text.isBlank()) return 0
+            return parseMoney(text) ?: 0.also { p.add(field, "Type an amount like 6.50, or leave it empty") }
+        }
+        val fees = dev.neomeet.core.model.Fees(
+            money(FEE_INDIVIDUAL_FIELD, feeIndividual), money(FEE_RELAY_FIELD, feeRelay), money(FEE_ATHLETE_FIELD, feeAthlete), money(FEE_TEAM_FIELD, feeTeam),
+            currency.trim().take(3).ifEmpty { "$" },
+        )
         return p.result {
             Meet(
                 name = name.trim(),
@@ -175,6 +200,7 @@ data class MeetForm(
                 maxIndividualEntriesPerDay = perDay,
                 maxRelaysPerAthlete = relays,
                 scoring = scoring,
+                fees = fees,
             )
         }
     }
@@ -189,6 +215,10 @@ data class MeetForm(
         const val MAX_ENTRIES_FIELD = "maxIndividualEntries"
         const val MAX_PER_DAY_FIELD = "maxEntriesPerDay"
         const val MAX_RELAYS_FIELD = "maxRelays"
+        const val FEE_INDIVIDUAL_FIELD = "feeIndividual"
+        const val FEE_RELAY_FIELD = "feeRelay"
+        const val FEE_ATHLETE_FIELD = "feeAthlete"
+        const val FEE_TEAM_FIELD = "feeTeam"
 
         fun of(meet: Meet) = MeetForm(
             name = meet.name,
@@ -203,6 +233,11 @@ data class MeetForm(
             maxEntriesPerDay = meet.maxIndividualEntriesPerDay?.toString() ?: "",
             maxRelays = meet.maxRelaysPerAthlete?.toString() ?: "",
             scoring = meet.scoring,
+            feeIndividual = moneyText(meet.fees.perIndividualEntry),
+            feeRelay = moneyText(meet.fees.perRelayEntry),
+            feeAthlete = moneyText(meet.fees.perAthlete),
+            feeTeam = moneyText(meet.fees.perTeam),
+            currency = meet.fees.currency,
         )
     }
 }

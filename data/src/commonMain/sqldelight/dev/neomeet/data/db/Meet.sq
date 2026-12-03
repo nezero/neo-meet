@@ -15,15 +15,22 @@ CREATE TABLE meet (
     max_entries_per_day INTEGER,
     max_relays INTEGER,
     -- Added in schema 8: team scoring preset (ScoringPreset name); NULL = the default.
-    scoring TEXT
+    scoring TEXT,
+    -- Added in schema 11: entry fees in cents (NULL = none) and the currency symbol.
+    fee_individual INTEGER,
+    fee_relay INTEGER,
+    fee_athlete INTEGER,
+    fee_team INTEGER,
+    currency TEXT
 );
 
 get:
 SELECT * FROM meet WHERE id = 1;
 
 upsert:
-INSERT INTO meet (id, name, start_date, end_date, age_up_date, course, lane_count, first_lane, excluded_lanes, max_individual_entries, max_entries_per_day, max_relays, scoring)
-VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO meet (id, name, start_date, end_date, age_up_date, course, lane_count, first_lane, excluded_lanes, max_individual_entries, max_entries_per_day, max_relays, scoring,
+    fee_individual, fee_relay, fee_athlete, fee_team, currency)
+VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     name = excluded.name,
     start_date = excluded.start_date,
@@ -36,4 +43,9 @@ ON CONFLICT (id) DO UPDATE SET
     max_individual_entries = excluded.max_individual_entries,
     max_entries_per_day = excluded.max_entries_per_day,
     max_relays = excluded.max_relays,
-    scoring = excluded.scoring;
+    scoring = excluded.scoring,
+    fee_individual = excluded.fee_individual,
+    fee_relay = excluded.fee_relay,
+    fee_athlete = excluded.fee_athlete,
+    fee_team = excluded.fee_team,
+    currency = excluded.currency;
