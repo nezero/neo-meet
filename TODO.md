@@ -142,7 +142,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Proof-of-time / seed time verification against an imported times database
 - [ ] **P1** Bonus events (athletes who made a standard in another event)
 - [x] **P1** Entry reports: entries by team, entries by event (psych sheet), athletes over entry limit (Check meet), invoices
-- [ ] **P1** Import entries from CSV and spreadsheet templates. Done: individual entries from CSV (`EntriesCsv`, by event number); to do: relays, an .xlsx template
+- [ ] **P1** Import entries from CSV and spreadsheet templates. Done: individual and relay entries from CSV (`EntriesCsv`, by event number); to do: an .xlsx template
 - [ ] **P2** Online entry portal export/import
 
 ## 5. Seeding
@@ -192,7 +192,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 
 ## 8. Records and time standards
 - [x] **P1** Records database: meet, pool, team, LSC, national; by course, gender, age group, event (record sets in the meet file, schema v14; Meet → Records)
-- [ ] **P1** Import records (Hy-Tek `.rec`, CSV) and export updated records after the meet. Done: CSV import/export; to do: Hy-Tek `.rec`
+- [ ] **P1** Import records (Hy-Tek `.rec`, CSV) and export updated records after the meet. Done: CSV import/export, Masters records files (INAT/IWRL `.scy/.scm/.lcm`); to do: Hy-Tek `.rec` (layout not published: needs a real sample file)
 - [x] **P1** Record-broken report and automatic record updates (with approval): Records window, "Update records", results notes
 - [ ] **P1** Time standards database (AAAA…B, JO cuts, sectionals); import from `.st2` / CSV
 - [ ] **P1** Achieved-standards report per athlete

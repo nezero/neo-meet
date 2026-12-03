@@ -51,7 +51,21 @@ AQ,Aqua Comets,Adams,Ava,F,2014-03-02,7,NT,
 | team_name, preferred_name, registration_id | Optional |
 | exhibition | Optional: `yes` for an exhibition swim |
 
-A swimmer with several entries has one line per entry. Unlike Hy-Tek and SDIF files, a spreadsheet names the **event number**, so the entry goes into the meet's event with that number (its first round). Relays can't be imported from a spreadsheet yet. Save the file as "CSV UTF-8" if names have accents.
+A swimmer with several entries has one line per entry. Unlike Hy-Tek and SDIF files, a spreadsheet names the **event number**, so the entry goes into the meet's event with that number (its first round). Save the file as "CSV UTF-8" if names have accents.
+
+### Relays in a spreadsheet
+
+Add a `relay` column and, for the swimmers, `leg1` to `leg4`. A relay's line gives the team, the event number, the seed time and the relay letter, and leaves the swimmer columns empty:
+
+```
+team,last_name,first_name,gender,birth_date,event,seed_time,relay,leg1,leg2,leg3,leg4
+AQ,,,,,12,2:05.40,A,"Adams, Ava",Mia Baker,Zoe Chen,Ivy Diaz
+AQ,,,,,12,NT,B,,,,
+```
+
+- Write each swimmer as `Last, First` (in quotes) or `First Last`. Leave the legs empty to enter the relay without swimmers.
+- A swimmer is found among the team's swimmers in the same file, or else among the team's swimmers already in the meet. A swimmer who's in neither is left off and listed in the summary, since the file has no birth date to add them with.
+- A relay line for an individual event, or a swimmer's line for a relay, isn't imported.
 
 ## Importing the same file again
 

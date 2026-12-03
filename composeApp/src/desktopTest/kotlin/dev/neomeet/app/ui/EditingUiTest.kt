@@ -42,10 +42,10 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class EditingUiTest {
 
-    private fun withApp(test: ComposeUiTest.(MeetFile, MeetEditor) -> Unit) = runComposeUiTest {
+    private fun withApp(csvFiles: CsvFiles? = null, test: ComposeUiTest.(MeetFile, MeetEditor) -> Unit) = runComposeUiTest {
         MeetFile.inMemory(SampleMeet.create()).use { file ->
             val editor = MeetEditor(RepositoryStore(file.repository))
-            setContent { App(editor) }
+            setContent { App(editor, csvFiles = csvFiles) }
             test(file, editor)
         }
     }
@@ -475,6 +475,27 @@ class EditingUiTest {
         onNodeWithTag("broken ${record.id.value}").assertExists()
         onNodeWithTag("Update records").performClick()
         assertEquals(dev.neomeet.core.time.SwimTime.of(1, 15), file.repository.records().single().time)
+    }
+
+    /** A [CsvFiles] that "picks" [name] with [text] and remembers the extensions offered. */
+    private class FakeFiles(val name: String, val text: String) : CsvFiles {
+        var offered: List<String> = emptyList()
+        override fun pickCsv(extensions: List<String>): Pair<String, String> { offered = extensions; return name to text }
+        override fun saveCsv(suggestedName: String, text: String): String? = null
+    }
+
+    @Test fun mastersRecordFilesImport() {
+        val files = FakeFiles("INAT.scy", "WOMEN,25-29,100  Y.  FREE,SHEILA TAORMINA, 03-18-95, 57.76")
+        withApp(files) { file, _ ->
+            onNodeWithTag("nav Meet").performClick()
+            onNodeWithTag("Records").performClick()
+            onNodeWithTag("Import records").performClick()
+            assertTrue("scy" in files.offered && "csv" in files.offered)
+            val record = file.repository.records().single()
+            assertEquals("National", record.set)
+            assertEquals(dev.neomeet.core.model.Course.SCY, record.course)
+            onNodeWithText("Imported 1 records from INAT.scy.", substring = true).assertExists()
+        }
     }
 
     @Test fun timeStandardsWindowAndRunScreenFlag() = withApp { file, editor ->

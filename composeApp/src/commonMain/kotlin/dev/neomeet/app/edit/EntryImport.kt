@@ -65,11 +65,13 @@ object EntryImport {
         for (a in file.athletes) {
             val existing = session.athletes.firstOrNull { m ->
                 (a.registrationId != null && m.registrationId.equals(a.registrationId, ignoreCase = true)) ||
-                    (m.lastName.equals(a.lastName, ignoreCase = true) && m.firstName.equals(a.firstName, ignoreCase = true) && m.birthDate == a.birthDate)
+                    (m.lastName.equals(a.lastName, ignoreCase = true) && m.firstName.equals(a.firstName, ignoreCase = true) &&
+                        // Without a birth date (a relay leg named in a CSV), the team has to match instead.
+                        (m.birthDate == a.birthDate || a.birthDate == null && m.teamId == teamOf(a.teamCode)))
             }
             when {
                 existing != null -> { athleteIds[a.key] = existing.id; known++ }
-                a.birthDate == null -> skipped += "${a.firstName} ${a.lastName}: no birth date in the file, so they weren't added"
+                a.birthDate == null -> skipped += "${a.firstName} ${a.lastName} (${a.teamCode}): not in the meet, and the file has no birth date to add them with"
                 teamOf(a.teamCode) == null -> skipped += "${a.firstName} ${a.lastName}: their team ${a.teamCode} isn't in the file"
                 else -> {
                     val athlete = Athlete(AthleteId(newId()), a.firstName, a.lastName, a.gender, a.birthDate!!, teamOf(a.teamCode)!!, a.preferredName, a.registrationId)
@@ -91,6 +93,10 @@ object EntryImport {
                 skipped += "${describe(imported, file, ::nameOf, athleteIds)}: no ${imported.event.describe()} in this meet"
                 null
             } ?: continue
+            if (event.isRelay != (imported is ImportedEntry.Relay)) {
+                skipped += "${describe(imported, file, ::nameOf, athleteIds)}: event ${event.number} is ${if (event.isRelay) "a relay" else "an individual event"}"
+                continue
+            }
             val inEvent = planned.values.filter { it.eventId == event.id }
             val course = imported.seedCourse?.takeIf { it != meetCourse }
             when (imported) {

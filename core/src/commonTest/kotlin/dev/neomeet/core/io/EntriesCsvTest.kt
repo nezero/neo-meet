@@ -42,4 +42,28 @@ class EntriesCsvTest {
         assertEquals(3, EntryFiles.read(text).entries.size)
         assertEquals(listOf("The first line must name the columns; missing: birth_date, event, seed_time"), EntriesCsv.read("team,last_name,first_name,gender\nAQ,A,B,F").problems)
     }
+
+    @Test fun relayLinesNameTheirLegs() {
+        val file = EntriesCsv.read(
+            """
+            team,last_name,first_name,gender,birth_date,event,seed_time,relay,leg1,leg2,leg3,leg4
+            AQ,,,,,9,2:05.00,A,"Adams, Ava",Ben Brown,,
+            AQ,Adams,Ava,F,2014-03-02,1,1:05.30,,,,,
+            AQ,,,,,9,,B,,,,
+            AQ,,,,,9,,AB,,,,
+            AQ,,,,,9,,C,Cher,,,
+            """.trimIndent(),
+        )
+        val relays = file.entries.filterIsInstance<ImportedEntry.Relay>()
+        assertEquals(listOf('A', 'B'), relays.map { it.letter })
+        val a = relays.first()
+        assertEquals(9 to SwimTime.parse("2:05.00"), a.event.number to a.seedTime)
+        assertTrue(a.event.isRelay && a.event.byNumberOnly)
+        val ava = file.athletes.first { it.firstName == "Ava" }
+        assertEquals(ava.key, a.legs[0], "a leg who has her own line is that swimmer, wherever the line is")
+        val ben = file.athletes.single { it.key == a.legs[1] }
+        assertEquals(Triple("Ben", "Brown", null), Triple(ben.firstName, ben.lastName, ben.birthDate))
+        assertEquals(emptyList(), relays[1].legs)
+        assertEquals(listOf("Line 5: relay must be a letter, like A", "Line 6: relay swimmer \"Cher\" needs a first and last name"), file.problems)
+    }
 }

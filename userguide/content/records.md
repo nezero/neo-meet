@@ -11,7 +11,7 @@ On the **Meet** screen, click **Records** (or find "Records…" in the [command 
 - Records are grouped by their **set**: Meet, Pool, Team, or whatever you call a list.
 - **Add record** adds one: the set, gender, age group (minimum and maximum age, empty for no limit), distance, individual or relay, stroke, course, time, and optionally who holds it, their team and the date.
 - **Edit** and **Delete** change or remove a record.
-- **Import CSV…** reads records from a spreadsheet file, and **Export CSV…** saves them (see [Records files](#records-files)).
+- **Import…** reads records from a spreadsheet file or a Masters records file, and **Export CSV…** saves them (see [Records files](#records-files)).
 
 A record counts for an event when the gender, age group, distance, stroke, individual/relay and course all match the event in the meet's course.
 
@@ -47,4 +47,17 @@ Pool,X,,,200,IM,yes,LCM,1:55.00,Riptide 'A',RT,
 
 Lines that can't be read are skipped and listed after the import. Importing adds the file's records to the meet's; it doesn't replace them.
 
-> **Note:** Hy-Tek `.rec` record files are planned. For cut times such as AAAA, see [Time standards](standards.md).
+### Masters records files
+
+**Import…** also reads the Masters records files that Hy-Tek Meet Manager uses, such as the US Masters national records (`INAT.scy`, `RNAT.lcm`) and Masters world records (`IWRL.lcm`, `RWRL.scm`):
+
+```
+WOMEN,25-29,100  M.  FREE,SHEILA TAORMINA, 03-18-95, 57.76
+WOMEN,200  M.   FREE,100-119,OREGON, SHANNON HERINGER, GRACIE GODDARD, LEISSA MILLS, LINDA FINLEY, 08-23-92, 1:52.47
+```
+
+- The course comes from the file's extension: `.scy`, `.scm` or `.lcm`.
+- The set is **World** for `IWRL` and `RWRL` files, **National** for `INAT` and `RNAT`, and otherwise the file's name.
+- A relay record's holder is its four swimmers, and its team the club. Relay age groups are summed ages, as in a [Masters meet](meet-setup.md#masters-meets).
+
+> **Note:** Hy-Tek's own `.rec` record files aren't supported: their layout isn't published. Export the records to CSV from the program that made them, if it can. For cut times such as AAAA, see [Time standards](standards.md).

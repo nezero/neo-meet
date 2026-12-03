@@ -25,7 +25,8 @@ The first preview of Neo Meet.
 - **Athlete achievements.** The athlete details show the time dropped from each seed time, standards achieved and records broken. See [Athletes](main-window.md#athletes).
 - **Seeding rules per event.** Swim an event fastest heat first, put exhibition swims in the slowest heats, choose how many heats are circle-seeded, leave lanes empty or use every other lane, and seed each age group in heats of its own. See [Seeding rules](heat-sheets.md#seeding-rules).
 - **Masters meets.** Relay age groups by the swimmers' summed age, with warnings, and ages on December 31. See [Masters meets](meet-setup.md#masters-meets).
-- **Spreadsheet entries.** Import individual entries from a CSV file, matched to events by number. See [Spreadsheet entries](importing.md#spreadsheet-entries).
+- **Spreadsheet entries.** Import individual and relay entries from a CSV file, matched to events by number. See [Spreadsheet entries](importing.md#spreadsheet-entries).
+- **Masters records files.** Import US Masters national and Masters world records from the files Hy-Tek uses (`INAT.scy`, `IWRL.lcm`…). See [Masters records files](records.md#masters-records-files).
 - **Time standards.** Keep cuts such as BB, A or Sectionals (or import them from a CSV file); the Run screen, results, heat sheets and psych sheets show the standard each swim or seed time achieves. See [Time standards](standards.md).
 - **Official results.** When every lane has a result, **Results official, next event** locks the event's results and moves on; printed results mark the others unofficial. See [Official results](run.md#official-results).
 - **Records.** Keep meet, pool and team records (or import them from a CSV file); a record-breaking time is flagged as it's entered, heat sheets and results show records, and broken records can be updated in one click. See [Records](records.md).

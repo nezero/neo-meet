@@ -61,6 +61,29 @@ class EntryImportTest {
         assertNull(file.verifyHistory())
     }
 
+    @Test fun csvRelaysMatchTheirLegs() {
+        val relayEvent = dev.neomeet.core.model.Event(dev.neomeet.core.model.EventId("R1"), 90, EventGender.FEMALE, AgeGroup.OPEN, 200, Stroke.FREESTYLE, isRelay = true)
+        assertNull(editor.saveEvent(relayEvent))
+        val team = session.teams.first()
+        val (a, b) = session.athletes.filter { it.teamId == team.id && it.gender == Gender.FEMALE }
+        val csv = dir.resolve("relays.csv")
+        csv.toFile().writeText(
+            "team,last_name,first_name,gender,birth_date,event,seed_time,relay,leg1,leg2,leg3\n" +
+                "${team.code},,,,,90,1:59.00,A,\"${a.lastName}, ${a.firstName}\",${b.firstName} ${b.lastName},Nobody Here\n" +
+                "${team.code},,,,,3,,B,,,\n",
+        )
+        val plan = EntryImport.plan(session, EntryFileLoader.load(csv), "relays.csv", newId)
+        val relay = plan.newEntries.single().swimmer as Swimmer.Relay
+        assertEquals(listOf(a.id, b.id), relay.legs)
+        assertEquals(team.id to 'A', relay.teamId to relay.letter)
+        assertEquals(SwimTime.parse("1:59.00"), plan.newEntries.single().seedTime)
+        assertTrue(plan.newAthletes.isEmpty())
+        assertTrue(plan.skipped.any { "Nobody Here (${team.code}): not in the meet" in it }, plan.skipped.toString())
+        assertTrue(plan.skipped.any { "event 3 is an individual event" in it }, plan.skipped.toString())
+        assertNull(editor.importEntries(plan))
+        assertNull(file.verifyHistory())
+    }
+
     // Sample meet: event 3 is Girls 11-12 100 Yard Freestyle; there's no 400 IM.
     private val free = ImportedEvent(3, EventGender.FEMALE, AgeGroup.range(11, 12), 100, Stroke.FREESTYLE, false)
     private val missing = ImportedEvent(40, EventGender.FEMALE, AgeGroup.range(11, 12), 400, Stroke.MEDLEY, false)
@@ -90,7 +113,7 @@ class EntryImportTest {
         assertEquals("E3", plan.newEntries.single { (it.swimmer as Swimmer.Individual).athleteId == nina }.eventId.value, "event 99 in the file is event 3 here")
         // The known swimmer's entry is new, or an update of the one they have.
         assertEquals(1, (plan.newEntries + plan.changedEntries).count { (it.swimmer as Swimmer.Individual).athleteId == known.id })
-        assertTrue(plan.skipped.any { "Olga Orr: no birth date" in it })
+        assertTrue(plan.skipped.any { "Olga Orr (NM): not in the meet, and the file has no birth date" in it })
         assertTrue(plan.skipped.any { "Novak, Nina: no #40 Girls 11-12 400 IM in this meet" in it }, "${plan.skipped}")
     }
 

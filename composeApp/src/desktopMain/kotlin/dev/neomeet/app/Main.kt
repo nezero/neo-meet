@@ -256,11 +256,11 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     windowCommands = windowCommands,
                     openHelp = { page -> UserGuide.openPage(page)?.let(controller::reportError) },
                     csvFiles = object : dev.neomeet.app.ui.CsvFiles {
-                        override fun pickCsv(): Pair<String, String>? {
-                            val dialog = FileDialog(window, "Import CSV", FileDialog.LOAD)
+                        override fun pickCsv(extensions: List<String>): Pair<String, String>? {
+                            val dialog = FileDialog(window, "Import", FileDialog.LOAD)
                             meetFolder?.let { dialog.directory = it.toString() }
-                            dialog.setFilenameFilter { _, name -> name.endsWith(".csv", ignoreCase = true) }
-                            dialog.file = "*.csv"
+                            dialog.setFilenameFilter { _, name -> extensions.any { name.endsWith(".$it", ignoreCase = true) } }
+                            dialog.file = extensions.joinToString(";") { "*.$it" }
                             dialog.isVisible = true
                             val name = dialog.file ?: return null
                             val path = Path.of(dialog.directory, name)

@@ -36,8 +36,8 @@ import dev.neomeet.core.model.SwimRecord
 
 /** Reading and writing records files; the desktop app shows its file dialogs. */
 interface CsvFiles {
-    /** Lets the user pick a CSV file; its name and text, or `null` if cancelled. */
-    fun pickCsv(): Pair<String, String>?
+    /** Lets the user pick a file with one of [extensions]; its name and text, or `null` if cancelled. */
+    fun pickCsv(extensions: List<String> = listOf("csv")): Pair<String, String>?
 
     /** Saves [text] as a CSV file the user picks. Returns an error message, or `null`. */
     fun saveCsv(suggestedName: String, text: String): String?
@@ -78,12 +78,14 @@ fun RecordsDialog(editor: MeetEditor, files: CsvFiles?, onClose: () -> Unit) {
                     OutlinedButton(onClick = { adding = true }, modifier = Modifier.testTag("Add record")) { Text("Add record") }
                     if (files != null) {
                         OutlinedButton(onClick = {
-                            files.pickCsv()?.let { (name, text) ->
-                                val read = dev.neomeet.core.io.RecordsCsv.read(text, editor::newRecordId)
+                            files.pickCsv(listOf("csv", "scy", "scm", "lcm"))?.let { (name, text) ->
+                                // Masters record files (INAT.scy, IWRL.lcm…) are named by course; anything else is CSV.
+                                val read = if (dev.neomeet.core.io.MastersRecords.courseOf(name) != null) dev.neomeet.core.io.MastersRecords.read(text, name, editor::newRecordId)
+                                    else dev.neomeet.core.io.RecordsCsv.read(text, editor::newRecordId)
                                 message = editor.importRecords(read.records, name)
                                     ?: "Imported ${read.records.size} records from $name." + if (read.problems.isEmpty()) "" else "\n\nNot imported:\n" + read.problems.joinToString("\n")
                             }
-                        }, modifier = Modifier.testTag("Import records")) { Text("Import CSV…") }
+                        }, modifier = Modifier.testTag("Import records")) { Text("Import…") }
                         OutlinedButton(onClick = {
                             message = files.saveCsv("${session.meet.name} records.csv", dev.neomeet.core.io.RecordsCsv.write(session.records))
                         }, enabled = session.records.isNotEmpty(), modifier = Modifier.testTag("Export records")) { Text("Export CSV…") }
