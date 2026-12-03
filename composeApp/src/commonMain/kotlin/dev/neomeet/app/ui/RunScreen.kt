@@ -347,7 +347,10 @@ private fun LaneRow(
             androidx.compose.foundation.layout.Spacer(Modifier.width(228.dp))
         }
         Text(place?.let { "$it" } ?: "", Modifier.width(56.dp).padding(start = 16.dp).testTag("place $name"), style = MaterialTheme.typography.titleMedium)
-        // A time that beats a record says so straight away.
+        // The hardest standard the time achieves, and any record it beats, show straight away.
+        saved?.let(session::standardsAchievedBy)?.firstOrNull()?.let {
+            Text(it.set, Modifier.padding(start = 8.dp).testTag("standard $name"), color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.SemiBold)
+        }
         val records = saved?.let(session::recordsBrokenBy).orEmpty()
         if (records.isNotEmpty()) {
             Text(

@@ -373,6 +373,25 @@ class Screenshots {
         }
     }
 
+    @Test fun standardsDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            MeetFile.inMemory(SampleMeet.create()).use { file ->
+                val editor = MeetEditor(RepositoryStore(file.repository))
+                val csv = listOf(
+                    "set,gender,min_age,max_age,distance,stroke,relay,course,time",
+                    "A,F,,10,100,free,no,SCY,1:15.89", "A,M,,10,100,free,no,SCY,1:14.59",
+                    "BB,F,,10,100,free,no,SCY,1:21.49", "BB,M,,10,100,free,no,SCY,1:20.19",
+                    "B,F,,10,100,free,no,SCY,1:27.09", "B,M,,10,100,free,no,SCY,1:25.79",
+                ).joinToString("\n")
+                editor.importStandards(dev.neomeet.core.io.StandardsCsv.read(csv, editor::newStandardId).standards, "standards.csv")
+                setContent { NeoMeetTheme { StandardsDialog(editor, null) {} } }
+                shot(out, "standards-dialog")
+            }
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

@@ -94,6 +94,11 @@ object TestData {
             ),
             dev.neomeet.core.model.SwimRecord(dev.neomeet.core.model.RecordId("r2"), "Pool", EventGender.MIXED, AgeGroup.OPEN, 200, Stroke.MEDLEY, true, Course.LCM, SwimTime.parse("1:55.00")),
         ),
+        standards = listOf(
+            dev.neomeet.core.model.TimeStandard(
+                dev.neomeet.core.model.StandardId("s1"), "AAAA", EventGender.FEMALE, AgeGroup.range(11, 12), 100, Stroke.FREESTYLE, false, Course.SCY, SwimTime.parse("59.89"),
+            ),
+        ),
     )
 }
 
@@ -107,4 +112,5 @@ fun assertSameMeet(expected: MeetSnapshot, actual: MeetSnapshot) {
     kotlin.test.assertEquals(expected.results.toSet(), actual.results.toSet())
     kotlin.test.assertEquals(expected.sessions.toSet(), actual.sessions.toSet())
     kotlin.test.assertEquals(expected.records.toSet(), actual.records.toSet())
+    kotlin.test.assertEquals(expected.standards.toSet(), actual.standards.toSet())
 }

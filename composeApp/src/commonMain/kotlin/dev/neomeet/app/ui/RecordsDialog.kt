@@ -35,7 +35,7 @@ import dev.neomeet.core.model.Stroke
 import dev.neomeet.core.model.SwimRecord
 
 /** Reading and writing records files; the desktop app shows its file dialogs. */
-interface RecordFiles {
+interface CsvFiles {
     /** Lets the user pick a CSV file; its name and text, or `null` if cancelled. */
     fun pickCsv(): Pair<String, String>?
 
@@ -44,18 +44,23 @@ interface RecordFiles {
 }
 
 /** "Girls 11-12 50 Freestyle SCY" for a record. */
-fun recordSwim(r: SwimRecord): String {
-    val who = when (r.gender) {
+fun recordSwim(r: SwimRecord): String = swimLabel(r.gender, r.ageGroup, r.distance, r.stroke, r.isRelay, r.course)
+
+/** "Girls 11-12 50 Freestyle SCY" for a time standard. */
+fun standardSwim(s: dev.neomeet.core.model.TimeStandard): String = swimLabel(s.gender, s.ageGroup, s.distance, s.stroke, s.isRelay, s.course)
+
+private fun swimLabel(gender: EventGender, age: AgeGroup, distance: Int, stroke: Stroke, relay: Boolean, course: Course): String {
+    val who = when (gender) {
         EventGender.MIXED -> "Mixed"
-        EventGender.FEMALE -> if (r.ageGroup.isYouth) "Girls" else "Women"
-        EventGender.MALE -> if (r.ageGroup.isYouth) "Boys" else "Men"
+        EventGender.FEMALE -> if (age.isYouth) "Girls" else "Women"
+        EventGender.MALE -> if (age.isYouth) "Boys" else "Men"
     }
-    return "$who${if (r.ageGroup.isOpen) "" else " " + r.ageGroup.label} ${r.distance} ${r.stroke.label(r.isRelay)} ${r.course.name}"
+    return "$who${if (age.isOpen) "" else " " + age.label} $distance ${stroke.label(relay)} ${course.name}"
 }
 
 /** Meet → Records: the records to beat, records broken in this meet, and CSV import/export. */
 @Composable
-fun RecordsDialog(editor: MeetEditor, files: RecordFiles?, onClose: () -> Unit) {
+fun RecordsDialog(editor: MeetEditor, files: CsvFiles?, onClose: () -> Unit) {
     OpenDialogs.Track()
     val session = editor.session
     var editing by remember { mutableStateOf<SwimRecord?>(null) }
@@ -122,18 +127,44 @@ fun RecordsDialog(editor: MeetEditor, files: RecordFiles?, onClose: () -> Unit) 
 
 @Composable
 private fun RecordDialog(editor: MeetEditor, record: SwimRecord?, onClose: () -> Unit) {
-    var form by remember { mutableStateOf(record?.let(RecordForm::of) ?: RecordForm(course = editor.session.meet.course)) }
-    var errors by remember { mutableStateOf(emptyMap<String, String>()) }
-    var message by remember { mutableStateOf<String?>(null) }
     val id = remember { record?.id ?: editor.newRecordId() }
-    fun save() {
+    SwimTimeDialog(
+        if (record == null) "Add record" else "Edit record", "Record set", "e.g. Meet, Pool, Team",
+        record?.let(RecordForm::of) ?: RecordForm(course = editor.session.meet.course), withHolder = true, onClose,
+    ) { form ->
         when (val r = form.validate(id)) {
-            is FormResult.Invalid -> { errors = r.errors; message = "Please correct the highlighted fields" }
-            is FormResult.Valid -> { message = editor.saveRecord(r.value); if (message == null) onClose() }
+            is FormResult.Invalid -> r.errors to "Please correct the highlighted fields"
+            is FormResult.Valid -> emptyMap<String, String>() to editor.saveRecord(r.value)
         }
     }
-    FormDialog(if (record == null) "Add record" else "Edit record", onClose, ::save, message) {
-        FormField("Record set", form.set, { form = form.copy(set = it) }, errors[RecordForm.SET_FIELD], ::save, hint = "e.g. Meet, Pool, Team")
+}
+
+/**
+ * The form for a record or a time standard: a swim (gender, ages, distance, stroke, course) and a time,
+ * plus the holder, team and date for records. [save] returns field errors and a message; the dialog
+ * closes when both are empty.
+ */
+@Composable
+internal fun SwimTimeDialog(
+    title: String,
+    setLabel: String,
+    setHint: String,
+    initial: RecordForm,
+    withHolder: Boolean,
+    onClose: () -> Unit,
+    save: (RecordForm) -> Pair<Map<String, String>, String?>,
+) {
+    var form by remember { mutableStateOf(initial) }
+    var errors by remember { mutableStateOf(emptyMap<String, String>()) }
+    var message by remember { mutableStateOf<String?>(null) }
+    fun save() {
+        val (e, m) = save(form)
+        errors = e
+        message = m
+        if (e.isEmpty() && m == null) onClose()
+    }
+    FormDialog(title, onClose, ::save, message) {
+        FormField(setLabel, form.set, { form = form.copy(set = it) }, errors[RecordForm.SET_FIELD], ::save, hint = setHint)
         ChoiceChips("Gender", EventGender.entries, form.gender, { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } }, { form = form.copy(gender = it) })
         FieldRow { m ->
             FormField("Minimum age", form.minAge, { form = form.copy(minAge = it) }, errors[RecordForm.MIN_AGE_FIELD], ::save, m, "None")
@@ -143,13 +174,17 @@ private fun RecordDialog(editor: MeetEditor, record: SwimRecord?, onClose: () ->
         ChoiceChips("Type", listOf(false, true), form.isRelay, { if (it) "Relay" else "Individual" }, { form = form.copy(isRelay = it) })
         ChoiceChips("Stroke", Stroke.entries, form.stroke, { it.label(form.isRelay) }, { form = form.copy(stroke = it) })
         ChoiceChips("Course", Course.entries, form.course, { it.name }, { form = form.copy(course = it) })
-        FieldRow { m ->
-            FormField("Time", form.time, { form = form.copy(time = it) }, errors[RecordForm.TIME_FIELD], ::save, m, "1:02.34")
-            FormField("Date", form.date, { form = form.copy(date = it) }, errors[RecordForm.DATE_FIELD], ::save, m, "YYYY-MM-DD")
-        }
-        FieldRow { m ->
-            FormField("Holder", form.holder, { form = form.copy(holder = it) }, null, ::save, m, "Swimmer or relay")
-            FormField("Record team", form.team, { form = form.copy(team = it) }, null, ::save, m, "Team code")
+        if (withHolder) {
+            FieldRow { m ->
+                FormField("Time", form.time, { form = form.copy(time = it) }, errors[RecordForm.TIME_FIELD], ::save, m, "1:02.34")
+                FormField("Date", form.date, { form = form.copy(date = it) }, errors[RecordForm.DATE_FIELD], ::save, m, "YYYY-MM-DD")
+            }
+            FieldRow { m ->
+                FormField("Holder", form.holder, { form = form.copy(holder = it) }, null, ::save, m, "Swimmer or relay")
+                FormField("Record team", form.team, { form = form.copy(team = it) }, null, ::save, m, "Team code")
+            }
+        } else {
+            FormField("Time", form.time, { form = form.copy(time = it) }, errors[RecordForm.TIME_FIELD], ::save, hint = "1:02.34")
         }
     }
 }

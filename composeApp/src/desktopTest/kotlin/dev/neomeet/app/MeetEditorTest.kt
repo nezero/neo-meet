@@ -254,7 +254,7 @@ class MeetEditorTest {
     // --- Undo / redo ---------------------------------------------------------------------------
 
     private fun fileState() = file.repository.snapshot().let {
-        listOf(it.meet, it.teams.toSet(), it.athletes.toSet(), it.events.toSet(), it.entries.toSet(), it.results.toSet(), it.sessions.toSet(), it.records.toSet())
+        listOf(it.meet, it.teams.toSet(), it.athletes.toSet(), it.events.toSet(), it.entries.toSet(), it.results.toSet(), it.sessions.toSet(), it.records.toSet(), it.standards.toSet())
     }
 
     /** Runs [edit], then checks undo restores the file exactly and redo brings the edit back. */
@@ -474,6 +474,22 @@ class MeetEditorTest {
         assertTrue(session.event(free.id)!!.official)
         assertNull(editor.setOfficial(free.id, false))
         assertNull(editor.saveResult(avaFree.id, SwimTime.of(1, 4), dev.neomeet.core.results.ResultStatus.OK))
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun timeStandardsAreUndoableAndAchievedAtOrUnderTheTime() {
+        fun std(set: String, time: SwimTime) = dev.neomeet.core.model.TimeStandard(
+            editor.newStandardId(), set, EventGender.FEMALE, AgeGroup(11, 12), 100, Stroke.FREESTYLE, false, Course.SCY, time,
+        )
+        val a = std("A", SwimTime.of(1, 5))
+        val b = std("B", SwimTime.of(1, 10))
+        assertUndoable("Import 2 time standards from cuts.csv") { editor.importStandards(listOf(a, b), "cuts.csv") }
+        editor.importStandards(listOf(a, b), "cuts.csv")
+        assertEquals(listOf(a, b), session.standardsFor(free))
+        assertEquals(a, session.seedStandard(avaFree.copy(seedTime = SwimTime.of(1, 4))))
+        editor.saveResult(avaFree.id, SwimTime.of(1, 5), dev.neomeet.core.results.ResultStatus.OK)
+        assertEquals(listOf(a, b), session.standardsAchievedBy(session.resultOf(avaFree.id)!!), "equalling the A time achieves it")
+        assertUndoable("Delete 1 B standard") { editor.deleteStandardSet("B") }
         assertNull(file.verifyHistory())
     }
 

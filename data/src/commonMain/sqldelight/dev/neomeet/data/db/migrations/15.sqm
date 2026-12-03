@@ -1,0 +1,14 @@
+-- Version 15 → 16: time standards.
+
+CREATE TABLE time_standard (
+    id TEXT NOT NULL PRIMARY KEY,
+    standard_set TEXT NOT NULL,
+    gender TEXT NOT NULL CHECK (gender IN ('FEMALE', 'MALE', 'MIXED')),
+    min_age INTEGER,
+    max_age INTEGER,
+    distance INTEGER NOT NULL CHECK (distance > 0),
+    stroke TEXT NOT NULL CHECK (stroke IN ('FREESTYLE', 'BACKSTROKE', 'BREASTSTROKE', 'BUTTERFLY', 'MEDLEY')),
+    is_relay INTEGER NOT NULL CHECK (is_relay IN (0, 1)),
+    course TEXT NOT NULL CHECK (course IN ('SCY', 'SCM', 'LCM')),
+    time INTEGER NOT NULL CHECK (time > 0)
+);

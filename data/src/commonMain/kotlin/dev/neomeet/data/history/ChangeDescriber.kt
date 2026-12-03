@@ -68,5 +68,7 @@ class ChangeDescriber(history: List<Change>) {
         is Change.SessionDeleted -> "Session ${sessions[change.id] ?: change.id} deleted"
         is Change.RecordSaved -> change.record.toDomain().let { r -> "${r.set} record: ${r.distance} ${r.stroke.label(r.isRelay)} ${r.course.name}, ${r.time.format()}" + if (r.holder.isBlank()) "" else " (${r.holder})" }
         is Change.RecordDeleted -> "Record deleted"
+        is Change.StandardSaved -> change.standard.toDomain().let { s -> "${s.set} standard: ${s.distance} ${s.stroke.label(s.isRelay)} ${s.course.name}, ${s.time.format()}" }
+        is Change.StandardDeleted -> "Time standard deleted"
     }
 }

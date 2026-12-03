@@ -1,0 +1,33 @@
+-- Time standards (cuts), added in schema 16. Times in hundredths.
+CREATE TABLE time_standard (
+    id TEXT NOT NULL PRIMARY KEY,
+    standard_set TEXT NOT NULL,
+    gender TEXT NOT NULL CHECK (gender IN ('FEMALE', 'MALE', 'MIXED')),
+    min_age INTEGER,
+    max_age INTEGER,
+    distance INTEGER NOT NULL CHECK (distance > 0),
+    stroke TEXT NOT NULL CHECK (stroke IN ('FREESTYLE', 'BACKSTROKE', 'BREASTSTROKE', 'BUTTERFLY', 'MEDLEY')),
+    is_relay INTEGER NOT NULL CHECK (is_relay IN (0, 1)),
+    course TEXT NOT NULL CHECK (course IN ('SCY', 'SCM', 'LCM')),
+    time INTEGER NOT NULL CHECK (time > 0)
+);
+
+selectAll:
+SELECT * FROM time_standard ORDER BY standard_set, distance, stroke, id;
+
+upsert:
+INSERT INTO time_standard (id, standard_set, gender, min_age, max_age, distance, stroke, is_relay, course, time)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET
+    standard_set = excluded.standard_set,
+    gender = excluded.gender,
+    min_age = excluded.min_age,
+    max_age = excluded.max_age,
+    distance = excluded.distance,
+    stroke = excluded.stroke,
+    is_relay = excluded.is_relay,
+    course = excluded.course,
+    time = excluded.time;
+
+delete:
+DELETE FROM time_standard WHERE id = ?;

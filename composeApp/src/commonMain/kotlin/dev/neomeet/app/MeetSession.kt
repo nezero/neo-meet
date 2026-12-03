@@ -41,11 +41,30 @@ class MeetSession(
     val results: List<Result> = emptyList(),
     /** Records to beat. */
     val records: List<dev.neomeet.core.model.SwimRecord> = emptyList(),
+    /** Time standards (cuts). */
+    val standards: List<dev.neomeet.core.model.TimeStandard> = emptyList(),
     private val converter: CourseConverter = CourseConverter(),
 ) {
     constructor(snapshot: MeetSnapshot) : this(
-        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries, snapshot.sessions, snapshot.results, snapshot.records,
+        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries, snapshot.sessions, snapshot.results, snapshot.records, snapshot.standards,
     )
+
+    /** The time standards for an event in the meet's course, hardest first. */
+    fun standardsFor(event: Event): List<dev.neomeet.core.model.TimeStandard> = dev.neomeet.core.model.Standards.forEvent(standards, event, meet.course)
+
+    /** The standards a valid swim achieves, hardest first. */
+    fun standardsAchievedBy(result: Result): List<dev.neomeet.core.model.TimeStandard> {
+        if (!result.isValidSwim) return emptyList()
+        val event = event(result.entry.eventId) ?: return emptyList()
+        return dev.neomeet.core.model.Standards.achievedBy(result.time!!, standardsFor(event))
+    }
+
+    /** The hardest standard a seed time already meets ("AAAA"), for heat sheets and psych sheets. */
+    fun seedStandard(entry: Entry): dev.neomeet.core.model.TimeStandard? {
+        val event = event(entry.eventId) ?: return null
+        val seed = effectiveSeed(entry) ?: return null
+        return dev.neomeet.core.model.Standards.achievedBy(seed, standardsFor(event)).firstOrNull()
+    }
 
     /** The records for an event in the meet's course, fastest first. */
     fun recordsFor(event: Event): List<dev.neomeet.core.model.SwimRecord> = dev.neomeet.core.model.Records.forEvent(records, event, meet.course)

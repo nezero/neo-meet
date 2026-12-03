@@ -149,6 +149,7 @@ object Reports {
         val details = ranked.map { r ->
             listOfNotNull(
                 session.recordsBrokenBy(r.result).takeIf { it.isNotEmpty() }?.joinToString(", ") { "New ${it.set} record (was ${it.time.format()})" },
+                session.standardsAchievedBy(r.result).firstOrNull()?.let { "Achieved ${it.set}" },
                 r.result.dqReason?.let { "DQ: $it" },
                 (r.result.entry.swimmer as? Swimmer.Relay)?.let(session::relaySwimmers),
             ).joinToString("   ").ifEmpty { null }
@@ -290,7 +291,9 @@ object Reports {
     /** Name (or relay), [age], team code and seed time; exhibition swims are marked with an x. */
     private fun swimmerCells(session: MeetSession, entry: Entry): List<String> {
         val team = session.team(entry.teamId)?.code.orEmpty()
-        val seed = (if (entry.exhibition) "x" else "") + entry.seedTime.formatSeed() + (entry.seedCourse?.let { " ${it.code}" } ?: "")
+        // The hardest standard the seed time meets follows it ("1:02.34 AAAA").
+        val seed = (if (entry.exhibition) "x" else "") + entry.seedTime.formatSeed() + (entry.seedCourse?.let { " ${it.code}" } ?: "") +
+            (session.seedStandard(entry)?.let { " ${it.set}" } ?: "")
         return when (val s = entry.swimmer) {
             is Swimmer.Individual -> listOf(session.swimmerName(s), session.athlete(s.athleteId)?.let { "${session.ageOf(it)}" }.orEmpty(), team, seed)
             is Swimmer.Relay -> listOf(session.swimmerName(s), team, seed)

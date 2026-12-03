@@ -13,3 +13,5 @@ import kotlin.jvm.JvmInline
 @JvmInline value class SessionId(val value: String)
 
 @JvmInline value class RecordId(val value: String)
+
+@JvmInline value class StandardId(val value: String)

@@ -14,6 +14,8 @@ data class MeetSnapshot(
     val sessions: List<Session> = emptyList(),
     /** Records to beat (meet, pool, team…). */
     val records: List<SwimRecord> = emptyList(),
+    /** Time standards (cuts) swims are measured against. */
+    val standards: List<TimeStandard> = emptyList(),
 ) {
     val schedule: Schedule get() = Schedule(sessions, events)
 }

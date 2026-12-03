@@ -394,6 +394,15 @@ class FeesFormTest {
 }
 
 class RecordFormTest {
+    @Test fun aStandardIgnoresHolderAndNamesItsSet() {
+        val id = dev.neomeet.core.model.StandardId("s")
+        val s = assertIs<FormResult.Valid<dev.neomeet.core.model.TimeStandard>>(RecordForm(set = "AAAA", distance = "50", time = "27.49", holder = "x", date = "nonsense").validateStandard(id)).value
+        assertEquals("AAAA" to SwimTime.parse("27.49"), s.set to s.time)
+        assertEquals(RecordForm(set = "AAAA", distance = "50", time = "27.49"), RecordForm.of(s))
+        val errors = assertIs<FormResult.Invalid>(RecordForm(set = " ", distance = "50", time = "27.49").validateStandard(id)).errors
+        assertEquals("Name the standard, e.g. AAAA or Sectionals", errors[RecordForm.SET_FIELD])
+    }
+
     @Test fun validRecordAndRoundTrip() {
         val form = RecordForm(set = " Meet ", minAge = "11", maxAge = "12", distance = "50", time = "26.80", holder = "Ava Adams", team = "AQ", date = "2024-12-14")
         val record = assertIs<FormResult.Valid<dev.neomeet.core.model.SwimRecord>>(form.validate(dev.neomeet.core.model.RecordId("r"))).value

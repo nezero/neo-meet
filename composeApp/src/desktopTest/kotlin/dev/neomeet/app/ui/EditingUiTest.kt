@@ -476,6 +476,32 @@ class EditingUiTest {
         assertEquals(dev.neomeet.core.time.SwimTime.of(1, 15), file.repository.records().single().time)
     }
 
+    @Test fun timeStandardsWindowAndRunScreenFlag() = withApp { file, editor ->
+        onNodeWithTag("nav Meet").performClick()
+        onNodeWithTag("Time standards").performClick()
+        onNodeWithTag("Add standard").performClick()
+        type("Standard", "BB")
+        type("Maximum age", "10")
+        type("Distance", "100")
+        type("Time", "1:30.00")
+        onNodeWithTag("save").performClick()
+        val standard = file.repository.standards().single()
+        assertEquals("BB", standard.set)
+        onNodeWithTag("standard ${standard.id.value}").assertExists()
+        onNodeWithText("Close").performClick()
+        val e1 = dev.neomeet.core.model.EventId("E1")
+        runOnIdle { editor.seedEvents(listOf(e1), dev.neomeet.core.seeding.SeedingMethod.Standard) }
+        val first = editor.session.heats(e1)[0].lanes[0].entry
+        runOnIdle { editor.saveResult(first.id, dev.neomeet.core.time.SwimTime.of(1, 29), dev.neomeet.core.results.ResultStatus.OK) }
+        onNodeWithTag("nav Run").performClick()
+        onNodeWithTag("standard ${editor.session.swimmerName(first.swimmer)}", useUnmergedTree = true).assertTextEquals("BB")
+        onNodeWithTag("nav Meet").performClick()
+        onNodeWithTag("Time standards").performClick()
+        onNodeWithTag("delete set BB").performClick()
+        onNodeWithTag("confirm").performClick()
+        assertTrue(file.repository.standards().isEmpty())
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

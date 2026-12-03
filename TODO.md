@@ -111,7 +111,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P2** Bonus heats (a separate heat for swimmers outside the finals)
 - [ ] **P1** Combined events: several age groups or genders swim together, scored separately
 - [ ] **P1** Per-event seeding rules: heats order (fast→slow vs slow→fast), circle-seeded heats count, lane exclusions
-- [ ] **P1** Per-event qualifying and bonus time standards, cut-off ("slower than") times
+- [ ] **P1** Per-event qualifying and bonus time standards, cut-off ("slower than") times. Done: time standard sets (schema v16, Meet → Time standards, CSV) shown on the Run screen, results, heat and psych sheets; per-event qualifying time; to do: bonus standards and "slower than" cut-offs
 - [ ] **P1** Event-level scoring overrides (non-scoring events, double points)
 - [ ] **P2** Diving events: 1 m / 3 m, number of dives, judges count, DD tables, diving scoring sheets
 - [ ] **P2** Para classifications (S/SB/SM 1-14), multi-class events, points-based results
@@ -173,7 +173,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Splits and reaction times captured from the console
 - [ ] **P1** Relay take-off judging: pad exchange times, early take-off detection and auto-DQ suggestion
 - [ ] **P1** Scoreboard output (CTS / Daktronics / Omega), including athlete names and team codes
-- [ ] **P1** Record-breaking and time-standard flags shown immediately on time entry. Done: records on the Run screen; to do: time standards
+- [x] **P1** Record-breaking and time-standard flags shown immediately on time entry (Run screen)
 - [x] **P1** Automatic creation and seeding of finals once prelims are official (Seed finals: needs every prelims result; reports bubble ties)
 - [ ] **P2** Video replay / touchpad-dispute workflow notes per heat
 - [ ] **P2** Announcer view (current heat, lanes, names, records to watch)

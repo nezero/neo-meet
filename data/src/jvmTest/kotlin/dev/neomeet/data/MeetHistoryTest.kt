@@ -37,7 +37,7 @@ class MeetHistoryTest {
         val ops = file.repository.changes().map { it.change.op }
         assertEquals("meet.save", ops.first())
         val s = TestData.snapshot
-        assertEquals(1 + s.teams.size + s.athletes.size + s.events.size + s.entries.size + s.results.size + s.sessions.size + s.records.size, ops.size)
+        assertEquals(1 + s.teams.size + s.athletes.size + s.events.size + s.entries.size + s.results.size + s.sessions.size + s.records.size + s.standards.size, ops.size)
     }
 
     @Test fun eachTransactionIsOneDescribedActionAndReadsLeaveNoTrace() = meet().use { file ->

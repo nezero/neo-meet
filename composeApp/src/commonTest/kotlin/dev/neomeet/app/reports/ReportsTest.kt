@@ -195,6 +195,20 @@ class ReportsTest {
         assertEquals("New Meet record (was 1:19.00)", results.details.first(), "1st place swam 1:18.00")
     }
 
+    @Test fun standardsOnSheetsAndResults() {
+        val base = swum()
+        val snapshot = MeetSnapshot(base.meet, base.teams, base.athletes, base.events, base.entries, base.results, emptyList())
+        val standard = dev.neomeet.core.model.TimeStandard(
+            dev.neomeet.core.model.StandardId("s"), "BB", EventGender.FEMALE, AgeGroup.andUnder(10), 100, Stroke.FREESTYLE, false, Course.SCY, SwimTime.parse("1:20.00"),
+        )
+        val session = MeetSession(snapshot.copy(standards = listOf(standard)))
+        val results = Reports.build(session, ReportRequest(ReportKind.RESULTS)).tables().single()
+        assertEquals("Achieved BB", results.details.first(), "1st place swam 1:18.00")
+        val psych = Reports.build(session, ReportRequest(ReportKind.PSYCH_SHEET)).tables().first()
+        assertTrue(psych.rows.any { it.last().endsWith(" BB") }, "seed times under 1:20.00 show the standard")
+        assertTrue(psych.rows.any { !it.last().endsWith(" BB") })
+    }
+
     @Test fun aMeetWithoutEventsSaysSo() {
         val none = MeetSession(MeetSnapshot(small.meet))
         assertEquals(listOf<Block>(Block.Note("There are no events to print.")), Reports.build(none, ReportRequest(ReportKind.HEAT_SHEET)).blocks)

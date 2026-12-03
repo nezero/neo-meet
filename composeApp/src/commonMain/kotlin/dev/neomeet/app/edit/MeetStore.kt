@@ -47,6 +47,8 @@ interface MeetStore {
     fun deleteSession(id: SessionId)
     fun saveRecord(record: dev.neomeet.core.model.SwimRecord)
     fun deleteRecord(id: dev.neomeet.core.model.RecordId)
+    fun saveStandard(standard: dev.neomeet.core.model.TimeStandard)
+    fun deleteStandard(id: dev.neomeet.core.model.StandardId)
 
     // Undo and redo are kept with the meet so they survive closing and reopening it. These writes are
     // not part of the change history. The editor calls them inside the edit's own transaction.

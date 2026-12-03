@@ -135,6 +135,18 @@ sealed interface Change {
         override fun summary() = "Delete record $id"
     }
 
+    @Serializable @SerialName("standard.save")
+    data class StandardSaved(val standard: TimeStandardRecord) : Change {
+        override val recordId get() = standard.id
+        override fun summary() = "Save ${standard.set} standard"
+    }
+
+    @Serializable @SerialName("standard.delete")
+    data class StandardDeleted(val id: String) : Change {
+        override val recordId get() = id
+        override fun summary() = "Delete standard $id"
+    }
+
     /** The `type` written into the JSON, also stored in the `op` column for querying. */
     val op: String get() = opOf(this)
 
@@ -160,6 +172,8 @@ sealed interface Change {
             is SessionDeleted -> "session.delete"
             is RecordSaved -> "record.save"
             is RecordDeleted -> "record.delete"
+            is StandardSaved -> "standard.save"
+            is StandardDeleted -> "standard.delete"
         }
     }
 }
@@ -307,6 +321,32 @@ data class SwimRecordRecord(
         fun of(r: dev.neomeet.core.model.SwimRecord) = SwimRecordRecord(
             r.id.value, r.set, r.gender.name, r.ageGroup.minAge, r.ageGroup.maxAge, r.distance, r.stroke.name, r.isRelay,
             r.course.name, r.time.hundredths, r.holder, r.team, r.date?.toString(),
+        )
+    }
+}
+
+/** A time standard (schema 16). Enums by name; time in hundredths. */
+@Serializable
+data class TimeStandardRecord(
+    val id: String,
+    val set: String,
+    val gender: String,
+    val minAge: Int?,
+    val maxAge: Int?,
+    val distance: Int,
+    val stroke: String,
+    val relay: Boolean,
+    val course: String,
+    val time: Int,
+) {
+    fun toDomain() = dev.neomeet.core.model.TimeStandard(
+        dev.neomeet.core.model.StandardId(id), set, EventGender.valueOf(gender), AgeGroup(minAge, maxAge), distance, Stroke.valueOf(stroke),
+        relay, Course.valueOf(course), SwimTime(time),
+    )
+
+    companion object {
+        fun of(s: dev.neomeet.core.model.TimeStandard) = TimeStandardRecord(
+            s.id.value, s.set, s.gender.name, s.ageGroup.minAge, s.ageGroup.maxAge, s.distance, s.stroke.name, s.isRelay, s.course.name, s.time.hundredths,
         )
     }
 }

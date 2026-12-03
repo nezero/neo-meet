@@ -34,6 +34,7 @@ import dev.neomeet.data.history.MeetRecord
 import dev.neomeet.data.history.ResultRecord
 import dev.neomeet.data.history.SessionRecord
 import dev.neomeet.data.history.SwimRecordRecord
+import dev.neomeet.data.history.TimeStandardRecord
 import dev.neomeet.data.history.StoredDiff
 import dev.neomeet.data.history.TeamRecord
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -367,6 +368,25 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
         db.recordQueries.delete(id.value)
     }
 
+    // --- Time standards -----------------------------------------------------------------------
+
+    fun standards(): List<dev.neomeet.core.model.TimeStandard> = db.standardQueries.selectAll().executeAsList().map {
+        TimeStandardRecord(
+            it.id, it.standard_set, it.gender, it.min_age?.toInt(), it.max_age?.toInt(), it.distance.toInt(), it.stroke, it.is_relay == 1L, it.course, it.time.toInt(),
+        ).toDomain()
+    }
+
+    fun saveStandard(standard: dev.neomeet.core.model.TimeStandard) = logged(Change.StandardSaved(TimeStandardRecord.of(standard))) {
+        val s = TimeStandardRecord.of(standard)
+        db.standardQueries.upsert(
+            s.id, s.set, s.gender, s.minAge?.toLong(), s.maxAge?.toLong(), s.distance.toLong(), s.stroke, if (s.relay) 1L else 0L, s.course, s.time.toLong(),
+        )
+    }
+
+    fun deleteStandard(id: dev.neomeet.core.model.StandardId) = logged(Change.StandardDeleted(id.value)) {
+        db.standardQueries.delete(id.value)
+    }
+
     // --- Whole meet -------------------------------------------------------------------------
 
     /** Reads the whole meet consistently (inside one transaction). */
@@ -382,6 +402,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             results = results(entries.associateBy { it.id.value }),
             sessions = sessions(),
             records = records(),
+            standards = standards(),
         )
     }
 
@@ -395,6 +416,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
         snapshot.results.forEach(::saveResult)
         snapshot.sessions.forEach(::saveSession)
         snapshot.records.forEach(::saveRecord)
+        snapshot.standards.forEach(::saveStandard)
     }
 
     // --- History ----------------------------------------------------------------------------
@@ -442,6 +464,8 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             is Change.SessionDeleted -> deleteSession(SessionId(change.id))
             is Change.RecordSaved -> saveRecord(change.record.toDomain())
             is Change.RecordDeleted -> deleteRecord(dev.neomeet.core.model.RecordId(change.id))
+            is Change.StandardSaved -> saveStandard(change.standard.toDomain())
+            is Change.StandardDeleted -> deleteStandard(dev.neomeet.core.model.StandardId(change.id))
         }
     }
 

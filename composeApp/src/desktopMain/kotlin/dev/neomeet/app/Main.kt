@@ -252,9 +252,9 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     navigator = navigator,
                     windowCommands = windowCommands,
                     openHelp = { page -> UserGuide.openPage(page)?.let(controller::reportError) },
-                    recordFiles = object : dev.neomeet.app.ui.RecordFiles {
+                    csvFiles = object : dev.neomeet.app.ui.CsvFiles {
                         override fun pickCsv(): Pair<String, String>? {
-                            val dialog = FileDialog(window, "Import Records", FileDialog.LOAD)
+                            val dialog = FileDialog(window, "Import CSV", FileDialog.LOAD)
                             meetFolder?.let { dialog.directory = it.toString() }
                             dialog.setFilenameFilter { _, name -> name.endsWith(".csv", ignoreCase = true) }
                             dialog.file = "*.csv"
@@ -266,7 +266,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                         }
 
                         override fun saveCsv(suggestedName: String, text: String): String? {
-                            val path = chooseFile(window, "Export Records", suggestedName, "csv", meetFolder) ?: return null
+                            val path = chooseFile(window, "Export CSV", suggestedName, "csv", meetFolder) ?: return null
                             return runCatching { path.toFile().writeText(text) }.exceptionOrNull()?.let { "Couldn't save ${path.fileName}: ${it.message}" }
                                 ?: "Saved ${path.fileName}."
                         }

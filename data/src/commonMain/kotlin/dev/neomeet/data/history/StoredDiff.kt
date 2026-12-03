@@ -24,6 +24,7 @@ data class StoredDiff(
     val results: List<StoredChange<StoredResult>> = emptyList(),
     val sessions: List<StoredChange<SessionRecord>> = emptyList(),
     val records: List<StoredChange<SwimRecordRecord>> = emptyList(),
+    val standards: List<StoredChange<TimeStandardRecord>> = emptyList(),
 ) {
     fun toDomain() = MeetDiff(
         meet = meet?.map { it.toDomain() },
@@ -34,6 +35,7 @@ data class StoredDiff(
         results = results.map { c -> c.map { it.toDomain() } },
         sessions = sessions.map { c -> c.map { it.toDomain() } },
         records = records.map { c -> c.map { it.toDomain() } },
+        standards = standards.map { c -> c.map { it.toDomain() } },
     )
 
     companion object {
@@ -48,6 +50,7 @@ data class StoredDiff(
             results = diff.results.map { StoredChange.of(it, StoredResult::of) },
             sessions = diff.sessions.map { StoredChange.of(it, SessionRecord::of) },
             records = diff.records.map { StoredChange.of(it, SwimRecordRecord::of) },
+            standards = diff.standards.map { StoredChange.of(it, TimeStandardRecord::of) },
         )
 
         fun encode(diff: MeetDiff): String = json.encodeToString(serializer(), of(diff))

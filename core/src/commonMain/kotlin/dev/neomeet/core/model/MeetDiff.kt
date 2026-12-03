@@ -33,12 +33,13 @@ data class MeetDiff(
     val results: List<RecordChange<Result>> = emptyList(),
     val sessions: List<RecordChange<Session>> = emptyList(),
     val records: List<RecordChange<SwimRecord>> = emptyList(),
+    val standards: List<RecordChange<TimeStandard>> = emptyList(),
 ) {
     val isEmpty: Boolean
-        get() = meet == null && teams.isEmpty() && athletes.isEmpty() && events.isEmpty() && entries.isEmpty() && results.isEmpty() && sessions.isEmpty() && records.isEmpty()
+        get() = meet == null && teams.isEmpty() && athletes.isEmpty() && events.isEmpty() && entries.isEmpty() && results.isEmpty() && sessions.isEmpty() && records.isEmpty() && standards.isEmpty()
 
     /** Number of records changed. */
-    val size: Int get() = (if (meet == null) 0 else 1) + teams.size + athletes.size + events.size + entries.size + results.size + sessions.size + records.size
+    val size: Int get() = (if (meet == null) 0 else 1) + teams.size + athletes.size + events.size + entries.size + results.size + sessions.size + records.size + standards.size
 
     fun reversed(): MeetDiff = MeetDiff(
         meet?.reversed(),
@@ -49,6 +50,7 @@ data class MeetDiff(
         results.map { it.reversed() },
         sessions.map { it.reversed() },
         records.map { it.reversed() },
+        standards.map { it.reversed() },
     )
 
     /**
@@ -67,7 +69,8 @@ data class MeetDiff(
             matches(entries, snapshot.entries) { it.id } &&
             matches(results, snapshot.results) { it.entry.id } &&
             matches(sessions, snapshot.sessions) { it.id } &&
-            matches(records, snapshot.records) { it.id }
+            matches(records, snapshot.records) { it.id } &&
+            matches(standards, snapshot.standards) { it.id }
     }
 
     /** Applies the diff to [snapshot] in memory. (The app applies it through the meet store instead.) */
@@ -89,6 +92,7 @@ data class MeetDiff(
             results = apply(results, snapshot.results) { it.entry.id },
             sessions = apply(sessions, snapshot.sessions) { it.id },
             records = apply(records, snapshot.records) { it.id },
+            standards = apply(standards, snapshot.standards) { it.id },
         )
     }
 
@@ -103,6 +107,7 @@ data class MeetDiff(
             results = diff(before.results, after.results) { it.entry.id.value },
             sessions = diff(before.sessions, after.sessions) { it.id.value },
             records = diff(before.records, after.records) { it.id.value },
+            standards = diff(before.standards, after.standards) { it.id.value },
         )
 
         private fun <T> diff(before: List<T>, after: List<T>, key: (T) -> String): List<RecordChange<T>> {

@@ -670,6 +670,13 @@ data class RecordForm(
     val team: String = "",
     val date: String = "",
 ) {
+    /** Validates the form as a time standard (holder, team and date are ignored). */
+    fun validateStandard(id: dev.neomeet.core.model.StandardId): FormResult<dev.neomeet.core.model.TimeStandard> =
+        when (val r = copy(holder = "", team = "", date = "").validate(dev.neomeet.core.model.RecordId(id.value))) {
+            is FormResult.Invalid -> r.errors[SET_FIELD]?.let { FormResult.Invalid(r.errors + (SET_FIELD to "Name the standard, e.g. AAAA or Sectionals")) } ?: r
+            is FormResult.Valid -> r.value.let { FormResult.Valid(dev.neomeet.core.model.TimeStandard(id, it.set, it.gender, it.ageGroup, it.distance, it.stroke, it.isRelay, it.course, it.time)) }
+        }
+
     fun validate(id: dev.neomeet.core.model.RecordId): FormResult<dev.neomeet.core.model.SwimRecord> {
         val p = Problems()
         if (set.isBlank()) p.add(SET_FIELD, "Name the record set, e.g. Meet or Pool")
@@ -693,6 +700,12 @@ data class RecordForm(
         const val DISTANCE_FIELD = "distance"
         const val TIME_FIELD = "time"
         const val DATE_FIELD = "date"
+
+        /** A standard is a record without holder, team and date. */
+        fun of(s: dev.neomeet.core.model.TimeStandard) = RecordForm(
+            s.set, s.gender, s.ageGroup.minAge?.toString().orEmpty(), s.ageGroup.maxAge?.toString().orEmpty(), s.distance.toString(),
+            s.stroke, s.isRelay, s.course, s.time.format(),
+        )
 
         fun of(r: dev.neomeet.core.model.SwimRecord) = RecordForm(
             r.set, r.gender, r.ageGroup.minAge?.toString().orEmpty(), r.ageGroup.maxAge?.toString().orEmpty(), r.distance.toString(),

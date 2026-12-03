@@ -597,6 +597,36 @@ class MeetEditor(
         }
     }
 
+    // --- Time standards -------------------------------------------------------------------------
+
+    fun newStandardId() = dev.neomeet.core.model.StandardId(newId())
+
+    fun saveStandard(standard: dev.neomeet.core.model.TimeStandard): String? {
+        refresh()
+        val verb = if (session.standards.any { it.id == standard.id }) "Edit" else "Add"
+        return write("$verb ${standard.set} standard (${standard.distance} ${standard.stroke.label(standard.isRelay)})") { store.saveStandard(standard) }
+    }
+
+    fun deleteStandard(id: dev.neomeet.core.model.StandardId): String? {
+        refresh()
+        val s = session.standards.firstOrNull { it.id == id } ?: return null
+        return write("Delete ${s.set} standard (${s.distance} ${s.stroke.label(s.isRelay)})") { store.deleteStandard(id) }
+    }
+
+    /** Deletes every standard of a set (e.g. last season's "AAAA") in one action. */
+    fun deleteStandardSet(set: String): String? {
+        refresh()
+        val doomed = session.standards.filter { it.set == set }
+        if (doomed.isEmpty()) return null
+        return write("Delete ${plural(doomed.size, "$set standard")}") { doomed.forEach { store.deleteStandard(it.id) } }
+    }
+
+    fun importStandards(standards: List<dev.neomeet.core.model.TimeStandard>, source: String): String? {
+        refresh()
+        if (standards.isEmpty()) return null
+        return write("Import ${plural(standards.size, "time standard")} from $source") { standards.forEach(store::saveStandard) }
+    }
+
     // --- Seeding --------------------------------------------------------------------------------
 
     /**
@@ -835,6 +865,7 @@ class MeetEditor(
         diff.entries.filter { it.isRemoved }.forEach { store.deleteEntry(it.before!!.id) }
         diff.sessions.filter { it.isRemoved }.forEach { store.deleteSession(it.before!!.id) }
         diff.records.filter { it.isRemoved }.forEach { store.deleteRecord(it.before!!.id) }
+        diff.standards.filter { it.isRemoved }.forEach { store.deleteStandard(it.before!!.id) }
         // Sessions that give events away let go of them first, so the session receiving one can take it.
         val released = diff.sessions.mapNotNull { c ->
             val before = c.before ?: return@mapNotNull null
@@ -852,6 +883,7 @@ class MeetEditor(
         diff.results.mapNotNull { it.after }.forEach(store::saveResult)
         diff.sessions.mapNotNull { it.after }.filter { it !in released }.forEach(store::saveSession)
         diff.records.mapNotNull { it.after }.forEach(store::saveRecord)
+        diff.standards.mapNotNull { it.after }.forEach(store::saveStandard)
         // 3. Remove events, athletes and teams once nothing refers to them.
         diff.events.filter { it.isRemoved }.forEach { store.deleteEvent(it.before!!.id) }
         diff.athletes.filter { it.isRemoved }.forEach { store.deleteAthlete(it.before!!.id) }

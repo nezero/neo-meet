@@ -43,6 +43,7 @@ sealed interface ScreenRequest {
     data object EditMeet : ScreenRequest
     data object CheckMeet : ScreenRequest
     data object Records : ScreenRequest
+    data object Standards : ScreenRequest
     data object AddEvent : ScreenRequest
     data object AddSeveralEvents : ScreenRequest
     data object SeedEvents : ScreenRequest
@@ -165,6 +166,7 @@ fun meetCommands(session: dev.neomeet.app.MeetSession, navigator: Navigator): Li
     add(Command("Edit meet setup…", "Meet", keywords = "settings course lanes scoring limits") { navigator.go(Screen.MEET, ScreenRequest.EditMeet) })
     add(Command("Check meet…", "Meet", keywords = "problems duplicates merge integrity errors") { navigator.go(Screen.MEET, ScreenRequest.CheckMeet) })
     add(Command("Records…", "Meet", keywords = "meet pool team records broken import export csv") { navigator.go(Screen.MEET, ScreenRequest.Records) })
+    add(Command("Time standards…", "Meet", keywords = "cuts qualifying motivational AAAA standards import export csv") { navigator.go(Screen.MEET, ScreenRequest.Standards) })
     add(Command("Add event…", "Events", keywords = "new") { navigator.go(Screen.EVENTS, ScreenRequest.AddEvent) })
     add(Command("Add several events…", "Events", keywords = "bulk many series new") { navigator.go(Screen.EVENTS, ScreenRequest.AddSeveralEvents) })
     add(Command("Seed events…", "Events", keywords = "heats lanes seeding") { navigator.go(Screen.EVENTS, ScreenRequest.SeedEvents) })

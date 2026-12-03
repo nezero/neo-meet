@@ -47,4 +47,4 @@ Pool,X,,,200,IM,yes,LCM,1:55.00,Riptide 'A',RT,
 
 Lines that can't be read are skipped and listed after the import. Importing adds the file's records to the meet's; it doesn't replace them.
 
-> **Note:** Hy-Tek `.rec` record files and time standards (AAAA, cut times) are planned.
+> **Note:** Hy-Tek `.rec` record files are planned. For cut times such as AAAA, see [Time standards](standards.md).
