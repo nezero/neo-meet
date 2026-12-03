@@ -170,6 +170,30 @@ class MeetSession(
         }
     }
 
+    /**
+     * What a swim achieved, in words: the time dropped from the seed time ("−1.23 from seed", in the
+     * meet's course), the hardest standard achieved, and records broken.
+     */
+    fun achievements(swim: Swim): List<String> {
+        val result = swim.result?.takeIf { it.isValidSwim } ?: return emptyList()
+        val time = result.time!!
+        val drop = effectiveSeed(swim.entry)?.let { seed ->
+            val diff = seed.hundredths - time.hundredths
+            when {
+                diff > 0 -> "−${dev.neomeet.core.time.SwimTime(diff).format()} from seed"
+                diff < 0 -> "+${dev.neomeet.core.time.SwimTime(-diff).format()} on seed"
+                else -> "same as seed"
+            }
+        }
+        return listOfNotNull(drop, standardsAchievedBy(result).firstOrNull()?.let { "Achieved ${it.set}" }) +
+            recordsBrokenBy(result).map { "New ${it.set} record" }
+    }
+
+    /** How many of an athlete's individual swims achieved each standard (the hardest one per swim), hardest first. */
+    fun standardsAchieved(athleteId: AthleteId): List<Pair<String, Int>> = swimsOf(athleteId).filter { it.relayRole == null }
+        .mapNotNull { s -> s.result?.let(::standardsAchievedBy)?.firstOrNull() }
+        .groupBy { it.set }.entries.sortedBy { e -> e.value.minOf { it.time.hundredths } }.map { it.key to it.value.size }
+
     /** Whether the event's heats are stored (seeded); until then heat sheets are a preview. */
     fun isSeeded(eventId: EventId): Boolean = entriesFor(eventId).any { it.isSeeded }
 

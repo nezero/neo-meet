@@ -319,4 +319,26 @@ class AthleteSwimsTest {
         assertEquals(20.0, swum.points, "first place, 16-place scoring")
         assertEquals("Alternate", swims.last().relayRole)
     }
+
+    @Test fun achievementsOfASwim() {
+        val session0 = editor.session
+        val entry = session0.entries.first { it.swimmer is dev.neomeet.core.model.Swimmer.Individual && session0.effectiveSeed(it) != null }
+        val event = session0.event(entry.eventId)!!
+        val athleteId = (entry.swimmer as dev.neomeet.core.model.Swimmer.Individual).athleteId
+        val seed = session0.effectiveSeed(entry)!!
+        val time = SwimTime(seed.hundredths - 123)
+        editor.importStandards(
+            listOf("B" to seed, "A" to SwimTime(seed.hundredths - 100), "AA" to SwimTime(seed.hundredths - 200)).map { (set, t) ->
+                dev.neomeet.core.model.TimeStandard(editor.newStandardId(), set, event.gender, event.ageGroup, event.distance, event.stroke, false, session0.meet.course, t)
+            },
+            "test",
+        )
+        editor.seedEvents(listOf(event.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        editor.saveResult(entry.id, time, dev.neomeet.core.results.ResultStatus.OK)
+        val swim = editor.session.swimsOf(athleteId).single { it.entry.id == entry.id }
+        assertEquals(listOf("−1.23 from seed", "Achieved A"), editor.session.achievements(swim))
+        assertEquals(listOf("A" to 1), editor.session.standardsAchieved(athleteId))
+        editor.saveResult(entry.id, SwimTime(seed.hundredths + 50), dev.neomeet.core.results.ResultStatus.OK)
+        assertEquals(listOf("+0.50 on seed"), editor.session.achievements(editor.session.swimsOf(athleteId).single { it.entry.id == entry.id }))
+    }
 }

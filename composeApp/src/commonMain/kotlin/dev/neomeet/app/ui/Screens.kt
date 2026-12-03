@@ -647,6 +647,12 @@ private fun AthleteDetail(session: MeetSession, athlete: Athlete, modifier: Modi
                 if (session.meet.scoring.rules != null && points > 0) " · ${formatPoints(points)} points" else "",
             Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleSmall,
         )
+        session.standardsAchieved(athlete.id).takeIf { it.isNotEmpty() }?.let { achieved ->
+            Text(
+                "Standards achieved: " + achieved.joinToString(", ") { (set, n) -> if (n == 1) set else "$set ×$n" },
+                Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp).testTag("standardsAchieved"),
+            )
+        }
         HorizontalDivider()
         if (swims.isEmpty()) Text("Not entered in any event.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         swims.forEach { s ->
@@ -662,6 +668,9 @@ private fun AthleteDetail(session: MeetSession, athlete: Athlete, modifier: Modi
                     ).joinToString(", ")
                 }
                 Text(listOfNotNull(seed, where, result).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                session.achievements(s).takeIf { it.isNotEmpty() }?.let {
+                    Text(it.joinToString(" · "), Modifier.testTag("achieved ${s.event.number}"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
             }
         }
     }
