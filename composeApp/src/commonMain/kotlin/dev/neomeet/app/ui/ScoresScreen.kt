@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -47,23 +48,32 @@ fun scoreFilters(session: MeetSession): List<Pair<String, ScoreFilter>> {
     return listOf("All events" to ScoreFilter()) + (if (genders.size > 1) genders else emptyList()) + (if (ages.size > 1) ages else emptyList())
 }
 
+/** What the Scores screen shows. */
+enum class ScoresView(val label: String) {
+    TEAMS("Teams"),
+    HEAD_TO_HEAD("Head to head"),
+    HIGH_POINT("High-point swimmers"),
+}
+
 /** Team standings, updated as results come in. */
 @Composable
 fun ScoresScreen(editor: MeetEditor) {
     val session = editor.session
     val filters = scoreFilters(session)
     var chosen by remember { mutableStateOf("All events") }
-    var highPoint by remember { mutableStateOf(false) }
+    var view by remember { mutableStateOf(ScoresView.TEAMS) }
     val filter = filters.firstOrNull { it.first == chosen }?.second ?: ScoreFilter()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(if (highPoint) "High-point awards" else "Team scores", style = MaterialTheme.typography.headlineSmall)
+        Text(if (view == ScoresView.HIGH_POINT) "High-point awards" else "Team scores", style = MaterialTheme.typography.headlineSmall)
         val rules = session.meet.scoring.rules
         if (rules == null) {
             Text("This meet has no team scoring. Choose a scoring in meet setup (Meet → Edit meet) to see team scores and high-point awards.")
             return@Column
         }
-        ChoiceChips("Show", listOf(false, true), highPoint, { if (it) "High-point swimmers" else "Teams" }, { highPoint = it })
-        if (highPoint) {
+        // Head to head needs two teams with entries.
+        val views = ScoresView.entries.filter { it != ScoresView.HEAD_TO_HEAD || session.dualTeams.size >= 2 }
+        ChoiceChips("Show", views, view.takeIf { it in views } ?: ScoresView.TEAMS, { it.label }, { view = it })
+        if (view == ScoresView.HIGH_POINT) {
             HighPointStandings(session)
             return@Column
         }
@@ -71,6 +81,10 @@ fun ScoresScreen(editor: MeetEditor) {
         val withResults = counted.count { session.resultsFor(it.id).isNotEmpty() }
         Text("${session.meet.scoring.label}. Scored so far: $withResults of ${counted.size} events.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         ChoiceChips("Events", filters.map { it.first }, chosen, { it }, { chosen = it })
+        if (view == ScoresView.HEAD_TO_HEAD && session.dualTeams.size >= 2) {
+            HeadToHeadScores(session, filter)
+            return@Column
+        }
         val standings = session.teamStandings(filter)
         Column(Modifier.padding(top = 8.dp)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -91,6 +105,41 @@ fun ScoresScreen(editor: MeetEditor) {
             }
         }
     }
+}
+
+/** Every pair of teams scored as a dual meet, and each team's record when there are more than two. */
+@Composable
+private fun HeadToHeadScores(session: MeetSession, filter: ScoreFilter) {
+    Text(
+        "Each pair of teams scored as a dual meet: only their swims count, placed among themselves.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    val scores = session.headToHead(filter)
+    fun code(id: dev.neomeet.core.model.TeamId) = session.team(id)?.code ?: id.value
+    Column(Modifier.padding(top = 8.dp).widthIn(max = 760.dp)) {
+        scores.forEach { d ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("dual ${code(d.teamA)}-${code(d.teamB)}")) {
+                Text(session.team(d.teamA)?.let { "${it.code}  ${it.name}" } ?: d.teamA.value, Modifier.weight(1f), fontWeight = if (d.winner == d.teamA) FontWeight.SemiBold else null)
+                Text("${formatPoints(d.pointsA)} – ${formatPoints(d.pointsB)}", Modifier.width(120.dp).testTag("dualScore ${code(d.teamA)}-${code(d.teamB)}"), style = MaterialTheme.typography.titleMedium)
+                Text(session.team(d.teamB)?.let { "${it.code}  ${it.name}" } ?: d.teamB.value, Modifier.weight(1f), fontWeight = if (d.winner == d.teamB) FontWeight.SemiBold else null)
+            }
+        }
+    }
+    if (session.dualTeams.size > 2) {
+        Text("Records", style = MaterialTheme.typography.titleMedium)
+        dev.neomeet.core.scoring.HeadToHead.records(scores, session.dualTeams).forEach { r ->
+            Row(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(vertical = 4.dp).testTag("record ${code(r.teamId)}")) {
+                Text(session.team(r.teamId)?.let { "${it.code}  ${it.name}" } ?: r.teamId.value, Modifier.weight(1f))
+                Text(recordText(r), Modifier.width(200.dp))
+            }
+        }
+    }
+}
+
+/** "2 wins, 1 loss", "1 win, 0 losses, 1 tie". */
+fun recordText(r: dev.neomeet.core.scoring.DualRecord): String {
+    fun n(count: Int, one: String, many: String) = "$count ${if (count == 1) one else many}"
+    return listOfNotNull(n(r.wins, "win", "wins"), n(r.losses, "loss", "losses"), n(r.ties, "tie", "ties").takeIf { r.ties > 0 }).joinToString(", ")
 }
 
 /** "1st ×2, 3rd": a swimmer's scoring places, from [dev.neomeet.core.scoring.HighPointStanding.places]. */

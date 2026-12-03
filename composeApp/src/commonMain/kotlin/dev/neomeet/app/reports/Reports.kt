@@ -336,8 +336,27 @@ object Reports {
             listOf(
                 Block.Heading(label, "${counted.count { session.resultsFor(it.id).isNotEmpty() }} of ${counted.size} events scored · ${session.meet.scoring.label}"),
                 Block.Table(null, columns, rows),
-            )
+            ) + headToHead(session, filter)
         }
+    }
+
+    /**
+     * With three or more teams (tri and quad meets), each pair's dual meet score and each team's record.
+     * With two, the standings already are the dual meet.
+     */
+    private fun headToHead(session: MeetSession, filter: dev.neomeet.core.scoring.ScoreFilter): List<Block> {
+        if (session.dualTeams.size < 3) return emptyList()
+        val scores = session.headToHead(filter)
+        fun name(id: dev.neomeet.core.model.TeamId) = session.team(id)?.let { "${it.code}  ${it.name}" } ?: id.value
+        val pairs = Block.Table(
+            "Head to head", listOf(Column("Team", 3f), Column("Points", 1f, Align.RIGHT), Column("Points", 1f, Align.RIGHT), Column("Team", 3f)),
+            scores.map { listOf(name(it.teamA), dev.neomeet.app.ui.formatPoints(it.pointsA), dev.neomeet.app.ui.formatPoints(it.pointsB), name(it.teamB)) },
+        )
+        val records = Block.Table(
+            "Dual meet records", listOf(Column("Team", 3f), Column("Won", 0.8f, Align.RIGHT), Column("Lost", 0.8f, Align.RIGHT), Column("Tied", 0.8f, Align.RIGHT)),
+            dev.neomeet.core.scoring.HeadToHead.records(scores, session.dualTeams).map { listOf(name(it.teamId), "${it.wins}", "${it.losses}", "${it.ties}") },
+        )
+        return listOf(pairs, records)
     }
 
     /** Session headings whose events printed nothing (e.g. no results yet) are dropped. */

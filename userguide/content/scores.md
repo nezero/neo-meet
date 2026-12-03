@@ -13,6 +13,7 @@ Choose the scoring in meet setup (**Meet → Edit meet → Team scoring**):
 | **16 places** | 20, 17, 16, 15, 14, 13, 12, 11, 9, 7, 6, 5, 4, 3, 2, 1 for places 1–16; relays score double. At most 4 swimmers per team score in an individual event, and 1 relay per team in a relay event. |
 | **8 places** | 9, 7, 6, 5, 4, 3, 2, 1; relays score double (18, 14, 12…). |
 | **Dual meet** | 6, 4, 3, 2, 1; relays 8, 4, 2. At most 3 swimmers and 2 relays per team score in an event. |
+| **College dual meet** | 9, 4, 3, 2, 1; relays 11, 4, 2. At most 3 swimmers and 2 relays per team score in an event. |
 | **No team scoring** | No points; the Scores screen says so. |
 
 You can change the scoring at any time; the standings are worked out again straight away.
@@ -31,7 +32,20 @@ You can change the scoring at any time; the standings are worked out again strai
 - **All events** shows the meet total. **Girls**, **Boys** (or **Women**, **Men**, **Mixed**) and each age group show the standings for just those events.
 - Teams with equal points share a place. **Scoring swims** counts each team's swims that earned points.
 
-To print the standings, choose **File → Print or Save as PDF…** and **Team Scores**. The printout has the overall standings, then each gender and age group.
+To print the standings, choose **File → Print or Save as PDF…** and **Team Scores**. The printout has the overall standings, then each gender and age group. With three or more teams, each part also lists the [head-to-head](#dual-tri-and-quad-meets) scores and records.
+
+## Dual, tri and quad meets
+
+When three or four teams meet, each pair of teams is often scored as a dual meet of its own. Choose **Head to head** at the top of the **Scores** screen.
+
+![Head-to-head scores in a four-team meet](images/app/head-to-head.png)
+
+- Every pair of teams with entries gets a score, like **AQ 189 – 173 BS**. The winner is in bold.
+- For each pair, only the two teams' swims count. They're placed again among themselves: if the 1st, 2nd and 3rd places in an event are AQ, RT and BS, then in **AQ – BS** the BS swimmer is 2nd. Then the meet's scoring is applied as usual, with its limits per team and **Double points** events.
+- With three or more teams, **Records** lists each team's wins, losses and ties, best first.
+- The **Events** choices work here too, for example to score the women's and men's meets separately.
+
+This works with any scoring, but it's meant for **Dual meet** or **College dual meet** scoring.
 
 ## High-point awards
 
@@ -47,4 +61,3 @@ Choose **High-point swimmers** at the top of the **Scores** screen to see who ha
 
 To print them, choose **File → Print or Save as PDF…** and **High-Point Awards**. For their awards, **High-Point Labels** prints a label for the winner, the top 3 or 5, or everyone who scored, in each gender and age group (see [Award labels](printing.md#award-labels)).
 
-> **Note:** Dual meets with several team pairs are planned.

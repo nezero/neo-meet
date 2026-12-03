@@ -91,7 +91,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Pool lane configuration: lane count, 0- or 1-based numbering, excluded lanes
 - [x] **P0** Meet setup screen (create / edit / validate)
 - [x] **P1** Date entry in the local format and a date picker (`DateStyle` preference, `DateField` with Material 3 `DatePickerDialog`)
-- [ ] **P0** Meet types / rule presets: USA Swimming age group, Senior, High School (NFHS), College (NCAA), Masters, Para, YMCA, international (World Aquatics). Done: `MeetType` (schema v23) with Age group, Senior, High school, College, Masters filling in scoring, limits and Masters; to do: Para (classes), YMCA, international, NCAA dual scoring (9-4-3-2-1), the NFHS four-events-in-all limit. Typical event program per type: done (`EventPrograms`, filled into Add several events)
+- [ ] **P0** Meet types / rule presets: USA Swimming age group, Senior, High School (NFHS), College (NCAA), Masters, Para, YMCA, international (World Aquatics). Done: `MeetType` (schema v23) with Age group, Senior, High school, College, Masters filling in scoring, limits and Masters; to do: Para (classes), YMCA, international, the NFHS four-events-in-all limit. College dual meet scoring preset: done. Typical event program per type: done (`EventPrograms`, filled into Add several events)
 - [x] **P0** Sessions: session number, day, start time, warm-up times, events in a session, reorder events (Sessions screen; schema v4)
 - [x] **P1** Renumber events in session order (one click, undoable)
 - [ ] **P2** Drag and drop to reorder events in a session, and to move them between sessions
@@ -188,7 +188,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Team score screen: by gender, by age group, combined; live update as results arrive (Scores screen, Team Scores report, scoring preset in meet setup, schema v8)
 - [x] **P1** High-point individual awards by age group (with tie-breaking rules): `:core` `HighPoint`, Scores screen, High-Point Awards report
 - [x] **P2** High-point options: count relay points, choose the age groups, top-N award labels (`Meet.highPointRelays`/`highPointAgeGroups`, schema v25; `ReportKind.HIGH_POINT_LABELS`)
-- [ ] **P1** Dual / tri / quad meet scoring (head-to-head team pairs)
+- [x] **P1** Dual / tri / quad meet scoring (head-to-head team pairs): `HeadToHead`, Scores screen "Head to head", Team Scores printout; college dual meet preset (9-4-3-2-1, relays 11-4-2)
 - [ ] **P1** Diving scores counted into team totals
 - [ ] **P2** Para points scoring (World Para Swimming points tables)
 - [ ] **P2** Custom scoring formulas (e.g. FINA/World Aquatics points)

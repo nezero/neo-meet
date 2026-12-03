@@ -190,6 +190,11 @@ class EditingUiTest {
         }
         onNodeWithTag("nav Scores").performClick()
         onNodeWithTag("noHighPoint").assertDoesNotExist()
+        onNodeWithTag("Show=Head to head").performClick()
+        val dual = editor.session.headToHead().first()
+        val pair = "${editor.session.team(dual.teamA)!!.code}-${editor.session.team(dual.teamB)!!.code}"
+        onNodeWithTag("dualScore $pair").assertTextEquals("${formatPoints(dual.pointsA)} – ${formatPoints(dual.pointsB)}")
+        onNodeWithTag("record ${editor.session.team(dual.teamA)!!.code}").assertExists()
         onNodeWithTag("Show=High-point swimmers").performClick()
         val (category, standings) = editor.session.highPoint().first()
         onNodeWithTag("highPoint ${category.label}").assertExists()

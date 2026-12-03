@@ -191,6 +191,21 @@ class MeetSession(
     }
 
     /**
+     * Head-to-head scores (dual, tri and quad meets): every pair of the teams with entries, in team-code order,
+     * scored as a dual meet of its own under the meet's scoring (empty if it has none, or fewer than two teams).
+     */
+    fun headToHead(filter: dev.neomeet.core.scoring.ScoreFilter = dev.neomeet.core.scoring.ScoreFilter()): List<dev.neomeet.core.scoring.DualScore> {
+        val rules = meet.scoring.rules ?: return emptyList()
+        return dev.neomeet.core.scoring.HeadToHead.scores(scoringEvents.flatMap(::scoringUnits), rules, dualTeams, filter)
+    }
+
+    /** The teams in head-to-head scores: those with entries, by code. */
+    val dualTeams: List<dev.neomeet.core.model.TeamId> by lazy {
+        val entered = entries.map { it.teamId }.toSet()
+        teams.filter { it.id in entered }.sortedBy { it.code }.map { it.id }
+    }
+
+    /**
      * The events that score. Where an event has finals, the finals score, not the prelims: only the last
      * round scores (not prelims or semi-finals with finals), and never swim-offs.
      */

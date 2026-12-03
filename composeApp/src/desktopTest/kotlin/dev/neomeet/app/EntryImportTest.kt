@@ -202,6 +202,30 @@ class TeamScoresAppTest {
         assertEquals(dev.neomeet.core.scoring.ScoringPreset.NONE, file.repository.meet()!!.scoring)
     }
 
+    @Test fun headToHeadScores() {
+        swimEvent1()
+        val session = editor.session
+        val teams = session.dualTeams
+        assertTrue(teams.size >= 3, "the sample is a multi-team meet")
+        val scores = session.headToHead()
+        assertEquals(teams.size * (teams.size - 1) / 2, scores.size, "every pair once")
+        // Each pair's points are those of its own two teams' swims, placed among themselves.
+        val e1 = dev.neomeet.core.model.EventId("E1")
+        val first = scores.first()
+        val pair = setOf(first.teamA, first.teamB)
+        val ranked = dev.neomeet.core.results.Ranker.replace(session.ranked(e1).filter { it.result.entry.teamId in pair })
+        val expected = dev.neomeet.core.scoring.Scorer.scoreEvent(ranked, false, session.meet.scoring.rules!!).groupBy { it.ranked.result.entry.teamId }.mapValues { (_, v) -> v.sumOf { it.points } }
+        assertEquals(expected[first.teamA] ?: 0.0, first.pointsA)
+        assertEquals(expected[first.teamB] ?: 0.0, first.pointsB)
+        // The Team Scores printout adds the pairs and the records.
+        val report = dev.neomeet.app.reports.Reports.build(session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.TEAM_SCORES))
+        val tables = report.blocks.filterIsInstance<dev.neomeet.app.reports.Block.Table>()
+        assertEquals(scores.size, tables.first { it.caption == "Head to head" }.rows.size)
+        assertEquals(teams.size, tables.first { it.caption == "Dual meet records" }.rows.size)
+        assertEquals("2 wins, 1 loss", dev.neomeet.app.ui.recordText(dev.neomeet.core.scoring.DualRecord(first.teamA, 2, 1, 0)))
+        assertEquals("1 win, 0 losses, 1 tie", dev.neomeet.app.ui.recordText(dev.neomeet.core.scoring.DualRecord(first.teamA, 1, 0, 1)))
+    }
+
     @Test fun teamScoresReport() {
         swimEvent1()
         val report = dev.neomeet.app.reports.Reports.build(editor.session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.TEAM_SCORES))

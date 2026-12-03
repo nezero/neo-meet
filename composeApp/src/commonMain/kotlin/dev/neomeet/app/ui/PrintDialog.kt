@@ -58,7 +58,7 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePd
                         ReportKind.PSYCH_SHEET -> "Every event's entries ranked by seed time, fastest first. Times from other courses are converted for ranking."
                         ReportKind.RESULTS -> "Places and times of every event that has results, with DQ reasons."
                         ReportKind.LANE_TIMER_SHEETS -> "A page for each lane listing every heat swum in it, with space for three watch times. Only seeded events are included."
-                        ReportKind.TEAM_SCORES -> "Team standings for all events, then by gender and by age group. Always the whole meet."
+                        ReportKind.TEAM_SCORES -> "Team standings for all events, then by gender and by age group; with three or more teams, also each pair head to head. Always the whole meet."
                         ReportKind.HIGH_POINT -> "The swimmers with the most points in each gender and age group, with their places. Always the whole meet."
                         ReportKind.HIGH_POINT_LABELS -> "A label for each of the top high-point swimmers in each gender and age group (ties included), on the same label sheets as award labels. Always the whole meet."
                         ReportKind.ENTRIES_BY_TEAM -> "A page per team: each swimmer's events with seed times (and heat and lane once seeded), then the relays. For coaches to check."

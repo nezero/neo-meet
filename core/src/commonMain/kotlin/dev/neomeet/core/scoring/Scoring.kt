@@ -46,6 +46,14 @@ data class ScoringRules(
             maxIndividualScorersPerTeam = 3,
             maxRelayScorersPerTeam = 2,
         )
+
+        /** Typical college (NCAA) dual meet: individual 9-4-3-2-1, relays 11-4-2. */
+        val COLLEGE_DUAL_MEET = ScoringRules(
+            individualPoints = listOf(9.0, 4.0, 3.0, 2.0, 1.0),
+            relayPoints = listOf(11.0, 4.0, 2.0),
+            maxIndividualScorersPerTeam = 3,
+            maxRelayScorersPerTeam = 2,
+        )
     }
 }
 
@@ -55,6 +63,7 @@ enum class ScoringPreset(val label: String, val rules: ScoringRules?) {
     CHAMPIONSHIP_16("16 places (20-17-16…), relays double", ScoringRules.CHAMPIONSHIP_16),
     CHAMPIONSHIP_8("8 places (9-7-6…), relays double", ScoringRules.CHAMPIONSHIP_8),
     DUAL_MEET("Dual meet (6-4-3-2-1, relays 8-4-2)", ScoringRules.DUAL_MEET),
+    COLLEGE_DUAL_MEET("College dual meet (9-4-3-2-1, relays 11-4-2)", ScoringRules.COLLEGE_DUAL_MEET),
     ;
 
     companion object {
@@ -125,6 +134,42 @@ object TeamScores {
             TeamStanding(team, total, rank, swims[team] ?: 0)
         }
     }
+}
+
+/** One pair of teams scored as a dual meet: only their swims count, placed among themselves. */
+data class DualScore(val teamA: TeamId, val pointsA: Double, val teamB: TeamId, val pointsB: Double) {
+    /** The team with more points, or `null` for a tie. */
+    val winner: TeamId? get() = when {
+        pointsA > pointsB -> teamA
+        pointsB > pointsA -> teamB
+        else -> null
+    }
+}
+
+/** A team's dual meet record over every pair it's in. */
+data class DualRecord(val teamId: TeamId, val wins: Int, val losses: Int, val ties: Int)
+
+/**
+ * Head-to-head scoring for dual, tri and quad meets: every pair of teams is scored as if it were a dual meet
+ * of its own. In each event (or group of a combined event) only the two teams' swims count, placed again
+ * among themselves (a 3rd and a 5th place become 1st and 2nd when the swimmers between are from other teams),
+ * then scored with the meet's rules and each event's points factor.
+ */
+object HeadToHead {
+    /** Every pair of [teams], in the order given (A–B, A–C, B–C…). */
+    fun scores(units: List<ScoringUnit>, rules: ScoringRules, teams: List<TeamId>, filter: ScoreFilter = ScoreFilter()): List<DualScore> =
+        teams.indices.flatMap { i -> (i + 1 until teams.size).map { j -> teams[i] to teams[j] } }.map { (a, b) ->
+            val pair = setOf(a, b)
+            val dual = units.map { u -> u.copy(ranked = dev.neomeet.core.results.Ranker.replace(u.ranked.filter { it.result.entry.teamId in pair })) }
+            val points = TeamScores.standings(dual, rules, listOf(a, b), filter).associate { it.teamId to it.points }
+            DualScore(a, points.getValue(a), b, points.getValue(b))
+        }
+
+    /** Each team's wins, losses and ties, best record first (most wins, then fewest losses). */
+    fun records(scores: List<DualScore>, teams: List<TeamId>): List<DualRecord> = teams.map { t ->
+        val mine = scores.filter { it.teamA == t || it.teamB == t }
+        DualRecord(t, mine.count { it.winner == t }, mine.count { it.winner != null && it.winner != t }, mine.count { it.winner == null })
+    }.sortedWith(compareByDescending<DualRecord> { it.wins }.thenBy { it.losses })
 }
 
 data class ScoredResult(val ranked: RankedResult, val points: Double)

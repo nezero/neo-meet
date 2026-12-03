@@ -36,7 +36,7 @@ To change the meet's settings later, go to the **Meet** screen and click **Edit 
 | Lanes | Number of lanes in the pool, from 1 to 12. |
 | Lanes not used | Lanes to leave empty when seeding, separated by commas, for example `1, 8`. |
 | Lane numbering | Whether the pool's lanes are numbered from 1 or from 0. |
-| Team scoring | How team points are counted: 16 places, 8 places, dual meet, or none. See [Team scores](scores.md). |
+| Team scoring | How team points are counted: 16 places, 8 places, dual meet, college dual meet, or none. See [Team scores](scores.md). |
 | High-point relays | With team scoring: **Relays don't count** towards [high-point awards](scores.md#high-point-awards), or each relay swimmer gets **a quarter of the points** or **all the points**. |
 | High-point age groups | With team scoring, optional: the age groups of the high-point awards, like `8&U, 9-10, 11-12`. Leave empty to use the events' age groups. |
 | Entry fees | Optional: per individual entry, per relay, per athlete (once for each athlete with an entry or relay place) and per team (once for each team with an entry), with the currency symbol to print. Used for [invoices](printing.md#invoices). |

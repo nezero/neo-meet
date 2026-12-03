@@ -43,6 +43,15 @@ object Ranker {
         return placed + listOfNotNull(outside)
     }
 
+    /**
+     * Places [ranked] again among themselves only (e.g. two teams' swims of an event, for a dual meet score),
+     * keeping their order and ties: each place becomes one more than the number of swims placed ahead.
+     */
+    fun replace(ranked: List<RankedResult>): List<RankedResult> {
+        val places = ranked.mapNotNull { it.place }
+        return ranked.map { r -> r.copy(place = r.place?.let { p -> 1 + places.count { it < p } }) }
+    }
+
     fun rank(results: List<Result>): List<RankedResult> {
         val valid = results.filter { it.isValidSwim }.sortedBy { it.time }
         val others = results.filterNot { it.isValidSwim }.sortedBy { it.status.ordinal }
