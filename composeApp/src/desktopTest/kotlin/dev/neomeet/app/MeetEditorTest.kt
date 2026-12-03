@@ -450,6 +450,22 @@ class MeetEditorTest {
         assertNull(file.verifyHistory())
     }
 
+    @Test fun positiveCheckIn() {
+        val miaFree = Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
+        editor.saveEntry(miaFree)
+        editor.saveEvent(free.copy(checkInRequired = true))
+        assertEquals(setOf(avaFree.id, miaFree.id), session.notCheckedIn(free.id).map { it.id }.toSet())
+        assertUndoable("Check in Adams, Ava for event 1") { editor.setCheckedIn(listOf(avaFree.id), true) }
+        editor.setCheckedIn(listOf(avaFree.id), true)
+        editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        assertEquals(listOf(avaFree.id), session.heats(free.id).flatMap { h -> h.lanes.map { it.entry.id } }, "only the checked-in swimmer is seeded")
+        assertTrue(session.notInAHeat(free.id).isEmpty(), "Mia isn't waiting for a lane: she didn't check in")
+        assertNull(editor.saveEntry(avaFree.copy(seedTime = SwimTime.of(1, 1))))
+        assertTrue(session.entries.single { it.id == avaFree.id }.checkedIn, "editing an entry keeps its check-in")
+        assertEquals("Check in 1 swimmer for event 1".replace("1 swimmer", "Baker, Mia"), editor.setCheckedIn(listOf(miaFree.id, avaFree.id), true).let { editor.undoDescription })
+        assertNull(file.verifyHistory())
+    }
+
     @Test fun swumEventsKeepTheirHeats() {
         editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
         file.repository.saveResult(dev.neomeet.core.results.Result(session.entries.single { it.id == avaFree.id }, SwimTime.of(1, 2)))

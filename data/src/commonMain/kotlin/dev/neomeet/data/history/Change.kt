@@ -249,16 +249,18 @@ data class EventRecord(
     val qualifyingTime: Int?,
     /** Added in schema 9. */
     val finalHeats: Int = 1,
+    /** Added in schema 13. */
+    val checkIn: Boolean = false,
 ) {
     fun toDomain() = Event(
         EventId(id), number, EventGender.valueOf(gender), AgeGroup(minAge, maxAge), distance, Stroke.valueOf(stroke),
-        relay, Round.valueOf(round), qualifyingTime?.let(::SwimTime), finalHeats,
+        relay, Round.valueOf(round), qualifyingTime?.let(::SwimTime), finalHeats, checkIn,
     )
 
     companion object {
         fun of(e: Event) = EventRecord(
             e.id.value, e.number, e.gender.name, e.ageGroup.minAge, e.ageGroup.maxAge, e.distance, e.stroke.name,
-            e.isRelay, e.round.name, e.qualifyingTime?.hundredths, e.finalHeats,
+            e.isRelay, e.round.name, e.qualifyingTime?.hundredths, e.finalHeats, e.checkInRequired,
         )
     }
 }
@@ -311,6 +313,8 @@ data class EntryRecord(
     /** Seeded heat and lane. Added in schema 7. */
     val heat: Int? = null,
     val lane: Int? = null,
+    /** Added in schema 13. */
+    val checkedIn: Boolean = false,
 ) {
     fun toDomain() = Entry(
         id = EntryId(id),
@@ -322,6 +326,7 @@ data class EntryRecord(
         exhibition = exhibition,
         heat = heat,
         lane = lane,
+        checkedIn = checkedIn,
     )
 
     companion object {
@@ -340,6 +345,7 @@ data class EntryRecord(
                 alternates = (s as? Swimmer.Relay)?.alternates?.map { it.value }.orEmpty(),
                 heat = e.heat,
                 lane = e.lane,
+                checkedIn = e.checkedIn,
             )
         }
     }

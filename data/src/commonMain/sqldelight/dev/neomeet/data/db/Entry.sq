@@ -12,6 +12,8 @@ CREATE TABLE entry (
     -- ALTER TABLE, which can't add CHECK constraints, so `Entry` checks them (heat > 0, lane >= 0, both or neither).
     heat INTEGER,
     lane INTEGER,
+    -- Added in schema 13: checked in (1) for an event with positive check-in.
+    checked_in INTEGER,
     CHECK ((athlete_id IS NULL) <> (relay_letter IS NULL))
 );
 
@@ -54,8 +56,8 @@ countForTeam:
 SELECT count(*) FROM entry WHERE team_id = ?;
 
 upsert:
-INSERT INTO entry (id, event_id, team_id, athlete_id, relay_letter, seed_time, seed_course, exhibition, heat, lane)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO entry (id, event_id, team_id, athlete_id, relay_letter, seed_time, seed_course, exhibition, heat, lane, checked_in)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     event_id = excluded.event_id,
     team_id = excluded.team_id,
@@ -65,7 +67,8 @@ ON CONFLICT (id) DO UPDATE SET
     seed_course = excluded.seed_course,
     exhibition = excluded.exhibition,
     heat = excluded.heat,
-    lane = excluded.lane;
+    lane = excluded.lane,
+    checked_in = excluded.checked_in;
 
 deleteLegs:
 DELETE FROM relay_leg WHERE entry_id = ?;

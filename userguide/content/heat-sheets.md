@@ -29,6 +29,7 @@ After seeding:
 - Removing an entry leaves its lane empty; the other swimmers stay where they are.
 - Changing an entry's seed time doesn't move it.
 - Once an event has results, its heats can't be reseeded or cleared.
+- For an event with positive check-in, only swimmers who checked in are seeded (see [Positive check-in](entries.md#positive-check-in)).
 
 Seeding many events at once is one change, so a single <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it.
 

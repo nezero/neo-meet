@@ -52,6 +52,8 @@ data class Entry(
     val heat: Int? = null,
     /** Lane within [heat]; set together with it. */
     val lane: Int? = null,
+    /** Checked in for an event with positive check-in. */
+    val checkedIn: Boolean = false,
 ) {
     init {
         require((heat == null) == (lane == null)) { "Heat and lane are set together" }

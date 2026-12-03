@@ -102,6 +102,7 @@ Go to the **Events** screen.
 | Minimum age, Maximum age | Leave **Minimum age** empty for "& Under" events, **Maximum age** empty for "& Over", and both empty for an open event. |
 | Round | Timed Finals, Preliminaries, Semi-Finals, Finals or Swim-off. For prelims and finals, see [Prelims and finals](finals.md). |
 | Finals | Finals only: **A final**, **A and B finals** or **A, B and C finals**. |
+| Check-in | **Swimmers must check in to be seeded** for positive check-in (see [Positive check-in](entries.md#positive-check-in)), or **No check-in**. |
 | Qualifying time | Optional. Entries slower than this time get a warning (see [Entries](entries.md#warnings)). Type it like `1:05.39`. |
 
 As you fill in the window, the line **Shown as:** at the bottom shows the event's full name. When you save, the new event is selected in the list, which scrolls to show it.

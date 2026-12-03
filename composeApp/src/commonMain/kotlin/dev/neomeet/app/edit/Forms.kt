@@ -336,6 +336,7 @@ data class EventForm(
     val qualifyingTime: String = "",
     /** Finals only: 1 = A final, 2 = A and B, 3 = A, B and C. */
     val finalHeats: Int = 1,
+    val checkInRequired: Boolean = false,
 ) {
     /** @param course the meet's course; distances must be whole lengths of that pool. */
     fun validate(id: EventId, course: Course): FormResult<Event> {
@@ -350,7 +351,7 @@ data class EventForm(
             p.add(QUALIFYING_FIELD, "Not a valid time. Type it like 1:05.39, or leave blank")
             null
         }
-        return p.result { Event(id, num!!, gender, AgeGroup(min, max), dist!!, stroke, isRelay, round, qt, if (round == Round.FINAL) finalHeats else 1) }
+        return p.result { Event(id, num!!, gender, AgeGroup(min, max), dist!!, stroke, isRelay, round, qt, if (round == Round.FINAL) finalHeats else 1, checkInRequired) }
     }
 
     companion object {
@@ -371,6 +372,7 @@ data class EventForm(
             round = event.round,
             qualifyingTime = event.qualifyingTime?.format() ?: "",
             finalHeats = event.finalHeats,
+            checkInRequired = event.checkInRequired,
         )
 
         /** A blank form for a new event, numbered after the last one. */

@@ -155,7 +155,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Finals entries seeded from prelim times (A final full, B final before it)
 - [x] **P0** Seeding screen: seed one, many, or all events; reseed; lock seeded heats (stored heat/lane per entry, schema v7)
 - [x] **P0** Manual adjustments: move a swimmer to another lane or heat (or a new heat), swap lanes (Move… on the heat sheet)
-- [ ] **P1** Positive check-in (deck seeding): seed only athletes who checked in before the deadline
+- [x] **P1** Positive check-in (deck seeding): seed only athletes who checked in before the deadline (per event; schema v13)
 - [ ] **P1** Seed heats slowest-first vs fastest-first, alternate lanes, seed by age group within the event
 - [x] **P1** Swim-off events created from detected ties (finals bubble: Create swim-off; Seed finals then uses its order)
 - [ ] **P1** Exhibition / non-conforming swimmers seeded into the slowest heats

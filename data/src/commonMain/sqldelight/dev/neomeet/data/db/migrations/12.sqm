@@ -1,0 +1,4 @@
+-- Version 12 → 13: positive check-in.
+
+ALTER TABLE event ADD COLUMN check_in INTEGER;
+ALTER TABLE entry ADD COLUMN checked_in INTEGER;

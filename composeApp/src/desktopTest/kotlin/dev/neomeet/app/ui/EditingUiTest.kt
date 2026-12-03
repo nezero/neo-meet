@@ -412,6 +412,20 @@ class EditingUiTest {
         onNodeWithTag("problem $message").assertDoesNotExist()
     }
 
+    @Test fun checkInFromTheEntriesList() = withApp { file, editor ->
+        val e1 = editor.session.events.first()
+        runOnIdle { assertNull(editor.saveEvent(e1.copy(checkInRequired = true))) }
+        val names = editor.session.entriesFor(e1.id).map { editor.session.swimmerName(it.swimmer) }
+        onNodeWithTag("checkInCount", useUnmergedTree = true).assertTextEquals("Checked in: 0 of ${names.size}")
+        onNodeWithTag("checkin ${names[0]}").performClick()
+        onNodeWithTag("checkInCount", useUnmergedTree = true).assertTextEquals("Checked in: 1 of ${names.size}")
+        onNodeWithText("Heat sheet").performClick()
+        onNodeWithTag("notCheckedIn").assertExists()
+        onNodeWithText("Entries (${names.size})").performClick()
+        onNodeWithTag("Check in all").performClick()
+        assertTrue(file.repository.entries().filter { it.eventId == e1.id }.all { it.checkedIn })
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

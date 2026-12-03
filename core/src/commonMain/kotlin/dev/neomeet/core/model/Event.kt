@@ -26,6 +26,8 @@ data class Event(
      * A final is the last heat; places go by final (A final 1–8, B final 9–16…), not by time.
      */
     val finalHeats: Int = 1,
+    /** Positive check-in: only entries that checked in are seeded. */
+    val checkInRequired: Boolean = false,
 ) {
     init {
         require(finalHeats in 1..MAX_FINAL_HEATS) { "An event has 1 to $MAX_FINAL_HEATS final heats" }

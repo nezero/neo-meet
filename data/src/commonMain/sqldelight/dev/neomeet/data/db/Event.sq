@@ -11,6 +11,8 @@ CREATE TABLE event (
     qualifying_time INTEGER,
     -- Added in schema 9: number of final heats (A/B/C) for finals; NULL = 1.
     final_heats INTEGER,
+    -- Added in schema 13: positive check-in (1) or not (0 / NULL).
+    check_in INTEGER,
     -- Prelims and finals of the same event share a number.
     UNIQUE (number, round)
 );
@@ -19,8 +21,8 @@ selectAll:
 SELECT * FROM event ORDER BY number, round;
 
 upsert:
-INSERT INTO event (id, number, gender, min_age, max_age, distance, stroke, is_relay, round, qualifying_time, final_heats)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO event (id, number, gender, min_age, max_age, distance, stroke, is_relay, round, qualifying_time, final_heats, check_in)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     number = excluded.number,
     gender = excluded.gender,
@@ -31,7 +33,8 @@ ON CONFLICT (id) DO UPDATE SET
     is_relay = excluded.is_relay,
     round = excluded.round,
     qualifying_time = excluded.qualifying_time,
-    final_heats = excluded.final_heats;
+    final_heats = excluded.final_heats,
+    check_in = excluded.check_in;
 
 delete:
 DELETE FROM event WHERE id = ?;

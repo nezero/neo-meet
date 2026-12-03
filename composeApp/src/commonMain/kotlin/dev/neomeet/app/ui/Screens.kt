@@ -379,8 +379,19 @@ private fun EntryList(editor: MeetEditor, event: Event) {
     val entries = session.entriesFor(event.id).sortedBy { session.swimmerName(it.swimmer) }
     val mono = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             AddButton("Add entry") { mode = Mode.Editing(null) }
+            if (event.checkInRequired) {
+                val waiting = session.notCheckedIn(event.id)
+                val active = entries.count { !session.isScratched(it.id) }
+                Text(
+                    "Checked in: ${active - waiting.size} of $active",
+                    Modifier.padding(start = 24.dp).weight(1f).testTag("checkInCount"), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = { failure = editor.setCheckedIn(waiting.map { it.id }, true) }, enabled = waiting.isNotEmpty(), modifier = Modifier.testTag("Check in all")) {
+                    Text("Check in all")
+                }
+            }
         }
         if (entries.isEmpty()) Text("No entries yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(Modifier.fillMaxSize()) {
@@ -404,6 +415,12 @@ private fun EntryList(editor: MeetEditor, event: Event) {
                     Text(session.team(entry.teamId)?.code ?: "", Modifier.width(60.dp))
                     Text(entry.seedTime.formatSeed() + (entry.seedCourse?.let { " ${it.code}" } ?: ""), Modifier.width(100.dp), style = mono)
                     val swum = session.resultOf(entry.id)?.let { it.status != dev.neomeet.core.results.ResultStatus.SCRATCHED } == true
+                    if (event.checkInRequired) {
+                        androidx.compose.material3.Checkbox(
+                            entry.checkedIn, { failure = editor.setCheckedIn(listOf(entry.id), it) },
+                            enabled = !session.isScratched(entry.id), modifier = Modifier.testTag("checkin $name"),
+                        )
+                    }
                     TextButton(
                         onClick = { failure = if (session.isScratched(entry.id)) editor.unscratch(entry.id) else editor.scratch(entry.id) },
                         enabled = !swum,
@@ -438,6 +455,14 @@ private fun HeatSheet(editor: MeetEditor, event: Event, method: SeedingMethod) {
     val mono = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         if (heats.isEmpty() && waiting.isEmpty()) item { Text("No entries to seed.", Modifier.padding(top = 16.dp)) }
+        val notCheckedIn = session.notCheckedIn(event.id)
+        if (notCheckedIn.isNotEmpty()) item(key = "checkin") {
+            Text(
+                "Positive check-in: ${plural(notCheckedIn.size, "swimmer")} not checked in ${if (seeded) "are" else "will be"} left out of the heats: " +
+                    notCheckedIn.joinToString(", ") { session.swimmerName(it.swimmer) } + ". Check them in on the Entries tab" + if (seeded) ", then reseed." else ".",
+                Modifier.padding(top = 12.dp).testTag("notCheckedIn"), color = MaterialTheme.colorScheme.tertiary,
+            )
+        }
         if (waiting.isNotEmpty()) {
             item(key = "waiting") {
                 Text(

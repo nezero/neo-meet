@@ -140,7 +140,7 @@ class MeetSession(
 
     /** Entries of a seeded event that aren't in a heat (added after seeding). */
     fun notInAHeat(eventId: EventId): List<Entry> =
-        if (!isSeeded(eventId)) emptyList() else entriesFor(eventId).filter { !it.isSeeded && !isScratched(it.id) }
+        if (!isSeeded(eventId)) emptyList() else entriesFor(eventId).filter { !it.isSeeded && !isScratched(it.id) && !missingCheckIn(it) }
 
     /** Sessions and the events in each. */
     val schedule = Schedule(sessions, events)
@@ -275,8 +275,14 @@ class MeetSession(
     fun seed(eventId: EventId, method: SeedingMethod, random: Random = Random(eventId.hashCode())): List<Heat> {
         // Finals keep the A final full: no borrowing to top up the first heat.
         val minimumFirstHeat = if (event(eventId)?.round == dev.neomeet.core.model.Round.FINAL) 0 else 3
-        return Seeder(meet.pool, minimumFirstHeat, random).seed(entriesFor(eventId).filter { !isScratched(it.id) }, method, ::effectiveSeed)
+        return Seeder(meet.pool, minimumFirstHeat, random).seed(entriesFor(eventId).filter { !isScratched(it.id) && !missingCheckIn(it) }, method, ::effectiveSeed)
     }
+
+    /** An entry of an event with positive check-in that hasn't checked in (it isn't seeded). */
+    fun missingCheckIn(entry: Entry): Boolean = event(entry.eventId)?.checkInRequired == true && !entry.checkedIn
+
+    /** Entries of the event still to check in (empty if it doesn't use check-in). */
+    fun notCheckedIn(eventId: EventId): List<Entry> = entriesFor(eventId).filter { missingCheckIn(it) && !isScratched(it.id) }
 
     /** Scratched: withdrawn from the event (an SCR result), before or after seeding. */
     fun isScratched(entryId: EntryId): Boolean = resultOf(entryId)?.status == dev.neomeet.core.results.ResultStatus.SCRATCHED

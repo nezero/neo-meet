@@ -501,6 +501,17 @@ class MeetEditor(
         }
     }
 
+    /** Checks swimmers in (or takes their check-in back) for an event with positive check-in. */
+    fun setCheckedIn(entryIds: List<EntryId>, checkedIn: Boolean): String? {
+        refresh()
+        val entries = entryIds.mapNotNull { id -> session.entries.firstOrNull { it.id == id } }.filter { it.checkedIn != checkedIn }
+        if (entries.isEmpty()) return null
+        val event = session.event(entries.first().eventId)
+        val who = if (entries.size == 1) session.swimmerName(entries.single().swimmer) else plural(entries.size, "swimmer")
+        val action = (if (checkedIn) "Check in $who" else "Take back check-in of $who") + " for event ${event?.number}"
+        return write(action) { entries.forEach { store.saveEntry(it.copy(checkedIn = checkedIn)) } }
+    }
+
     // --- Seeding --------------------------------------------------------------------------------
 
     /**
@@ -540,10 +551,11 @@ class MeetEditor(
 
     fun saveEntry(edited: Entry): String? {
         refresh()
-        // Editing an entry's details (the entry dialog knows nothing of heats) keeps it in its heat and lane.
-        val entry = session.entries.firstOrNull { it.id == edited.id }
-            ?.takeIf { edited.heat == null && it.eventId == edited.eventId }
-            ?.let { edited.seededAt(it.heat, it.lane) } ?: edited
+        // Editing an entry's details (the entry dialog knows nothing of heats or check-in) keeps its heat,
+        // lane and check-in.
+        val entry = session.entries.firstOrNull { it.id == edited.id }?.takeIf { it.eventId == edited.eventId }?.let { old ->
+            (if (edited.heat == null) edited.seededAt(old.heat, old.lane) else edited).copy(checkedIn = edited.checkedIn || old.checkedIn)
+        } ?: edited
         val event = session.event(entry.eventId) ?: return "That event no longer exists"
         deletedElsewhere(entry.id.value, session.entries.any { it.id == entry.id }, "This entry")?.let { return it }
         val others = session.entriesFor(event.id).filter { it.id != entry.id }

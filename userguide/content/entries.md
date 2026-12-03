@@ -71,6 +71,14 @@ Some things are never allowed, and the entry isn't saved:
 - **Change an entry:** click it, or the pencil button on its row. You can change the swimmer, seed time, course and exhibition setting.
 - **Remove an entry:** click the bin button on its row and confirm. Any result for that swim is deleted too.
 
+## Positive check-in
+
+For events with **Check-in** set to **Swimmers must check in to be seeded** (in the event window), swimmers report to the check-in desk before a deadline, and only those who did are seeded. This avoids empty lanes from swimmers who don't turn up.
+
+- The **Entries** tab shows a check box on each row and **Checked in: 12 of 15** at the top. Tick each swimmer as they check in, or click **Check in all**.
+- Seeding leaves out anyone not checked in. The **Heat sheet** tab lists them, so you can check them in before seeding (or reseed afterwards).
+- Editing an entry doesn't change its check-in. Scratched swimmers don't need to check in.
+
 ## Scratches
 
 When a swimmer withdraws from an event, click **Scratch** on their row instead of removing the entry. The entry stays, marked **(scratched)**, and:

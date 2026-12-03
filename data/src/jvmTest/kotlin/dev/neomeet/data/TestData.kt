@@ -48,13 +48,13 @@ object TestData {
     val ivy = Athlete(AthleteId("a4"), "Ivy", "Diaz", Gender.FEMALE, LocalDate(2013, 11, 30), sharks.id)
     val leo = Athlete(AthleteId("a5"), "Leo", "Evans", Gender.MALE, LocalDate(2012, 1, 1), comets.id)
 
-    val free100 = Event(EventId("e1"), 1, EventGender.FEMALE, AgeGroup.range(11, 12), 100, Stroke.FREESTYLE, qualifyingTime = SwimTime.parse("1:20.00"))
+    val free100 = Event(EventId("e1"), 1, EventGender.FEMALE, AgeGroup.range(11, 12), 100, Stroke.FREESTYLE, qualifyingTime = SwimTime.parse("1:20.00"), checkInRequired = true)
     val back50 = Event(EventId("e2"), 2, EventGender.MALE, AgeGroup.andOver(13), 50, Stroke.BACKSTROKE, round = Round.PRELIM)
     /** Finals of event 2, with A and B finals. */
     val back50Final = Event(EventId("e2f"), 2, EventGender.MALE, AgeGroup.andOver(13), 50, Stroke.BACKSTROKE, round = Round.FINAL, finalHeats = 2)
     val medleyRelay = Event(EventId("e3"), 3, EventGender.FEMALE, AgeGroup.andUnder(12), 200, Stroke.MEDLEY, isRelay = true)
 
-    val avaFree = Entry(EntryId("n1"), free100.id, Swimmer.Individual(ava.id, sharks.id), SwimTime.parse("1:05.32"))
+    val avaFree = Entry(EntryId("n1"), free100.id, Swimmer.Individual(ava.id, sharks.id), SwimTime.parse("1:05.32"), checkedIn = true)
     val miaFreeLcm = Entry(EntryId("n2"), free100.id, Swimmer.Individual(mia.id, sharks.id), SwimTime.parse("1:12.00"), seedCourse = Course.LCM, exhibition = true)
     /** Seeded: heat 1, lane 4. */
     val leoBackNt = Entry(EntryId("n3"), back50.id, Swimmer.Individual(leo.id, comets.id), heat = 1, lane = 4)
