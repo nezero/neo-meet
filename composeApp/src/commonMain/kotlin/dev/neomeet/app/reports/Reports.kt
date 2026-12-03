@@ -153,7 +153,9 @@ object Reports {
                 (r.result.entry.swimmer as? Swimmer.Relay)?.let(session::relaySwimmers),
             ).joinToString("   ").ifEmpty { null }
         }
-        return listOf(eventHeading(session, event), Block.Table(null, columns, rows, details.takeIf { d -> d.any { it != null } }.orEmpty()))
+        val table = Block.Table(null, columns, rows, details.takeIf { d -> d.any { it != null } }.orEmpty())
+        // Until the referee makes them official, results say so (posted results can still change).
+        return listOfNotNull(eventHeading(session, event), Block.Note("Unofficial results").takeIf { !event.official }, table)
     }
 
     /**

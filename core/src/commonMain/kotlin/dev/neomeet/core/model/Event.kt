@@ -28,6 +28,8 @@ data class Event(
     val finalHeats: Int = 1,
     /** Positive check-in: only entries that checked in are seeded. */
     val checkInRequired: Boolean = false,
+    /** The referee has made the results official: they're locked until this is taken back. */
+    val official: Boolean = false,
 ) {
     init {
         require(finalHeats in 1..MAX_FINAL_HEATS) { "An event has 1 to $MAX_FINAL_HEATS final heats" }

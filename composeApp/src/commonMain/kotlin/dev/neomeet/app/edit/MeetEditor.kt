@@ -272,7 +272,9 @@ class MeetEditor(
             return "This event has ${plural(entries, "entry", "entries")}. Remove them before switching between relay and individual."
         }
         val verb = if (before == null) "Add" else "Edit"
-        return write("$verb event ${event.number}: ${event.title(session.meet.course)}") { store.saveEvent(event) }
+        // The event dialog knows nothing of official results: editing an event keeps its mark.
+        val saved = if (before != null) event.copy(official = before.official) else event
+        return write("$verb event ${event.number}: ${event.title(session.meet.course)}") { store.saveEvent(saved) }
     }
 
     /**
@@ -319,6 +321,7 @@ class MeetEditor(
     ): String? {
         refresh()
         val entry = session.entries.firstOrNull { it.id == entryId } ?: return "That entry no longer exists"
+        officialLock(entry.eventId)?.let { return it }
         if (status == dev.neomeet.core.results.ResultStatus.OK && time == null) return "Type a time, or a code such as NS or DQ"
         val result = dev.neomeet.core.results.Result(
             entry, time, status, splits = session.resultOf(entryId)?.splits.orEmpty().filter { time == null || it <= time },
@@ -338,6 +341,7 @@ class MeetEditor(
         refresh()
         val entry = session.entries.firstOrNull { it.id == entryId } ?: return null
         if (session.resultOf(entryId) == null) return null
+        officialLock(entry.eventId)?.let { return it }
         return write("Remove result of ${session.swimmerName(entry.swimmer)} in event ${session.event(entry.eventId)?.number}") { store.deleteResult(entryId) }
     }
 
@@ -347,6 +351,7 @@ class MeetEditor(
     fun scratch(entryId: EntryId): String? {
         refresh()
         val entry = session.entries.firstOrNull { it.id == entryId } ?: return "That entry no longer exists"
+        officialLock(entry.eventId)?.let { return it }
         val existing = session.resultOf(entryId)
         if (existing != null && existing.status != dev.neomeet.core.results.ResultStatus.SCRATCHED) return "${session.swimmerName(entry.swimmer)} has already swum this event"
         if (existing != null) return null
@@ -360,6 +365,7 @@ class MeetEditor(
         refresh()
         val entry = session.entries.firstOrNull { it.id == entryId } ?: return null
         if (!session.isScratched(entryId)) return null
+        officialLock(entry.eventId)?.let { return it }
         return write("Undo scratch of ${session.swimmerName(entry.swimmer)} in event ${session.event(entry.eventId)?.number}") { store.deleteResult(entryId) }
     }
 
@@ -371,6 +377,7 @@ class MeetEditor(
         refresh()
         val entry = session.entries.firstOrNull { it.id == entryId } ?: return "That entry no longer exists"
         val event = session.event(entry.eventId) ?: return "That event no longer exists"
+        officialLock(event.id)?.let { return it }
         if (!session.isSeeded(event.id)) return "Seed event ${event.number} first"
         if (heat < 1) return "Heats are numbered from 1"
         if (lane !in session.meet.pool.usableLanes) return "Lane $lane isn't used in this pool"
@@ -413,6 +420,7 @@ class MeetEditor(
         refresh()
         val prelims = session.event(prelimsId) ?: return "That event no longer exists"
         val semis = session.semisOf(prelims) ?: return "Event ${prelims.number} has no semi-finals"
+        officialLock(semis.id)?.let { return it }
         if (session.hasSwum(semis.id)) return "The semi-finals of event ${prelims.number} have been swum"
         val waiting = session.entriesFor(prelims.id).count { session.resultOf(it.id) == null }
         if (waiting > 0) return "${plural(waiting, "swimmer")} in the prelims of event ${prelims.number} ${if (waiting == 1) "has" else "have"} no result yet"
@@ -443,6 +451,7 @@ class MeetEditor(
         refresh()
         val prelims = session.event(prelimsId) ?: return "That event no longer exists"
         val finals = session.finalsOf(prelims) ?: return "Create the finals of event ${prelims.number} first"
+        officialLock(finals.id)?.let { return it }
         if (session.hasSwum(finals.id)) return "The finals of event ${prelims.number} have been swum"
         // With semi-finals, the finalists come from them; else from the prelims.
         val source = session.finalsSource(prelims)
@@ -512,6 +521,37 @@ class MeetEditor(
         return write(action) { entries.forEach { store.saveEntry(it.copy(checkedIn = checkedIn)) } }
     }
 
+    // --- Official results -----------------------------------------------------------------------
+
+    /** Why an event's results can't change: they're official. `null` when they aren't. */
+    fun officialLock(eventId: EventId): String? = session.event(eventId)?.takeIf { it.official }?.let {
+        "The results of event ${it.number} are official. Take the official mark back (Run screen) to change them."
+    }
+
+    /** Swimmers of a seeded event still without a result (scratches and swimmers not checked in don't count). */
+    fun missingResults(eventId: EventId): List<Entry> = session.heats(eventId).flatMap { h -> h.lanes.map { it.entry } }
+        .filter { session.resultOf(it.id) == null }
+
+    /**
+     * Makes an event's results official (locked against changes), or takes that back. Refused while a
+     * seeded swimmer has no result yet.
+     */
+    fun setOfficial(eventId: EventId, official: Boolean): String? {
+        refresh()
+        val event = session.event(eventId) ?: return "That event no longer exists"
+        if (event.official == official) return null
+        if (official) {
+            if (!session.isSeeded(eventId)) return "Event ${event.number} hasn't been seeded or swum yet"
+            val missing = missingResults(eventId)
+            if (missing.isNotEmpty()) {
+                return "${plural(missing.size, "swimmer")} in event ${event.number} ${if (missing.size == 1) "has" else "have"} no result yet: " +
+                    missing.joinToString(", ") { session.swimmerName(it.swimmer) } + ". Type a time or a code (NS, DQ…) for each first."
+            }
+        }
+        val action = if (official) "Make results of event ${event.number} official" else "Take back official results of event ${event.number}"
+        return write(action) { store.saveEvent(event.copy(official = official)) }
+    }
+
     // --- Records --------------------------------------------------------------------------------
 
     fun newRecordId() = dev.neomeet.core.model.RecordId(newId())
@@ -565,7 +605,7 @@ class MeetEditor(
      */
     fun seedEvents(eventIds: List<EventId>, method: SeedingMethod): String? {
         refresh()
-        val events = eventIds.distinct().mapNotNull(session::event).filter { !session.hasSwum(it.id) }
+        val events = eventIds.distinct().mapNotNull(session::event).filter { !session.hasSwum(it.id) && !it.official }
         if (events.isEmpty()) return null
         val action = if (events.size == 1) "Seed event ${events.single().number}" else "Seed ${plural(events.size, "event")}"
         return write(action) {
@@ -577,6 +617,7 @@ class MeetEditor(
     fun clearSeeding(eventId: EventId): String? {
         refresh()
         val event = session.event(eventId) ?: return null
+        officialLock(eventId)?.let { return it }
         if (session.hasSwum(eventId)) return "Event ${event.number} already has results, so its heats can't change"
         val seeded = session.entriesFor(eventId).filter { it.isSeeded }
         if (seeded.isEmpty()) return null
@@ -636,6 +677,7 @@ class MeetEditor(
     fun deleteEntry(id: EntryId): String? {
         refresh()
         val entry = session.entries.firstOrNull { it.id == id } ?: return null
+        officialLock(entry.eventId)?.let { return it }
         val event = session.event(entry.eventId)
         val who = session.swimmerName(entry.swimmer)
         return write("Remove $who from event ${event?.number}", notice = "Removed $who from event ${event?.number}") { store.deleteEntry(id) }

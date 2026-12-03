@@ -1,0 +1,3 @@
+-- Version 14 → 15: official results.
+
+ALTER TABLE event ADD COLUMN official INTEGER;

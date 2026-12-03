@@ -131,6 +131,9 @@ class ReportsTest {
         assertEquals("DQ 1:15.00", table.rows.last().last())
         assertEquals("DQ: One-hand touch", table.details.last())
         assertEquals(listOf<Block>(Block.Note("There are no results yet.")), Reports.build(sample, ReportRequest(ReportKind.RESULTS)).blocks)
+        assertTrue(Block.Note("Unofficial results") in report.blocks)
+        val official = MeetSession(MeetSnapshot(session.meet, session.teams, session.athletes, session.events.map { it.copy(official = true) }, session.entries, session.results, session.sessions))
+        assertTrue(Block.Note("Unofficial results") !in Reports.build(official, ReportRequest(ReportKind.RESULTS)).blocks)
     }
 
     @Test fun laneTimerSheetsHaveAPagePerLane() {

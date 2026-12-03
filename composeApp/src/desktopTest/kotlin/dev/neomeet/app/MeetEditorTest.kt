@@ -450,6 +450,33 @@ class MeetEditorTest {
         assertNull(file.verifyHistory())
     }
 
+    @Test fun officialResultsAreLocked() {
+        val miaFree = Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
+        editor.saveEntry(miaFree)
+        assertEquals("Event 1 hasn't been seeded or swum yet", editor.setOfficial(free.id, true))
+        editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        editor.saveResult(avaFree.id, SwimTime.of(1, 5), dev.neomeet.core.results.ResultStatus.OK)
+        assertEquals(
+            "1 swimmer in event 1 has no result yet: Baker, Mia. Type a time or a code (NS, DQ…) for each first.",
+            editor.setOfficial(free.id, true),
+        )
+        editor.saveResult(miaFree.id, null, dev.neomeet.core.results.ResultStatus.NO_SHOW)
+        assertUndoable("Make results of event 1 official") { editor.setOfficial(free.id, true) }
+        editor.setOfficial(free.id, true)
+        val locked = "The results of event 1 are official. Take the official mark back (Run screen) to change them."
+        assertEquals(locked, editor.saveResult(avaFree.id, SwimTime.of(1, 4), dev.neomeet.core.results.ResultStatus.OK))
+        assertEquals(locked, editor.deleteResult(avaFree.id))
+        assertEquals(locked, editor.deleteEntry(avaFree.id))
+        assertEquals(locked, editor.clearSeeding(free.id))
+        assertEquals(locked, editor.moveEntry(avaFree.id, 1, 1))
+        // Editing the event (the dialog knows nothing of it) keeps the mark.
+        assertNull(editor.saveEvent(free.copy(qualifyingTime = SwimTime.of(2, 0))))
+        assertTrue(session.event(free.id)!!.official)
+        assertNull(editor.setOfficial(free.id, false))
+        assertNull(editor.saveResult(avaFree.id, SwimTime.of(1, 4), dev.neomeet.core.results.ResultStatus.OK))
+        assertNull(file.verifyHistory())
+    }
+
     @Test fun positiveCheckIn() {
         val miaFree = Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
         editor.saveEntry(miaFree)

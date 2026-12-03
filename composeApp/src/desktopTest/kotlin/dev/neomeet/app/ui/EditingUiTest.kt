@@ -210,6 +210,28 @@ class EditingUiTest {
         assertEquals(setOf("E1"), file.repository.entries().filter { it.isSeeded }.map { it.eventId.value }.toSet(), "one undo")
     }
 
+    @Test fun makingResultsOfficialLocksThemAndMovesOn() = withApp { file, editor ->
+        val e1 = dev.neomeet.core.model.EventId("E1")
+        runOnIdle { editor.seedEvents(listOf(e1), dev.neomeet.core.seeding.SeedingMethod.Standard) }
+        onNodeWithTag("nav Run").performClick()
+        onNodeWithTag("makeOfficial").assertIsNotEnabled()
+        runOnIdle {
+            editor.session.heats(e1).flatMap { it.lanes }.forEachIndexed { i, l ->
+                assertNull(editor.saveResult(l.entry.id, dev.neomeet.core.time.SwimTime(80_00 + i), dev.neomeet.core.results.ResultStatus.OK))
+            }
+        }
+        onNodeWithTag("makeOfficial").assertIsEnabled().performClick()
+        assertTrue(file.repository.events().single { it.id == e1 }.official)
+        onNodeWithText("Seed this event to fix its heats before entering times.").assertExists() // moved on to event 2
+        onNodeWithTag("run ${eventTag(editor.session.event(e1)!!)}").performClick()
+        onNodeWithTag("officialMark").assertExists()
+        val first = editor.session.swimmerName(editor.session.heats(e1)[0].lanes[0].entry.swimmer)
+        onNodeWithTag("time $first").assertIsNotEnabled()
+        onNodeWithTag("takeBackOfficial").performClick()
+        onNodeWithTag("time $first").assertIsEnabled()
+        assertNull(file.verifyHistory())
+    }
+
     @Test fun runAnEventFromTheKeyboard() = withApp { file, editor ->
         onNodeWithTag("nav Run").performClick()
         onNodeWithText("Seed this event to fix its heats before entering times.").assertExists()

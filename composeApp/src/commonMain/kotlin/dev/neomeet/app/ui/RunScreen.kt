@@ -71,6 +71,7 @@ fun RunScreen(editor: MeetEditor) {
                 val entries = session.entriesFor(event.id).size
                 val done = session.resultsFor(event.id).size
                 val status = when {
+                    event.official -> "Official"
                     entries == 0 -> "No entries"
                     !session.isSeeded(event.id) -> "Not seeded"
                     done == 0 -> "Ready"
@@ -158,7 +159,7 @@ private fun RunEvent(editor: MeetEditor, event: Event, onNextEvent: () -> Unit) 
             }
             HorizontalDivider(Modifier.padding(top = 8.dp))
             heat.lanes.forEachIndexed { i, (lane, entry) ->
-                LaneRow(editor, entry, lane, places[entry.id], requesters[i], withWatches, onFailure = { failure = it }) {
+                LaneRow(editor, entry, lane, places[entry.id], requesters[i], withWatches, event.official, onFailure = { failure = it }) {
                     when {
                         i < heat.lanes.lastIndex -> requesters[i + 1].requestFocus()
                         heats.any { it.number > heat.number } -> {
@@ -170,8 +171,30 @@ private fun RunEvent(editor: MeetEditor, event: Event, onNextEvent: () -> Unit) 
                 }
             }
         }
+        // When every lane has a result, the referee makes them official (locking them) and moves on.
+        val allIn = editor.missingResults(event.id).isEmpty()
+        Row(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (event.official) {
+                Text("✓ Results official", Modifier.testTag("officialMark"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                androidx.compose.material3.TextButton(onClick = { failure = editor.setOfficial(event.id, false) }, modifier = Modifier.padding(start = 12.dp).testTag("takeBackOfficial")) {
+                    Text("Take back")
+                }
+            } else {
+                androidx.compose.material3.Button(
+                    onClick = { editor.setOfficial(event.id, true)?.let { failure = it } ?: onNextEvent() },
+                    enabled = allIn,
+                    modifier = Modifier.testTag("makeOfficial"),
+                ) { Text("Results official, next event") }
+                if (!allIn) {
+                    Text(
+                        "Every lane needs a time or a code first.", Modifier.padding(start = 12.dp),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         if (ranked.isNotEmpty()) {
-            Text("Results", Modifier.padding(start = 24.dp, top = 20.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
+            Text("Results" + if (event.official) "" else " (unofficial)", Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
             ranked.forEach { r ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 2.dp).testTag("result ${session.swimmerName(r.result.entry.swimmer)}")) {
                     Text(r.place?.toString() ?: "", Modifier.width(40.dp))
@@ -193,6 +216,8 @@ private fun LaneRow(
     place: Int?,
     focus: FocusRequester,
     withWatches: Boolean,
+    /** Official results can't be typed over. */
+    locked: Boolean,
     onFailure: (String) -> Unit,
     onNext: () -> Unit,
 ) {
@@ -218,6 +243,7 @@ private fun LaneRow(
     val isDq = (parsed as? ResultInput.Value)?.status == ResultStatus.DISQUALIFIED
 
     fun commit(): Boolean = when {
+        locked -> true
         !watchesValid -> false
         parsed == ResultInput.Invalid -> false
         parsed == ResultInput.Clear -> { editor.deleteResult(entry.id)?.let(onFailure); true }
@@ -257,6 +283,7 @@ private fun LaneRow(
                     onValueChange = { watchTexts[w] = it },
                     singleLine = true,
                     isError = wText.isNotBlank() && dev.neomeet.core.time.SwimTime.parseOrNull(wText.trim()) == null,
+                    enabled = !locked,
                     placeholder = { Text("Watch ${w + 1}") },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     // Enter moves along the watches; after the last one, saves and goes to the next lane.
@@ -275,6 +302,7 @@ private fun LaneRow(
             onValueChange = { text = it },
             singleLine = true,
             isError = parsed == ResultInput.Invalid,
+            enabled = !locked,
             placeholder = { Text(official?.format() ?: "Time") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             // After a DQ, Enter goes to its reason first.
@@ -289,6 +317,7 @@ private fun LaneRow(
                 onValueChange = { reason = it },
                 singleLine = true,
                 placeholder = { Text("DQ reason") },
+                enabled = !locked,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { if (commit()) onNext() }),
                 modifier = Modifier.padding(start = 8.dp).width(220.dp).focusRequester(reasonFocus).box("reason")

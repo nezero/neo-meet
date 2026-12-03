@@ -54,6 +54,12 @@ Places are worked out across all heats of the event and shown next to each lane 
 - Exhibition swims are listed but don't take a place.
 - DQ, NS, DNF, DFS and SCR results take no place and are listed last.
 
+## Official results
+
+When every lane of the event has a time or a code (NS, DQ…), and the referee has checked them, click **Results official, next event**. The event's results are locked, the event list shows it as **Official**, and the Run screen moves on to the next event. Printed results show **Unofficial results** under every event that isn't official yet.
+
+Official results can't be typed over, scratched, moved, reseeded or removed. To correct one, open the event and click **Take back** next to **✓ Results official**, correct it, then make the results official again. Both steps can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
+
 ## Mistakes
 
 Every result is a change like any other, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the last one. A DQ with a reason is two changes: the DQ, then its reason. You can also click a box, correct it and press <kbd>Enter</kbd>.
