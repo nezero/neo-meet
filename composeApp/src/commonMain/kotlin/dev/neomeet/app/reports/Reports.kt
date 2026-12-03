@@ -40,6 +40,9 @@ enum class ReportKind(val title: String) {
 
     /** Award labels for placed swimmers, on 3 × 10 label sheets. */
     AWARD_LABELS("Award Labels"),
+
+    /** Award labels for the top high-point swimmers of each gender and age group. */
+    HIGH_POINT_LABELS("High-Point Labels"),
 }
 
 /** What to print: which report, for the whole meet or one session, and how heats are seeded. */
@@ -51,6 +54,8 @@ data class ReportRequest(
     val circleSeed: Boolean = false,
     /** Award labels only: places 1 to this get a label (`null` = every placed swimmer). */
     val labelPlaces: Int? = 8,
+    /** High-point labels only: the swimmers ranked 1 to this in each category get one (`null` = every one). */
+    val highPointPlaces: Int? = 3,
 )
 
 /** Builds the meet's printable reports from a [MeetSession]. */
@@ -67,6 +72,10 @@ object Reports {
         if (request.kind == ReportKind.AWARD_LABELS) {
             val labels = groups(session, request.sessionId).flatMap { it.second }.flatMap { awardLabels(session, it, request.labelPlaces) }
             return Report(title, meet.name, dates, listOf(if (labels.isEmpty()) Block.Note("There are no placed results yet.") else Block.Labels(labels)))
+        }
+        if (request.kind == ReportKind.HIGH_POINT_LABELS) {
+            val labels = highPointLabels(session, request.highPointPlaces)
+            return Report(title, meet.name, dates, listOf(if (labels.isEmpty()) Block.Note("No swimmer has high points yet.") else Block.Labels(labels)))
         }
         if (request.kind == ReportKind.LANE_TIMER_SHEETS) {
             return Report(title, meet.name, dates, laneTimerSheets(session, groups(session, request.sessionId).flatMap { it.second }))
@@ -242,6 +251,31 @@ object Reports {
         }
     }
 
+    /** How the meet's high points are counted, for the Scores screen and the printout. */
+    fun highPointNote(meet: dev.neomeet.core.model.Meet): String {
+        val from = when (meet.highPointRelays) {
+            dev.neomeet.core.scoring.HighPointRelays.NONE -> "Points from individual events."
+            dev.neomeet.core.scoring.HighPointRelays.SHARED -> "Points from individual events, plus a quarter of each relay's points for each of its swimmers."
+            dev.neomeet.core.scoring.HighPointRelays.FULL -> "Points from individual events, plus each relay's points for each of its swimmers."
+        }
+        return "$from Ties go to the swimmer with more first places in individual events, then more seconds, and so on."
+    }
+
+    /** One label per high-point swimmer ranked 1 to [places] (ties included) in each gender and age group. */
+    private fun highPointLabels(session: MeetSession, places: Int?): List<List<String>> = session.highPoint().flatMap { (category, standings) ->
+        standings.filter { places == null || it.rank <= places }.map { s ->
+            val team = session.team(s.teamId)
+            listOf(
+                "High point · ${category.label} · ${ordinal(s.rank)}",
+                session.athlete(s.athleteId)?.let(session::nameOf) ?: s.athleteId.value,
+                team?.let { "${it.name} (${it.code})" }.orEmpty(),
+                "${dev.neomeet.app.ui.formatPoints(s.points)} points",
+                "",
+                "${session.meet.name} · ${session.meet.startDate.shown()}",
+            )
+        }
+    }
+
     /** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th, 21st … */
     fun ordinal(n: Int): String {
         val suffix = if (n % 100 in 11..13) "th" else when (n % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
@@ -275,7 +309,7 @@ object Reports {
         val categories = session.highPoint()
         if (categories.isEmpty()) return listOf(Block.Note("No swimmer has scored yet."))
         val columns = listOf(Column("Place", 0.6f, Align.RIGHT), Column("Swimmer", 2.8f), Column("Team", 0.8f), Column("Places", 2f), Column("Points", 0.9f, Align.RIGHT))
-        return listOf(Block.Note("Points from individual events. Ties go to the swimmer with more first places, then more seconds, and so on.")) +
+        return listOf(Block.Note(highPointNote(session.meet))) +
             categories.map { (category, standings) ->
                 Block.Table(
                     category.label, columns,

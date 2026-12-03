@@ -113,6 +113,11 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
         }
         ChoiceChips("Lane numbering", listOf(1, 0), form.firstLane, { if (it == 1) "Starts at 1" else "Starts at 0" }, { form = form.copy(firstLane = it) })
         ChoiceChips("Team scoring", dev.neomeet.core.scoring.ScoringPreset.entries, form.scoring, { it.label }, { form = form.copy(scoring = it) })
+        if (form.scoring.rules != null) {
+            ChoiceChips("High-point relays", dev.neomeet.core.scoring.HighPointRelays.entries, form.highPointRelays, { it.label }, { form = form.copy(highPointRelays = it) })
+            FormField("High-point age groups", form.highPointAgeGroups, { form = form.copy(highPointAgeGroups = it) }, state[MeetForm.HIGH_POINT_GROUPS_FIELD], ::save,
+                hint = "Those of the events, or e.g. 8&U, 9-10, 11-12")
+        }
         Text("Entry fees (leave empty for none). Used for team invoices.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FieldRow { m ->
             FormField("Per individual entry", form.feeIndividual, { form = form.copy(feeIndividual = it) }, state[MeetForm.FEE_INDIVIDUAL_FIELD], ::save, m, "0.00")

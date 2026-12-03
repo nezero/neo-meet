@@ -214,6 +214,9 @@ data class MeetRecord(
     val feeLate: Int = 0,
     /** Added in schema 23; `null` = OTHER (MASTERS for a Masters meet). */
     val type: String? = null,
+    /** Added in schema 25: HighPointRelays name (`null` = NONE) and age groups as [AgeGroup.listCode]. */
+    val highPointRelays: String? = null,
+    val highPointAgeGroups: String = "",
 ) {
     fun toDomain() = Meet(
         name = name,
@@ -230,6 +233,8 @@ data class MeetRecord(
         masters = masters,
         entryDeadline = entryDeadline?.let(LocalDate::parse),
         type = dev.neomeet.core.model.MeetType.of(type, masters),
+        highPointRelays = highPointRelaysOf(highPointRelays),
+        highPointAgeGroups = AgeGroup.parseListCode(highPointAgeGroups),
     )
 
     companion object {
@@ -239,9 +244,14 @@ data class MeetRecord(
             m.maxIndividualEntriesPerDay, m.maxRelaysPerAthlete, m.scoring.name,
             m.fees.perIndividualEntry, m.fees.perRelayEntry, m.fees.perAthlete, m.fees.perTeam, m.fees.currency, m.masters,
             m.entryDeadline?.toString(), m.fees.perLateEntry, m.type.name,
+            m.highPointRelays.name, AgeGroup.listCode(m.highPointAgeGroups),
         )
     }
 }
+
+/** A stored high-point relays name; `null` or unknown = NONE. */
+internal fun highPointRelaysOf(name: String?): dev.neomeet.core.scoring.HighPointRelays =
+    dev.neomeet.core.scoring.HighPointRelays.entries.firstOrNull { it.name == name } ?: dev.neomeet.core.scoring.HighPointRelays.NONE
 
 @Serializable
 data class TeamRecord(

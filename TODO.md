@@ -187,7 +187,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Team standings with tied ranks
 - [x] **P0** Team score screen: by gender, by age group, combined; live update as results arrive (Scores screen, Team Scores report, scoring preset in meet setup, schema v8)
 - [x] **P1** High-point individual awards by age group (with tie-breaking rules): `:core` `HighPoint`, Scores screen, High-Point Awards report
-- [ ] **P2** High-point options: count relay points, choose the age groups, top-N award labels
+- [x] **P2** High-point options: count relay points, choose the age groups, top-N award labels (`Meet.highPointRelays`/`highPointAgeGroups`, schema v25; `ReportKind.HIGH_POINT_LABELS`)
 - [ ] **P1** Dual / tri / quad meet scoring (head-to-head team pairs)
 - [ ] **P1** Diving scores counted into team totals
 - [ ] **P2** Para points scoring (World Para Swimming points tables)

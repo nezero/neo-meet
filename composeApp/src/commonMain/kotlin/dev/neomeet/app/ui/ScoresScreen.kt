@@ -101,7 +101,7 @@ fun placesSummary(places: List<Int>): String = places.withIndex().filter { it.va
 @Composable
 private fun HighPointStandings(session: MeetSession) {
     Text(
-        "Each swimmer's points from individual events, in their age group. Ties go to the swimmer with more first places, then more seconds, and so on.",
+        dev.neomeet.app.reports.Reports.highPointNote(session.meet),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     val categories = session.highPoint()

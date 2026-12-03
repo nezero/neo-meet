@@ -30,6 +30,10 @@ data class Meet(
     val entryDeadline: kotlinx.datetime.LocalDate? = null,
     /** The kind of meet, whose typical rules were offered when it was chosen. */
     val type: MeetType = if (masters) MeetType.MASTERS else MeetType.OTHER,
+    /** High-point awards: whether and how relay points count. */
+    val highPointRelays: dev.neomeet.core.scoring.HighPointRelays = dev.neomeet.core.scoring.HighPointRelays.NONE,
+    /** High-point awards: the age groups awarded (girls and boys in each); empty = those of the events. */
+    val highPointAgeGroups: List<AgeGroup> = emptyList(),
 ) {
     /** Whether an entry made on [day] is late. */
     fun isLate(day: kotlinx.datetime.LocalDate): Boolean = entryDeadline != null && day > entryDeadline

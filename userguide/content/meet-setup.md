@@ -37,6 +37,8 @@ To change the meet's settings later, go to the **Meet** screen and click **Edit 
 | Lanes not used | Lanes to leave empty when seeding, separated by commas, for example `1, 8`. |
 | Lane numbering | Whether the pool's lanes are numbered from 1 or from 0. |
 | Team scoring | How team points are counted: 16 places, 8 places, dual meet, or none. See [Team scores](scores.md). |
+| High-point relays | With team scoring: **Relays don't count** towards [high-point awards](scores.md#high-point-awards), or each relay swimmer gets **a quarter of the points** or **all the points**. |
+| High-point age groups | With team scoring, optional: the age groups of the high-point awards, like `8&U, 9-10, 11-12`. Leave empty to use the events' age groups. |
 | Entry fees | Optional: per individual entry, per relay, per athlete (once for each athlete with an entry or relay place) and per team (once for each team with an entry), with the currency symbol to print. Used for [invoices](printing.md#invoices). |
 | Entry deadline, Late fee per entry | Optional. Entries made after the deadline day are marked **late** and charged the late fee on top (see [Late entries](entries.md#late-entries)). The deadline can't be after the meet starts. |
 | Entry limits: Individual events | The most individual events one athlete may enter in the whole meet. Relays don't count. |

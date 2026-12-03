@@ -31,7 +31,8 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePd
     var only by remember { mutableStateOf<Session?>(null) }
     var circle by remember { mutableStateOf(false) }
     var places by remember { mutableStateOf<Int?>(8) }
-    fun request() = ReportRequest(kind, only?.id, circle && kind == ReportKind.HEAT_SHEET, places)
+    var highPointPlaces by remember { mutableStateOf<Int?>(3) }
+    fun request() = ReportRequest(kind, only?.id, circle && kind == ReportKind.HEAT_SHEET, places, highPointPlaces)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -45,6 +46,9 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePd
                 if (kind == ReportKind.AWARD_LABELS) {
                     ChoiceChips("Labels for", listOf<Int?>(3, 6, 8, null), places, { it?.let { n -> "Places 1–$n" } ?: "Every place" }, { places = it })
                 }
+                if (kind == ReportKind.HIGH_POINT_LABELS) {
+                    ChoiceChips("Labels for", listOf<Int?>(1, 3, 5, null), highPointPlaces, { it?.let { n -> if (n == 1) "The winner" else "The top $n" } ?: "Everyone who scored" }, { highPointPlaces = it })
+                }
                 if (kind == ReportKind.HEAT_SHEET) {
                     ChoiceChips("Seeding", listOf(false, true), circle, { if (it) "Circle seed fastest 3 heats" else "Standard" }, { circle = it })
                 }
@@ -55,7 +59,8 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePd
                         ReportKind.RESULTS -> "Places and times of every event that has results, with DQ reasons."
                         ReportKind.LANE_TIMER_SHEETS -> "A page for each lane listing every heat swum in it, with space for three watch times. Only seeded events are included."
                         ReportKind.TEAM_SCORES -> "Team standings for all events, then by gender and by age group. Always the whole meet."
-                        ReportKind.HIGH_POINT -> "The swimmers with the most individual points in each gender and age group, with their places. Always the whole meet."
+                        ReportKind.HIGH_POINT -> "The swimmers with the most points in each gender and age group, with their places. Always the whole meet."
+                        ReportKind.HIGH_POINT_LABELS -> "A label for each of the top high-point swimmers in each gender and age group (ties included), on the same label sheets as award labels. Always the whole meet."
                         ReportKind.ENTRIES_BY_TEAM -> "A page per team: each swimmer's events with seed times (and heat and lane once seeded), then the relays. For coaches to check."
                         ReportKind.INVOICES -> "A page per team with its entry fees and total, using the fees in meet setup."
                         ReportKind.AWARD_LABELS -> "A label for each placed swimmer: place, name, team, event, time and meet. Printed on sheets of 3 × 10 labels (Avery 5160) on Letter paper, or 3 × 7 (Avery L7160) on A4."

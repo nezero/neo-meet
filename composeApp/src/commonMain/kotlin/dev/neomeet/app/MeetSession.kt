@@ -203,12 +203,13 @@ class MeetSession(
     }
 
     /**
-     * High-point awards under the meet's scoring (empty if it has none): swimmers' individual points by
-     * gender and age group, ranked with ties broken by first places, then seconds…
+     * High-point awards under the meet's scoring (empty if it has none): swimmers' points by gender and age
+     * group (the meet's high-point options say whether relays count and which groups), ranked with ties
+     * broken by first places, then seconds…
      */
     fun highPoint(): List<Pair<dev.neomeet.core.scoring.HighPointCategory, List<dev.neomeet.core.scoring.HighPointStanding>>> {
         val rules = meet.scoring.rules ?: return emptyList()
-        return dev.neomeet.core.scoring.HighPoint.standings(scoringEvents.flatMap(::scoringUnits), rules) { id ->
+        return dev.neomeet.core.scoring.HighPoint.standings(scoringEvents.flatMap(::scoringUnits), rules, meet.highPointRelays, meet.highPointAgeGroups) { id ->
             athlete(id)?.let { it.gender to ageOf(it) }
         }
     }

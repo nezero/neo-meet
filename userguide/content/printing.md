@@ -15,6 +15,7 @@ Neo Meet prints heat sheets, psych sheets, results, lane timer sheets, team scor
    - **Entries by Team**: each team's swimmers and their events, for coaches to check.
    - **Invoices**: what each team owes in entry fees.
    - **Award Labels**: a sticky label for each placed swimmer.
+   - **High-Point Labels**: a sticky label for each of the top high-point swimmers.
 3. If the meet has [sessions](meet-setup.md#sessions), choose **Whole meet** or one session.
 4. For a heat sheet, choose the **Seeding**: **Standard**, or **Circle seed fastest 3 heats** (see [Heat sheets and seeding](heat-sheets.md)).
 5. Click **Print…** to choose a printer in your computer's print window, or **Save as PDF…** to choose where to save the file. A saved PDF opens straight away so you can check it.
@@ -62,6 +63,8 @@ A page per team with entries, with the team's contact details if it has them, us
 ![The top of a sheet of award labels](images/app/labels-page.png)
 
 One label for each placed swimmer, in swimming order, with the place, the swimmer (or relay), their team, the event, the time, and the meet. Choose **Places 1–3**, **1–6**, **1–8** or **Every place**. Ties get a label each, with the same place. DQs and exhibition swims get none.
+
+**High-Point Labels** prints one label for each of the top [high-point swimmers](scores.md#high-point-awards) in each gender and age group, with the award (**High point · Girls 9-10 · 1st**), the swimmer, their team, their points and the meet. Choose **The winner**, **The top 3**, **The top 5** or **Everyone who scored**. Tied swimmers each get one.
 
 Labels are laid out for standard label sheets:
 

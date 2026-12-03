@@ -41,6 +41,18 @@ class MeetEntryLimitsTest {
 }
 
 class MeetFormTest {
+    @Test fun highPointOptions() {
+        val form = MeetForm(name = "M", startDate = "2026-12-12", highPointRelays = dev.neomeet.core.scoring.HighPointRelays.SHARED, highPointAgeGroups = "8&U, 9-10, 11-12")
+        val meet = assertIs<FormResult.Valid<Meet>>(form.validate()).value
+        assertEquals(listOf("8 & Under", "9-10", "11-12"), meet.highPointAgeGroups.map { it.label })
+        assertEquals(dev.neomeet.core.scoring.HighPointRelays.SHARED, meet.highPointRelays)
+        assertEquals(FormResult.Valid(meet), MeetForm.of(meet).validate())
+        assertEquals(emptyList(), assertIs<FormResult.Valid<Meet>>(form.copy(highPointAgeGroups = " ").validate()).value.highPointAgeGroups)
+        val errors = { f: MeetForm -> assertIs<FormResult.Invalid>(f.validate()).errors[MeetForm.HIGH_POINT_GROUPS_FIELD] }
+        assertEquals("Couldn't read \"kids\". Type age groups like 8&U, 9-10, 11-12", errors(form.copy(highPointAgeGroups = "8&U, kids")))
+        assertEquals("The age groups overlap: each swimmer must fit one", errors(form.copy(highPointAgeGroups = "10&U, 9-10")))
+    }
+
     private val valid = MeetForm(name = "Winter Open", startDate = "2026-12-12", endDate = "2026-12-13", laneCount = "8")
 
     @Test fun validFormBuildsMeet() {

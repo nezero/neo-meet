@@ -77,4 +77,31 @@ class HighPointTest {
         assertEquals(listOf("ann" to 14.0, "cat" to 13.0, "bea" to 11.0), girls.map { it.athleteId.value to it.points })
         assertEquals(listOf(1, 2, 3), girls.map { it.rank })
     }
+
+    private fun relay(team: String, time: String, vararg legs: String) =
+        Result(Entry(EntryId("r${++n}"), EventId("?"), Swimmer.Relay(TeamId(team), 'A', legs.map(::AthleteId))), SwimTime.parse(time))
+
+    @Test fun relayPointsCanCount() {
+        val units = listOf(
+            unit(EventGender.FEMALE, nineTen, swim("bea", "30.00"), swim("ann", "31.00")),
+            // ann, cat, bea and old win the relay (10 points).
+            unit(EventGender.FEMALE, nineTen, relay("T", "2:00.00", "ann", "cat", "bea", "old"), relay = true),
+        )
+        fun points(relays: HighPointRelays) = HighPoint.standings(units, rules, relays) { swimmers[it.value] }
+            .first().second.associate { it.athleteId.value to it.points }
+        assertEquals(mapOf("bea" to 5.0, "ann" to 3.0), points(HighPointRelays.NONE))
+        assertEquals(mapOf("bea" to 7.5, "ann" to 5.5, "cat" to 2.5), points(HighPointRelays.SHARED), "a quarter each; old is in no category")
+        assertEquals(mapOf("bea" to 15.0, "ann" to 13.0, "cat" to 10.0), points(HighPointRelays.FULL))
+        val cat = HighPoint.standings(units, rules, HighPointRelays.FULL) { swimmers[it.value] }.first().second.first { it.athleteId.value == "cat" }
+        assertEquals(listOf(0, 0), cat.places, "relay places don't break ties")
+        assertEquals(1, cat.scoringSwims)
+    }
+
+    @Test fun chosenAgeGroups() {
+        val units = listOf(unit(EventGender.FEMALE, AgeGroup.OPEN, swim("bea", "30.00"), swim("old", "31.00"), swim("dan", "32.00")))
+        val groups = listOf(AgeGroup.andUnder(10), AgeGroup.range(11, 14))
+        assertEquals(listOf("Girls 10 & Under", "Boys 10 & Under", "Girls 11-14", "Boys 11-14"), HighPoint.categories(units, groups).map { it.label })
+        val result = HighPoint.standings(units, rules, ageGroups = groups) { swimmers[it.value] }
+        assertEquals(listOf("Girls 10 & Under" to "bea", "Boys 10 & Under" to "dan", "Girls 11-14" to "old"), result.map { (c, s) -> c.label to s.single().athleteId.value })
+    }
 }

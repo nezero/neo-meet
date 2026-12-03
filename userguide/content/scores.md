@@ -39,12 +39,12 @@ Choose **High-point swimmers** at the top of the **Scores** screen to see who ha
 
 ![High-point swimmers after six events](images/app/high-point.png)
 
-- A swimmer's points are the points their individual swims earned for their team under the meet's scoring, including **Double points** events. Relays don't count.
-- The age groups are those of the meet's individual events (and the groups of [combined events](meet-setup.md#combined-events)). Each swimmer is in the narrowest one that fits their age on the age-up date: a 10-year-old is in **9-10** rather than **10 & Under** or **Open** when the meet has both. All their individual points count there, whichever events they swam.
+- A swimmer's points are the points their individual swims earned for their team under the meet's scoring, including **Double points** events. Relays count only if **High-point relays** in [meet setup](meet-setup.md#meet-setup) says so: **Each relay swimmer gets a quarter of the points**, or **Each relay swimmer gets all the points**. A relay counts once all four swimmers are named.
+- The age groups are those of the meet's individual events (and the groups of [combined events](meet-setup.md#combined-events)), unless you type your own under **High-point age groups** in meet setup, like `8&U, 9-10, 11-12`. Then there's a girls' and a boys' award for each of them. Each swimmer is in the narrowest one that fits their age on the age-up date: a 10-year-old is in **9-10** rather than **10 & Under** or **Open** when the meet has both. All their individual points count there, whichever events they swam.
 - **Places** lists each swimmer's scoring places, like **1st ×2, 3rd**.
-- Ties go to the swimmer with more first places, then more second places, and so on. Swimmers who are still equal share the place.
+- Ties go to the swimmer with more first places in individual events, then more second places, and so on. Swimmers who are still equal share the place.
 - Only swimmers with points are listed.
 
-To print them, choose **File → Print or Save as PDF…** and **High-Point Awards**.
+To print them, choose **File → Print or Save as PDF…** and **High-Point Awards**. For their awards, **High-Point Labels** prints a label for the winner, the top 3 or 5, or everyone who scored, in each gender and age group (see [Award labels](printing.md#award-labels)).
 
 > **Note:** Dual meets with several team pairs are planned.

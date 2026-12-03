@@ -658,6 +658,20 @@ class EditingUiTest {
         assertEquals(6, editor.session.meet.pool.usableLanes.size)
     }
 
+    @Test fun highPointOptionsInMeetSetup() = withApp { file, editor ->
+        onNodeWithTag("nav Meet").performClick()
+        onNodeWithTag("Edit meet").performClick()
+        onNodeWithTag("High-point relays=${dev.neomeet.core.scoring.HighPointRelays.FULL.label}").performScrollTo().performClick()
+        onNodeWithTag("High-point age groups").performScrollTo()
+        type("High-point age groups", "10&U, 11-12")
+        onNodeWithTag("save").performClick()
+        waitForIdle()
+        val meet = file.repository.meet()!!
+        assertEquals(dev.neomeet.core.scoring.HighPointRelays.FULL, meet.highPointRelays)
+        assertEquals(listOf("10 & Under", "11-12"), meet.highPointAgeGroups.map { it.label })
+        assertEquals(dev.neomeet.core.scoring.HighPointRelays.FULL, editor.session.meet.highPointRelays)
+    }
+
     @Test fun addEventShowsLiveTitleAndSelectsIt() = withApp { file, _ ->
         onNodeWithTag("Add event").performClick()
         onNodeWithTag("Event number").assertExists()

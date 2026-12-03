@@ -1,0 +1,4 @@
+-- Version 24 → 25: high-point award options.
+
+ALTER TABLE meet ADD COLUMN high_point_relays TEXT;
+ALTER TABLE meet ADD COLUMN high_point_age_groups TEXT;

@@ -268,6 +268,17 @@ class CombinedEventTest {
         assertEquals(emptyList(), none.highPoint())
     }
 
+    @Test fun highPointLabelsForTheTopSwimmers() {
+        fun labels(places: Int?) = (dev.neomeet.app.reports.Reports.build(session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.HIGH_POINT_LABELS, highPointPlaces = places))
+            .blocks.single() as dev.neomeet.app.reports.Block.Labels).labels
+        assertEquals(listOf("High point · Girls 9-10 · 1st", "High point · Boys 9-10 · 1st", "High point · Girls 11-12 · 1st"), labels(1).map { it.first() })
+        assertEquals(listOf("G12, g12", "Team (T)", "9 points"), labels(1).last().subList(1, 4))
+        assertEquals(4, labels(null).size)
+        // With chosen age groups, everyone 9-12 is in one group.
+        val chosen = MeetSession(snapshot.copy(meet = meet.copy(highPointAgeGroups = listOf(dev.neomeet.core.model.AgeGroup.range(9, 12)))))
+        assertEquals(listOf("Girls 9-12", "Boys 9-12"), chosen.highPoint().map { it.first.label })
+    }
+
     @Test fun resultsAndLabelsArePerGroup() {
         val results = dev.neomeet.app.reports.Reports.build(session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.RESULTS)).blocks
         val tables = results.filterIsInstance<dev.neomeet.app.reports.Block.Table>()

@@ -40,6 +40,8 @@ object TestData {
         maxRelaysPerAthlete = 2,
         scoring = dev.neomeet.core.scoring.ScoringPreset.DUAL_MEET,
         fees = dev.neomeet.core.model.Fees(650, 1200, 300, 5000, "€", perLateEntry = 1000),
+        highPointRelays = dev.neomeet.core.scoring.HighPointRelays.SHARED,
+        highPointAgeGroups = listOf(dev.neomeet.core.model.AgeGroup.andUnder(10), dev.neomeet.core.model.AgeGroup.range(11, 12)),
     )
 
     val sharks = Team(TeamId("BS"), "BS", "Bay Sharks", "PC", coach = "Sam Lee", email = "sam@sharks.example", phone = "555-0100")

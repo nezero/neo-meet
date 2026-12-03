@@ -167,6 +167,9 @@ data class MeetForm(
     val entryDeadline: String = "",
     val feeLate: String = "",
     val type: dev.neomeet.core.model.MeetType = dev.neomeet.core.model.MeetType.OTHER,
+    val highPointRelays: dev.neomeet.core.scoring.HighPointRelays = dev.neomeet.core.scoring.HighPointRelays.NONE,
+    /** High-point age groups, e.g. `8&U, 9-10`; blank = those of the events. */
+    val highPointAgeGroups: String = "",
 ) {
     /**
      * The form with [type] chosen and its typical rules filled in (Masters, team scoring, entry limits).
@@ -218,6 +221,13 @@ data class MeetForm(
         )
         val deadline = if (entryDeadline.isBlank()) null else p.date(DEADLINE_FIELD, entryDeadline, "Entry deadline")
         if (deadline != null && start != null && deadline > start) p.add(DEADLINE_FIELD, "The entry deadline is after the meet starts")
+        val hpTexts = highPointAgeGroups.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+        val hpGroups = hpTexts.map(::parseAgeGroup)
+        when {
+            hpGroups.any { it == null } -> p.add(HIGH_POINT_GROUPS_FIELD, "Couldn't read \"${hpTexts[hpGroups.indexOf(null)]}\". Type age groups like 8&U, 9-10, 11-12")
+            hpGroups.withIndex().any { (i, g) -> hpGroups.drop(i + 1).any { it!!.overlaps(g!!) } } ->
+                p.add(HIGH_POINT_GROUPS_FIELD, "The age groups overlap: each swimmer must fit one")
+        }
         return p.result {
             Meet(
                 name = name.trim(),
@@ -239,6 +249,8 @@ data class MeetForm(
                     type == dev.neomeet.core.model.MeetType.MASTERS -> dev.neomeet.core.model.MeetType.OTHER
                     else -> type
                 },
+                highPointRelays = highPointRelays,
+                highPointAgeGroups = hpGroups.filterNotNull(),
             )
         }
     }
@@ -259,6 +271,7 @@ data class MeetForm(
         const val FEE_TEAM_FIELD = "feeTeam"
         const val FEE_LATE_FIELD = "feeLate"
         const val DEADLINE_FIELD = "entryDeadline"
+        const val HIGH_POINT_GROUPS_FIELD = "highPointAgeGroups"
 
         fun of(meet: Meet) = MeetForm(
             name = meet.name,
@@ -282,6 +295,8 @@ data class MeetForm(
             entryDeadline = meet.entryDeadline?.shown().orEmpty(),
             feeLate = moneyText(meet.fees.perLateEntry),
             type = meet.type,
+            highPointRelays = meet.highPointRelays,
+            highPointAgeGroups = meet.highPointAgeGroups.joinToString(", ") { it.label },
         )
     }
 }
