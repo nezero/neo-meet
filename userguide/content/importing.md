@@ -1,12 +1,13 @@
 # Importing entries
 
-Coaches usually send their entries as a file from Hy-Tek Team Manager (or another team program). Neo Meet reads them, so nobody has to type the entries in.
+Coaches usually send their entries as a file from Hy-Tek Team Manager (or another team program), or as a spreadsheet. Neo Meet reads them, so nobody has to type the entries in.
 
 ## Which files
 
 - **`.hy3`**: Hy-Tek's own entry file.
 - **`.cl2`** or **`.sd3`**: SDIF, the USA Swimming standard format that most team programs can export.
 - **`.zip`**: an entry bundle from Team Manager. Neo Meet uses the `.hy3` inside, or the `.cl2` if there's no `.hy3`.
+- **`.csv`**: a spreadsheet saved as CSV, with one individual entry per line (see [Spreadsheet entries](#spreadsheet-entries)).
 
 ## Import a file
 
@@ -27,6 +28,30 @@ The whole import is one change, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it in one
 - **Events** are matched by gender, age group, distance and stroke. If the meet has more than one matching event, the event number in the file decides. Entries always go into the first round (timed finals or prelims), never straight into a final.
 - **Seed times** keep their course: a long course time in a short course meet is stored as long course and converted for seeding.
 - **Relays** come in with their team, letter and seed time, and with their swimmers if the file lists them. A swimmer from another team, or already on another relay in the same event, is left off.
+
+## Spreadsheet entries
+
+Any spreadsheet program can save entries as a CSV file. The first line names the columns, in any order:
+
+```
+team,team_name,last_name,first_name,gender,birth_date,event,seed_time,seed_course
+AQ,Aqua Comets,Adams,Ava,F,2014-03-02,3,1:05.30,SCY
+AQ,Aqua Comets,Adams,Ava,F,2014-03-02,7,NT,
+```
+
+| Column | Values |
+|---|---|
+| team | Team code (required) |
+| last_name, first_name | Required |
+| gender | `F` or `M` (required) |
+| birth_date | `YYYY-MM-DD` or `MM/DD/YYYY` (required) |
+| event | The meet's event number (required) |
+| seed_time | e.g. `1:05.30`; empty or `NT` for no time (required column) |
+| seed_course | Optional: `SCY`, `SCM` or `LCM` (the meet's course if empty) |
+| team_name, preferred_name, registration_id | Optional |
+| exhibition | Optional: `yes` for an exhibition swim |
+
+A swimmer with several entries has one line per entry. Unlike Hy-Tek and SDIF files, a spreadsheet names the **event number**, so the entry goes into the meet's event with that number (its first round). Relays can't be imported from a spreadsheet yet. Save the file as "CSV UTF-8" if names have accents.
 
 ## Importing the same file again
 

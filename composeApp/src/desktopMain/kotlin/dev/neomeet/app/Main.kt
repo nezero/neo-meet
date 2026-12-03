@@ -462,7 +462,7 @@ private fun chooseFolder(parent: Frame, title: String): Path? {
     return if (chooser.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.toPath() else null
 }
 
-/** Native open dialog for entry files (.hy3, .cl2, .sd3, .zip). Returns `null` if cancelled. */
+/** Native open dialog for entry files (.hy3, .cl2, .sd3, .zip, .csv). Returns `null` if cancelled. */
 private fun chooseImportFile(parent: Frame, folder: Path?): Path? {
     val dialog = FileDialog(parent, "Import Entries", FileDialog.LOAD)
     folder?.let { dialog.directory = it.toString() }

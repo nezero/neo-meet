@@ -141,8 +141,12 @@ object EntryImport {
         return ImportPlan(source, newTeams, newAthletes, known, newEntries, changed, unchanged, skipped)
     }
 
-    /** The meet's event for a swim in the file: same number and swim, else the only first-round event with that swim. */
+    /**
+     * The meet's event for a swim in the file: same number and swim, else the only first-round event with
+     * that swim. A CSV names only the number: then the first-round event with that number.
+     */
     private fun findEvent(events: List<Event>, wanted: ImportedEvent): Event? {
+        if (wanted.byNumberOnly) return events.firstOrNull { it.number == wanted.number && (it.round == Round.TIMED_FINAL || it.round == Round.PRELIM) }
         val firstRound = events.filter { it.round == Round.TIMED_FINAL || it.round == Round.PRELIM }
             .filter { it.gender == wanted.gender && it.ageGroup == wanted.ageGroup && it.distance == wanted.distance && it.stroke == wanted.stroke && it.isRelay == wanted.isRelay }
         return firstRound.firstOrNull { it.number == wanted.number } ?: firstRound.singleOrNull()

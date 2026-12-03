@@ -142,7 +142,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Proof-of-time / seed time verification against an imported times database
 - [ ] **P1** Bonus events (athletes who made a standard in another event)
 - [x] **P1** Entry reports: entries by team, entries by event (psych sheet), athletes over entry limit (Check meet), invoices
-- [ ] **P1** Import entries from CSV and spreadsheet templates
+- [ ] **P1** Import entries from CSV and spreadsheet templates. Done: individual entries from CSV (`EntriesCsv`, by event number); to do: relays, an .xlsx template
 - [ ] **P2** Online entry portal export/import
 
 ## 5. Seeding

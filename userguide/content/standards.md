@@ -32,4 +32,4 @@ A,M,11,12,50,fly,no,SCY,32.19
 
 Lines that can't be read are skipped and listed after the import.
 
-> **Note:** Refusing entries slower than a standard uses each event's **Qualifying time** (see [Meet setup](meet-setup.md)). Achieved standards on the athlete's page are planned.
+> **Note:** To warn about entries slower than a cut, set the event's **Qualifying time** (see [Meet setup](meet-setup.md)). Achieved standards on the athlete's page are planned.

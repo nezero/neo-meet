@@ -44,9 +44,12 @@ data class ImportedEvent(
     val distance: Int,
     val stroke: Stroke,
     val isRelay: Boolean,
+    /** The file names only the meet's event number (a CSV): match by number, ignoring the swim. */
+    val byNumberOnly: Boolean = false,
 ) {
     /** e.g. "#5 Girls 11-12 100 Freestyle" (unit-less: the file doesn't say which course the event is in). */
     fun describe(): String {
+        if (byNumberOnly) return "event $number"
         val who = when (gender) {
             EventGender.MIXED -> "Mixed"
             EventGender.FEMALE -> if (ageGroup.isYouth) "Girls" else "Women"
@@ -89,7 +92,8 @@ object EntryFiles {
         return when {
             first.startsWith("A1") -> Hy3Reader.read(text)
             first.startsWith("A0") -> SdifReader.read(text)
-            else -> throw IllegalArgumentException("This isn't a Hy-Tek (.hy3) or SDIF (.cl2) entry file")
+            "last_name" in first.lowercase() && "," in first -> EntriesCsv.read(text)
+            else -> throw IllegalArgumentException("This isn't a Hy-Tek (.hy3), SDIF (.cl2) or CSV entry file")
         }
     }
 }

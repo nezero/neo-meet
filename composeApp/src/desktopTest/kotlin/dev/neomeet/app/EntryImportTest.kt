@@ -43,6 +43,24 @@ class EntryImportTest {
         dir.deleteRecursively()
     }
 
+    @Test fun csvEntriesMatchEventsByNumber() {
+        val csv = dir.resolve("entries.csv")
+        // A spreadsheet saved as UTF-8 with a byte-order mark, and an accented name.
+        csv.toFile().writeText(
+            "\uFEFFteam,last_name,first_name,gender,birth_date,event,seed_time\n" +
+                "NM,Novák,Nina,F,2014-02-03,3,1:05.32\n" +
+                "NM,Novák,Nina,F,2014-02-03,41,1:00.00\n",
+            Charsets.UTF_8,
+        )
+        val read = EntryFileLoader.load(csv)
+        val plan = EntryImport.plan(session, read, "entries.csv", newId)
+        assertEquals(listOf("Novák"), plan.newAthletes.map { it.lastName })
+        assertEquals(listOf(3), plan.newEntries.map { session.event(it.eventId)!!.number })
+        assertEquals(listOf("Novák, Nina: no event 41 in this meet"), plan.skipped)
+        assertNull(editor.importEntries(plan))
+        assertNull(file.verifyHistory())
+    }
+
     // Sample meet: event 3 is Girls 11-12 100 Yard Freestyle; there's no 400 IM.
     private val free = ImportedEvent(3, EventGender.FEMALE, AgeGroup.range(11, 12), 100, Stroke.FREESTYLE, false)
     private val missing = ImportedEvent(40, EventGender.FEMALE, AgeGroup.range(11, 12), 400, Stroke.MEDLEY, false)
