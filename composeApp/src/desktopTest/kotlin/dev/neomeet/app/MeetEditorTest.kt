@@ -47,7 +47,7 @@ class MeetEditorTest {
 
     private val file = MeetFile.inMemory(MeetSnapshot(meet, listOf(aq, bs), listOf(ava, mia), listOf(free, relay), listOf(avaFree, aqRelay)))
     private var ids = 0
-    private val editor = MeetEditor(RepositoryStore(file.repository)) { "new${++ids}" }
+    private val editor = MeetEditor(RepositoryStore(file.repository), newId = { "new${++ids}" })
     private val session get() = editor.session
 
     @AfterTest fun close() = file.close()
@@ -490,6 +490,25 @@ class MeetEditorTest {
         editor.saveResult(avaFree.id, SwimTime.of(1, 5), dev.neomeet.core.results.ResultStatus.OK)
         assertEquals(listOf(a, b), session.standardsAchievedBy(session.resultOf(avaFree.id)!!), "equalling the A time achieves it")
         assertUndoable("Delete 1 B standard") { editor.deleteStandardSet("B") }
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun entriesAfterTheDeadlineAreLate() {
+        var day = LocalDate(2026, 12, 1)
+        val dated = MeetEditor(RepositoryStore(file.repository), today = { day })
+        assertNull(dated.saveMeet(dated.session.meet.copy(entryDeadline = LocalDate(2026, 12, 5))))
+        val onTime = Entry(EntryId("t1"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
+        assertNull(dated.saveEntry(onTime))
+        assertEquals(false, dated.session.entries.single { it.id == onTime.id }.late, "on or before the deadline")
+        day = LocalDate(2026, 12, 6)
+        if (dated.session.event(back.id) == null) assertNull(dated.saveEvent(back))
+        val late = Entry(EntryId("t2"), back.id, Swimmer.Individual(mia.id, aq.id), null)
+        assertNull(dated.saveEntry(late))
+        assertEquals(true, dated.session.entries.single { it.id == late.id }.late)
+        assertNull(dated.saveEntry(onTime.copy(seedTime = SwimTime.of(1, 9))))
+        assertEquals(false, dated.session.entries.single { it.id == onTime.id }.late, "editing an on-time entry later doesn't make it late")
+        assertNull(dated.saveEntry(dated.session.entries.single { it.id == late.id }.copy(late = false)))
+        assertEquals(false, dated.session.entries.single { it.id == late.id }.late, "the referee can waive it")
         assertNull(file.verifyHistory())
     }
 

@@ -119,6 +119,10 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
             FormField("Per team", form.feeTeam, { form = form.copy(feeTeam = it) }, state[MeetForm.FEE_TEAM_FIELD], ::save, m, "0.00")
             FormField("Currency", form.currency, { form = form.copy(currency = it) }, null, ::save, m, "$")
         }
+        FieldRow { m ->
+            FormField("Entry deadline", form.entryDeadline, { form = form.copy(entryDeadline = it) }, state[MeetForm.DEADLINE_FIELD], ::save, m, "None (YYYY-MM-DD)")
+            FormField("Late fee per entry", form.feeLate, { form = form.copy(feeLate = it) }, state[MeetForm.FEE_LATE_FIELD], ::save, m, "0.00")
+        }
         Text("Entry limits per athlete (individual events in total, individual events per day, relays). Leave empty for no limit.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FieldRow { m ->
             FormField("Individual events", form.maxIndividualEntries, { form = form.copy(maxIndividualEntries = it) }, state[MeetForm.MAX_ENTRIES_FIELD], ::save, m, "No limit")
@@ -239,7 +243,8 @@ private fun eventGenderLabel(gender: EventGender) = when (gender) {
 fun EntryDialog(editor: MeetEditor, event: Event, entry: Entry?, onClose: () -> Unit) {
     val session = editor.session
     val meetCourse = session.meet.course
-    var form by remember { mutableStateOf(entry?.let(EntryForm::of) ?: EntryForm()) }
+    // A new entry after the deadline is late (untick it later to waive the late fee).
+    var form by remember { mutableStateOf(entry?.let(EntryForm::of) ?: EntryForm(late = session.meet.isLate(dev.neomeet.app.edit.systemToday()))) }
     val state = remember { FormState() }
     val id = remember { entry?.id ?: editor.newEntryId() }
     fun save() = state.submit(form.validate(id, event, meetCourse) { session.athlete(it)?.teamId }, editor::saveEntry) { onClose() }
@@ -285,6 +290,12 @@ fun EntryDialog(editor: MeetEditor, event: Event, entry: Entry?, onClose: () -> 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(form.exhibition, { form = form.copy(exhibition = it) })
             Text("Exhibition (swims, but isn't placed or scored)")
+        }
+        if (form.late || session.meet.entryDeadline != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(form.late, { form = form.copy(late = it) }, modifier = Modifier.testTag("lateEntry"))
+                Text("Late entry (made after the ${session.meet.entryDeadline ?: "entry"} deadline)")
+            }
         }
         form.athleteId?.takeIf { !event.isRelay }?.let { athleteId ->
             val seed = SwimTime.parseSeed(form.seedTime).getOrNull()

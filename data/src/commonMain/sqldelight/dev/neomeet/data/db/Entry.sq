@@ -14,6 +14,8 @@ CREATE TABLE entry (
     lane INTEGER,
     -- Added in schema 13: checked in (1) for an event with positive check-in.
     checked_in INTEGER,
+    -- Added in schema 21: made after the entry deadline (1), or not (0 / NULL).
+    late INTEGER,
     CHECK ((athlete_id IS NULL) <> (relay_letter IS NULL))
 );
 
@@ -56,8 +58,8 @@ countForTeam:
 SELECT count(*) FROM entry WHERE team_id = ?;
 
 upsert:
-INSERT INTO entry (id, event_id, team_id, athlete_id, relay_letter, seed_time, seed_course, exhibition, heat, lane, checked_in)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO entry (id, event_id, team_id, athlete_id, relay_letter, seed_time, seed_course, exhibition, heat, lane, checked_in, late)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     event_id = excluded.event_id,
     team_id = excluded.team_id,
@@ -68,7 +70,8 @@ ON CONFLICT (id) DO UPDATE SET
     exhibition = excluded.exhibition,
     heat = excluded.heat,
     lane = excluded.lane,
-    checked_in = excluded.checked_in;
+    checked_in = excluded.checked_in,
+    late = excluded.late;
 
 deleteLegs:
 DELETE FROM relay_leg WHERE entry_id = ?;

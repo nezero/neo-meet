@@ -10,12 +10,14 @@ data class Fees(
     val perTeam: Int = 0,
     /** Shown before amounts, e.g. "$", "€", "£". */
     val currency: String = "$",
+    /** Charged on top for each entry made after the entry deadline. */
+    val perLateEntry: Int = 0,
 ) {
     init {
-        require(listOf(perIndividualEntry, perRelayEntry, perAthlete, perTeam).all { it >= 0 }) { "Fees can't be negative" }
+        require(listOf(perIndividualEntry, perRelayEntry, perAthlete, perTeam, perLateEntry).all { it >= 0 }) { "Fees can't be negative" }
     }
 
-    val isFree: Boolean get() = perIndividualEntry == 0 && perRelayEntry == 0 && perAthlete == 0 && perTeam == 0
+    val isFree: Boolean get() = perIndividualEntry == 0 && perRelayEntry == 0 && perAthlete == 0 && perTeam == 0 && perLateEntry == 0
 
     /** 1250 → "$12.50". */
     fun format(cents: Int): String = "$currency${cents / 100}.${(cents % 100).toString().padStart(2, '0')}"
@@ -48,6 +50,7 @@ object Invoices {
             InvoiceLine("Relay entries", relays, fees.perRelayEntry),
             InvoiceLine("Athlete surcharge", athletes, fees.perAthlete),
             InvoiceLine("Team fee", if (entries.isEmpty()) 0 else 1, fees.perTeam),
+            InvoiceLine("Late entries", entries.count { it.late }, fees.perLateEntry),
         ).filter { it.quantity > 0 && it.unitPrice > 0 }
         return Invoice(teamId, lines)
     }

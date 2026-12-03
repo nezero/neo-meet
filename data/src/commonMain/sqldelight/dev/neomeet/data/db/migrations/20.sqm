@@ -1,0 +1,5 @@
+-- Version 20 → 21: entry deadline and late entries.
+
+ALTER TABLE meet ADD COLUMN entry_deadline TEXT;
+ALTER TABLE meet ADD COLUMN fee_late INTEGER;
+ALTER TABLE entry ADD COLUMN late INTEGER;

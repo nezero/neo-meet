@@ -1,5 +1,6 @@
 package dev.neomeet.app.edit
 
+import kotlinx.datetime.todayIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -42,6 +43,8 @@ class MeetEditor(
     private val store: MeetStore,
     private val maxUndo: Int = 100,
     private val newId: () -> String = { randomId() },
+    /** Today's date, for the entry deadline (new entries after it are late). */
+    private val today: () -> kotlinx.datetime.LocalDate = ::systemToday,
 ) {
     /** The store's [MeetStore.revision] that [snapshot] and the undo lists reflect. Read before the snapshot. */
     private var seenRevision: Long = store.revision.value
@@ -305,7 +308,9 @@ class MeetEditor(
         return write("Import entries from ${plan.source}") {
             plan.newTeams.forEach(store::saveTeam)
             plan.newAthletes.forEach(store::saveAthlete)
-            (plan.newEntries + plan.changedEntries).forEach(store::saveEntry)
+            val late = session.meet.isLate(today())
+            plan.newEntries.forEach { store.saveEntry(if (late) it.copy(late = true) else it) }
+            plan.changedEntries.forEach(store::saveEntry)
         }
     }
 
@@ -669,9 +674,10 @@ class MeetEditor(
         refresh()
         // Editing an entry's details (the entry dialog knows nothing of heats or check-in) keeps its heat,
         // lane and check-in.
+        // A new entry after the entry deadline is late (an edit keeps what the form says: the referee may waive it).
         val entry = session.entries.firstOrNull { it.id == edited.id }?.takeIf { it.eventId == edited.eventId }?.let { old ->
             (if (edited.heat == null) edited.seededAt(old.heat, old.lane) else edited).copy(checkedIn = edited.checkedIn || old.checkedIn)
-        } ?: edited
+        } ?: edited.copy(late = edited.late || (session.entries.none { it.id == edited.id } && session.meet.isLate(today())))
         val event = session.event(entry.eventId) ?: return "That event no longer exists"
         deletedElsewhere(entry.id.value, session.entries.any { it.id == entry.id }, "This entry")?.let { return it }
         val others = session.entriesFor(event.id).filter { it.id != entry.id }
@@ -995,3 +1001,8 @@ class MeetEditor(
 
     private fun plural(n: Int, one: String, many: String = "${one}s") = "$n ${if (n == 1) one else many}"
 }
+
+/** Today in the computer's time zone. */
+@OptIn(kotlin.time.ExperimentalTime::class)
+fun systemToday(): kotlinx.datetime.LocalDate =
+    kotlin.time.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault())

@@ -168,6 +168,8 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             fee_team = meet.fees.perTeam.toLong(),
             currency = meet.fees.currency,
             masters = meet.masters.toLong(),
+            entry_deadline = meet.entryDeadline?.toString(),
+            fee_late = meet.fees.perLateEntry.toLong(),
         )
     }
 
@@ -269,6 +271,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             heat = entry.heat?.toLong(),
             lane = entry.lane?.toLong(),
             checked_in = entry.checkedIn.toLong(),
+            late = entry.late.toLong(),
         )
         db.entryQueries.deleteLegs(entry.id.value)
         db.entryQueries.deleteAlternates(entry.id.value)
@@ -531,9 +534,10 @@ private fun MeetRow.toDomain() = Meet(
     maxRelaysPerAthlete = max_relays?.toInt(),
     scoring = dev.neomeet.data.history.scoringPreset(scoring),
     fees = dev.neomeet.core.model.Fees(
-        fee_individual?.toInt() ?: 0, fee_relay?.toInt() ?: 0, fee_athlete?.toInt() ?: 0, fee_team?.toInt() ?: 0, currency ?: "$",
+        fee_individual?.toInt() ?: 0, fee_relay?.toInt() ?: 0, fee_athlete?.toInt() ?: 0, fee_team?.toInt() ?: 0, currency ?: "$", fee_late?.toInt() ?: 0,
     ),
     masters = masters == 1L,
+    entryDeadline = entry_deadline?.let(LocalDate::parse),
 )
 
 private fun TeamRow.toDomain() = Team(TeamId(id), code, name, lsc, coach, email, phone)
@@ -581,4 +585,5 @@ private fun EntryRow.toDomain(legs: List<AthleteId>, alternates: List<AthleteId>
     heat = heat?.toInt(),
     lane = lane?.toInt(),
     checkedIn = checked_in == 1L,
+    late = late == 1L,
 )

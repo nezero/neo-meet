@@ -209,6 +209,9 @@ data class MeetRecord(
     val currency: String = "$",
     /** Added in schema 17. */
     val masters: Boolean = false,
+    /** Added in schema 21. */
+    val entryDeadline: String? = null,
+    val feeLate: Int = 0,
 ) {
     fun toDomain() = Meet(
         name = name,
@@ -221,8 +224,9 @@ data class MeetRecord(
         maxIndividualEntriesPerDay = maxEntriesPerDay,
         maxRelaysPerAthlete = maxRelays,
         scoring = scoringPreset(scoring),
-        fees = dev.neomeet.core.model.Fees(feeIndividual, feeRelay, feeAthlete, feeTeam, currency),
+        fees = dev.neomeet.core.model.Fees(feeIndividual, feeRelay, feeAthlete, feeTeam, currency, feeLate),
         masters = masters,
+        entryDeadline = entryDeadline?.let(LocalDate::parse),
     )
 
     companion object {
@@ -231,6 +235,7 @@ data class MeetRecord(
             m.pool.laneCount, m.pool.firstLaneNumber, m.pool.excludedLanes.sorted(), m.maxIndividualEntriesPerAthlete,
             m.maxIndividualEntriesPerDay, m.maxRelaysPerAthlete, m.scoring.name,
             m.fees.perIndividualEntry, m.fees.perRelayEntry, m.fees.perAthlete, m.fees.perTeam, m.fees.currency, m.masters,
+            m.entryDeadline?.toString(), m.fees.perLateEntry,
         )
     }
 }
@@ -418,6 +423,8 @@ data class EntryRecord(
     val lane: Int? = null,
     /** Added in schema 13. */
     val checkedIn: Boolean = false,
+    /** Added in schema 21. */
+    val late: Boolean = false,
 ) {
     fun toDomain() = Entry(
         id = EntryId(id),
@@ -430,6 +437,7 @@ data class EntryRecord(
         heat = heat,
         lane = lane,
         checkedIn = checkedIn,
+        late = late,
     )
 
     companion object {
@@ -449,6 +457,7 @@ data class EntryRecord(
                 heat = e.heat,
                 lane = e.lane,
                 checkedIn = e.checkedIn,
+                late = e.late,
             )
         }
     }

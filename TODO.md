@@ -96,7 +96,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P1** Renumber events in session order (one click, undoable)
 - [ ] **P2** Drag and drop to reorder events in a session, and to move them between sessions
 - [x] **P1** Entry limits per session and per day, plus relay-only limits (warnings; schema v6)
-- [ ] **P1** Entry fees (per individual event, relay, athlete surcharge, team fee) and entry deadlines. Done: fees and invoices (schema v11); to do: deadlines
+- [x] **P1** Entry fees (per individual event, relay, athlete surcharge, team fee) and entry deadlines (fees schema v11; deadline, late flag and late fee schema v21)
 - [x] **P1** Masters settings: age-up on Dec 31, relay age groups by summed age (72-99, 100-119…) (meet type Masters, schema v17)
 - [ ] **P1** Multiple meet locations or pools (e.g. separate diving well)
 - [x] **P2** Meet templates: clone an earlier meet's events and settings into a new meet (File → New Meet from This One; `MeetTemplate`)

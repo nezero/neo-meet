@@ -71,6 +71,12 @@ Some things are never allowed, and the entry isn't saved:
 - **Change an entry:** click it, or the pencil button on its row. You can change the swimmer, seed time, course and exhibition setting.
 - **Remove an entry:** click the bin button on its row and confirm. Any result for that swim is deleted too.
 
+## Late entries
+
+If the meet has an **Entry deadline** (see [Meet setup](meet-setup.md#meet-setup)), an entry added after that day, in the entry window or by [importing](importing.md), is marked **late**. The **Entries** list shows `(late)` after the swimmer, and the team's invoice adds the late fee for each late entry.
+
+To waive it, edit the entry and untick **Late entry**. Editing an entry that was on time never makes it late.
+
 ## Positive check-in
 
 For events with **Check-in** set to **Swimmers must check in to be seeded** (in the event window), swimmers report to the check-in desk before a deadline, and only those who did are seeded. This avoids empty lanes from swimmers who don't turn up.

@@ -33,11 +33,12 @@ object TestData {
         pool = PoolConfig(10, firstLaneNumber = 0, excludedLanes = setOf(0, 9)),
         ageUpDate = LocalDate(2026, 12, 1),
         masters = true,
+        entryDeadline = LocalDate(2026, 12, 5),
         maxIndividualEntriesPerAthlete = 5,
         maxIndividualEntriesPerDay = 3,
         maxRelaysPerAthlete = 2,
         scoring = dev.neomeet.core.scoring.ScoringPreset.DUAL_MEET,
-        fees = dev.neomeet.core.model.Fees(650, 1200, 300, 5000, "€"),
+        fees = dev.neomeet.core.model.Fees(650, 1200, 300, 5000, "€", perLateEntry = 1000),
     )
 
     val sharks = Team(TeamId("BS"), "BS", "Bay Sharks", "PC", coach = "Sam Lee", email = "sam@sharks.example", phone = "555-0100")
@@ -55,7 +56,7 @@ object TestData {
     val back50Final = Event(EventId("e2f"), 2, EventGender.MALE, AgeGroup.andOver(13), 50, Stroke.BACKSTROKE, round = Round.FINAL, finalHeats = 2)
     val medleyRelay = Event(EventId("e3"), 3, EventGender.FEMALE, AgeGroup.andUnder(12), 200, Stroke.MEDLEY, isRelay = true)
 
-    val avaFree = Entry(EntryId("n1"), free100.id, Swimmer.Individual(ava.id, sharks.id), SwimTime.parse("1:05.32"), checkedIn = true)
+    val avaFree = Entry(EntryId("n1"), free100.id, Swimmer.Individual(ava.id, sharks.id), SwimTime.parse("1:05.32"), checkedIn = true, late = true)
     val miaFreeLcm = Entry(EntryId("n2"), free100.id, Swimmer.Individual(mia.id, sharks.id), SwimTime.parse("1:12.00"), seedCourse = Course.LCM, exhibition = true)
     /** Seeded: heat 1, lane 4. */
     val leoBackNt = Entry(EntryId("n3"), back50.id, Swimmer.Individual(leo.id, comets.id), heat = 1, lane = 4)

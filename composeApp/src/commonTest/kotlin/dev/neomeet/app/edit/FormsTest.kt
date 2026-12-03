@@ -411,6 +411,29 @@ class EventSeedingRulesFormTest {
     }
 }
 
+class EntryDeadlineFormTest {
+    @Test fun deadlineAndLateFee() {
+        val base = MeetForm(name = "M", startDate = "2026-12-12", entryDeadline = "2026-12-05", feeLate = "10")
+        val meet = assertIs<FormResult.Valid<dev.neomeet.core.model.Meet>>(base.validate()).value
+        assertEquals(kotlinx.datetime.LocalDate(2026, 12, 5), meet.entryDeadline)
+        assertEquals(1000, meet.fees.perLateEntry)
+        assertTrue(meet.isLate(kotlinx.datetime.LocalDate(2026, 12, 6)) && !meet.isLate(kotlinx.datetime.LocalDate(2026, 12, 5)))
+        assertEquals("2026-12-05" to "10.00", MeetForm.of(meet).let { it.entryDeadline to it.feeLate })
+        assertEquals(setOf(MeetForm.DEADLINE_FIELD), assertIs<FormResult.Invalid>(base.copy(entryDeadline = "2026-12-20").validate()).errors.keys)
+    }
+
+    @Test fun invoicesChargeLateEntries() {
+        val sample = dev.neomeet.app.SampleMeet.create()
+        val team = sample.teams.first().id
+        val lateOnes = sample.entries.filter { it.teamId == team }.take(2).map { it.id }.toSet()
+        val snapshot = sample.copy(
+            meet = sample.meet.copy(fees = dev.neomeet.core.model.Fees(perLateEntry = 1000)),
+            entries = sample.entries.map { if (it.id in lateOnes) it.copy(late = true) else it },
+        )
+        assertEquals(listOf(dev.neomeet.core.model.InvoiceLine("Late entries", 2, 1000)), dev.neomeet.core.model.Invoices.forTeam(snapshot, team).lines)
+    }
+}
+
 class TeamContactFormTest {
     @Test fun contactDetailsAreOptionalAndTheEmailIsChecked() {
         val id = dev.neomeet.core.model.TeamId("t")

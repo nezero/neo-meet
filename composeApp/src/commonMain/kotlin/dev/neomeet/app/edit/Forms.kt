@@ -161,6 +161,9 @@ data class MeetForm(
     val feeTeam: String = "",
     val currency: String = "$",
     val masters: Boolean = false,
+    /** Blank means no deadline. */
+    val entryDeadline: String = "",
+    val feeLate: String = "",
 ) {
     fun validate(): FormResult<Meet> {
         val p = Problems()
@@ -189,8 +192,10 @@ data class MeetForm(
         }
         val fees = dev.neomeet.core.model.Fees(
             money(FEE_INDIVIDUAL_FIELD, feeIndividual), money(FEE_RELAY_FIELD, feeRelay), money(FEE_ATHLETE_FIELD, feeAthlete), money(FEE_TEAM_FIELD, feeTeam),
-            currency.trim().take(3).ifEmpty { "$" },
+            currency.trim().take(3).ifEmpty { "$" }, money(FEE_LATE_FIELD, feeLate),
         )
+        val deadline = if (entryDeadline.isBlank()) null else p.date(DEADLINE_FIELD, entryDeadline, "Entry deadline")
+        if (deadline != null && start != null && deadline > start) p.add(DEADLINE_FIELD, "The entry deadline is after the meet starts")
         return p.result {
             Meet(
                 name = name.trim(),
@@ -205,6 +210,7 @@ data class MeetForm(
                 scoring = scoring,
                 fees = fees,
                 masters = masters,
+                entryDeadline = deadline,
             )
         }
     }
@@ -223,6 +229,8 @@ data class MeetForm(
         const val FEE_RELAY_FIELD = "feeRelay"
         const val FEE_ATHLETE_FIELD = "feeAthlete"
         const val FEE_TEAM_FIELD = "feeTeam"
+        const val FEE_LATE_FIELD = "feeLate"
+        const val DEADLINE_FIELD = "entryDeadline"
 
         fun of(meet: Meet) = MeetForm(
             name = meet.name,
@@ -243,6 +251,8 @@ data class MeetForm(
             feeTeam = moneyText(meet.fees.perTeam),
             currency = meet.fees.currency,
             masters = meet.masters,
+            entryDeadline = meet.entryDeadline?.toString().orEmpty(),
+            feeLate = moneyText(meet.fees.perLateEntry),
         )
     }
 }
@@ -422,6 +432,8 @@ data class EntryForm(
     val legs: List<AthleteId> = emptyList(),
     /** Relay events: alternates, in order of preference. */
     val alternates: List<AthleteId> = emptyList(),
+    /** Made after the entry deadline (the referee can waive it). */
+    val late: Boolean = false,
 ) {
     /** Adds a swimmer to the relay: the next free leg, or else the alternates. */
     fun withSwimmer(id: AthleteId): EntryForm = when {
@@ -472,7 +484,7 @@ data class EntryForm(
             null
         }
         return p.result {
-            Entry(id, event.id, swimmer!!, seed, seedCourse?.takeIf { it != meetCourse }, exhibition)
+            Entry(id, event.id, swimmer!!, seed, seedCourse?.takeIf { it != meetCourse }, exhibition, late = late)
         }
     }
 
@@ -485,7 +497,7 @@ data class EntryForm(
         fun of(entry: Entry) = when (val s = entry.swimmer) {
             is Swimmer.Individual -> EntryForm(athleteId = s.athleteId)
             is Swimmer.Relay -> EntryForm(teamId = s.teamId, relayLetter = s.letter.toString(), legs = s.legs, alternates = s.alternates)
-        }.copy(seedTime = entry.seedTime?.format() ?: "", seedCourse = entry.seedCourse, exhibition = entry.exhibition)
+        }.copy(seedTime = entry.seedTime?.format() ?: "", seedCourse = entry.seedCourse, exhibition = entry.exhibition, late = entry.late)
     }
 }
 

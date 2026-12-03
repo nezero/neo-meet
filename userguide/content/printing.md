@@ -54,7 +54,7 @@ A page per team, listing each swimmer (with their age) and their events with see
 
 ![The top of an invoice page](images/app/invoice-page.png)
 
-A page per team with entries, with the team's contact details if it has them, using the **Entry fees** in meet setup (see [Meet setup](meet-setup.md#meet-setup)): individual entries, relay entries, the athlete surcharge and the team fee, each with its quantity, price and amount, and the total. Every entry counts, including scratches and exhibition swims, as entry fees are usually owed once entered.
+A page per team with entries, with the team's contact details if it has them, using the **Entry fees** in meet setup (see [Meet setup](meet-setup.md#meet-setup)): individual entries, relay entries, the athlete surcharge, the team fee and late entries, each with its quantity, price and amount, and the total. Every entry counts, including scratches and exhibition swims, as entry fees are usually owed once entered.
 
 ## Award labels
 

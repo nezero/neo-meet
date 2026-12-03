@@ -404,7 +404,7 @@ private fun EntryList(editor: MeetEditor, event: Event) {
                     Column(Modifier.weight(1f)) {
                         val scratched = session.isScratched(entry.id)
                         Text(
-                            name + (if (entry.exhibition) "  (exhibition)" else "") + (if (scratched) "  (scratched)" else ""),
+                            name + (if (entry.exhibition) "  (exhibition)" else "") + (if (entry.late) "  (late)" else "") + (if (scratched) "  (scratched)" else ""),
                             color = if (scratched) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                         )
                         (entry.swimmer as? dev.neomeet.core.model.Swimmer.Relay)?.let { relay ->

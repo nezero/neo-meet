@@ -26,7 +26,12 @@ data class Meet(
      * December 31 ([ageUpDate]).
      */
     val masters: Boolean = false,
+    /** The last day entries are accepted at the normal fee; later ones are marked late. `null` = none. */
+    val entryDeadline: kotlinx.datetime.LocalDate? = null,
 ) {
+    /** Whether an entry made on [day] is late. */
+    fun isLate(day: kotlinx.datetime.LocalDate): Boolean = entryDeadline != null && day > entryDeadline
+
     init {
         require(maxIndividualEntriesPerDay == null || maxIndividualEntriesPerDay > 0)
         require(maxRelaysPerAthlete == null || maxRelaysPerAthlete > 0)
