@@ -38,7 +38,7 @@ Printing and saving use the same layout, so the paper copy matches the PDF.
 
 ![A results page](images/app/results-page.png)
 
-Each event with results lists its swimmers by place, with their seed and final time. Ties share a place. Exhibition times are marked with an `x` and take no place. DQ, NS, DNF, DFS and SCR come last with their code, and a DQ's reason is printed under it. Events without results yet are left out, so you can print results during the meet. Until an event's results are made official (see [Official results](run.md#official-results)), it's marked **Unofficial results**. See [Running the meet](run.md).
+Each event with results lists its swimmers by place, with their seed and final time. Ties share a place. Exhibition times are marked with an `x` and take no place. DQ, NS, DNF, DFS and SCR come last with their code, and a DQ's reason is printed under it. Events without results yet are left out, so you can print results during the meet. A [combined event](meet-setup.md#combined-events) has a table per group, each with its own places. Until an event's results are made official (see [Official results](run.md#official-results)), it's marked **Unofficial results**. See [Running the meet](run.md).
 
 ## Lane timer sheets
 

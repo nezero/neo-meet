@@ -195,13 +195,18 @@ private fun RunEvent(editor: MeetEditor, event: Event, onNextEvent: () -> Unit) 
         }
         if (ranked.isNotEmpty()) {
             Text("Results" + if (event.official) "" else " (unofficial)", Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
-            ranked.forEach { r ->
+            session.rankedGroups(event.id).forEach { g ->
+              if (event.isCombined) {
+                  Text(g.group?.label ?: "In no age group (not placed)", Modifier.padding(start = 24.dp, top = 6.dp).testTag("resultGroup ${g.group?.label}"), style = MaterialTheme.typography.titleSmall)
+              }
+              g.ranked.forEach { r ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 2.dp).testTag("result ${session.swimmerName(r.result.entry.swimmer)}")) {
                     Text(r.place?.toString() ?: "", Modifier.width(40.dp))
                     Text(session.swimmerName(r.result.entry.swimmer), Modifier.weight(1f))
                     Text(session.team(r.result.entry.teamId)?.code.orEmpty(), Modifier.width(60.dp))
                     Text(r.result.asInput() + if (r.result.entry.exhibition) "  x" else "", Modifier.width(120.dp), fontFamily = FontFamily.Monospace)
                 }
+              }
             }
         }
     }

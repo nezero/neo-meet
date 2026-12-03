@@ -399,6 +399,10 @@ data class EventForm(
     val alternateLanes: Boolean = false,
     /** Age groups seeded separately, in order, e.g. `11-12, 13-14`. */
     val seedAgeGroups: String = "",
+    /** Combined event: girls and boys placed separately (mixed individual timed finals). */
+    val resultsByGender: Boolean = false,
+    /** Combined event: age groups placed separately, e.g. `9-10, 11-12`. */
+    val resultAgeGroups: String = "",
 ) {
     /** @param course the meet's course; distances must be whole lengths of that pool. */
     fun validate(id: EventId, course: Course): FormResult<Event> {
@@ -420,10 +424,23 @@ data class EventForm(
         if (groups.any { it == null }) p.add(AGE_GROUPS_FIELD, "Type age groups like 11-12, 13-14, 15&O")
         // Seeding rules apply to the first round; finals, semis and swim-offs seed their own way.
         val firstRound = round == Round.TIMED_FINAL || round == Round.PRELIM
+        // Combined events: individual timed finals only.
+        val combinable = !isRelay && round == Round.TIMED_FINAL
+        val resultTexts = resultAgeGroups.split(',', ';').filter { it.isNotBlank() }
+        val resultGroups = if (combinable) resultTexts.map(::parseAgeGroup) else emptyList()
+        val eventAges = if (min != null && max != null && min > max) null else AgeGroup(min, max)
+        when {
+            resultGroups.any { it == null } -> p.add(RESULT_GROUPS_FIELD, "Type age groups like 9-10, 11-12")
+            eventAges != null && resultGroups.any { !it!!.isWithin(eventAges) } ->
+                p.add(RESULT_GROUPS_FIELD, "${resultGroups.first { !it!!.isWithin(eventAges) }!!.label} isn't within the event's ages (${eventAges.label})")
+            resultGroups.withIndex().any { (i, g) -> resultGroups.drop(i + 1).any { it!!.overlaps(g!!) } } ->
+                p.add(RESULT_GROUPS_FIELD, "The age groups overlap: each swimmer must fit one")
+        }
         return p.result { Event(id, num!!, gender, AgeGroup(min, max), dist!!, stroke, isRelay, round, qt, if (round == Round.FINAL) finalHeats else 1, checkInRequired,
             fastestHeatFirst = fastestHeatFirst && firstRound, exhibitionsInSlowHeats = exhibitionsInSlowHeats && firstRound, pointsFactor = pointsFactor,
             circleHeats = circleHeats.takeIf { firstRound }, excludedLanes = lanes.filterNotNull().toSet(), alternateLanes = alternateLanes,
-            seedAgeGroups = if (firstRound && !isRelay) groups.filterNotNull() else emptyList()) }
+            seedAgeGroups = if (firstRound && !isRelay) groups.filterNotNull() else emptyList(),
+            resultsByGender = resultsByGender && combinable && gender == EventGender.MIXED, resultAgeGroups = resultGroups.filterNotNull()) }
     }
 
     companion object {
@@ -434,6 +451,7 @@ data class EventForm(
         const val QUALIFYING_FIELD = "qualifyingTime"
         const val LANES_FIELD = "excludedLanes"
         const val AGE_GROUPS_FIELD = "seedAgeGroups"
+        const val RESULT_GROUPS_FIELD = "resultAgeGroups"
 
         fun of(event: Event) = EventForm(
             number = event.number.toString(),
@@ -454,6 +472,8 @@ data class EventForm(
             excludedLanes = event.excludedLanes.sorted().joinToString(", "),
             alternateLanes = event.alternateLanes,
             seedAgeGroups = event.seedAgeGroups.joinToString(", ") { it.label },
+            resultsByGender = event.resultsByGender,
+            resultAgeGroups = event.resultAgeGroups.joinToString(", ") { it.label },
         )
 
         /** A blank form for a new event, numbered after the last one. */
@@ -691,6 +711,8 @@ data class EventSeriesForm(
     val round: Round = Round.TIMED_FINAL,
     val firstNumber: String = "",
     val order: SeriesOrder = SeriesOrder.BY_STROKE,
+    /** Combined events: individual timed finals placed in these age groups, e.g. `25-29, 30-34`. */
+    val resultAgeGroups: String = "",
 ) {
     fun validate(course: Course, existing: List<Event>, newId: () -> EventId): FormResult<EventSeries.Outcome> {
         val p = Problems()
@@ -709,8 +731,14 @@ data class EventSeriesForm(
             }?.let { p.add(SWIMS_FIELD, it) }
         }
         val first = p.int(FIRST_NUMBER_FIELD, firstNumber, "First event number", 1..9999)
+        val resultGroups = items(resultAgeGroups).map { it to parseAgeGroup(it) }
+        when {
+            resultGroups.any { it.second == null } -> p.add(RESULT_GROUPS_FIELD, "Couldn't read \"${resultGroups.first { it.second == null }.first}\". Use forms like 25-29, 30-34")
+            resultGroups.withIndex().any { (i, g) -> resultGroups.drop(i + 1).any { it.second!!.overlaps(g.second!!) } } ->
+                p.add(RESULT_GROUPS_FIELD, "The age groups overlap: each swimmer must fit one")
+        }
         if (p.errors.isNotEmpty()) return FormResult.Invalid(p.errors)
-        val outcome = EventSeries(genders.sortedBy { it.ordinal }, ages.map { it.second!! }.distinct(), swimList.map { it.second!! }.distinct(), isRelay, round, first!!, order)
+        val outcome = EventSeries(genders.sortedBy { it.ordinal }, ages.map { it.second!! }.distinct(), swimList.map { it.second!! }.distinct(), isRelay, round, first!!, order, resultGroups.map { it.second!! })
             .generate(existing, newId)
         when {
             outcome.created.isEmpty() -> p.add(GENERAL_FIELD, "All of these events are already in the meet")
@@ -728,6 +756,7 @@ data class EventSeriesForm(
         ageGroups = part.ageGroups.joinToString(", ") { it.label },
         swims = part.swims.joinToString(", ") { it.text },
         isRelay = false,
+        resultAgeGroups = part.resultAgeGroups.joinToString(", ") { it.label },
     )
 
     companion object {
@@ -735,6 +764,7 @@ data class EventSeriesForm(
         const val AGES_FIELD = "ageGroups"
         const val SWIMS_FIELD = "swims"
         const val FIRST_NUMBER_FIELD = "firstNumber"
+        const val RESULT_GROUPS_FIELD = "resultAgeGroups"
 
         /** Starts numbering after the last event. */
         fun next(events: List<Event>) = EventSeriesForm(firstNumber = ((events.maxOfOrNull { it.number } ?: 0) + 1).toString())

@@ -17,6 +17,14 @@ data class AgeGroup(val minAge: Int? = null, val maxAge: Int? = null) {
 
     val isOpen: Boolean get() = minAge == null && maxAge == null
 
+    /** Every age of this group is in [other]. */
+    fun isWithin(other: AgeGroup): Boolean =
+        (other.minAge == null || (minAge != null && minAge >= other.minAge)) && (other.maxAge == null || (maxAge != null && maxAge <= other.maxAge))
+
+    /** Some age is in both groups. */
+    fun overlaps(other: AgeGroup): Boolean =
+        (maxAge == null || other.minAge == null || other.minAge <= maxAge) && (other.maxAge == null || minAge == null || minAge <= other.maxAge)
+
     /** Youth groups are labelled Girls/Boys, adult/open groups Women/Men. */
     val isYouth: Boolean get() = !isOpen && (minAge ?: 0) < 18
 

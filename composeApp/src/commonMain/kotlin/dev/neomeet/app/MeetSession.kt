@@ -60,13 +60,13 @@ class MeetSession(
     /** The standards a valid swim achieves, hardest first. */
     fun standardsAchievedBy(result: Result): List<dev.neomeet.core.model.TimeStandard> {
         if (!result.isValidSwim) return emptyList()
-        val event = event(result.entry.eventId) ?: return emptyList()
+        val event = swumAs(result.entry) ?: return emptyList()
         return dev.neomeet.core.model.Standards.achievedBy(result.time!!, standardsFor(event))
     }
 
     /** The hardest standard a seed time already meets ("AAAA"), for heat sheets and psych sheets. */
     fun seedStandard(entry: Entry): dev.neomeet.core.model.TimeStandard? {
-        val event = event(entry.eventId) ?: return null
+        val event = swumAs(entry) ?: return null
         val seed = effectiveSeed(entry) ?: return null
         return dev.neomeet.core.model.Standards.achievedBy(seed, standardsFor(event)).firstOrNull()
     }
@@ -77,8 +77,18 @@ class MeetSession(
     /** The records a result breaks: a valid, non-exhibition swim faster than the record. */
     fun recordsBrokenBy(result: Result): List<dev.neomeet.core.model.SwimRecord> {
         if (!result.isValidSwim || result.entry.exhibition) return emptyList()
-        val event = event(result.entry.eventId) ?: return emptyList()
+        val event = swumAs(result.entry) ?: return emptyList()
         return dev.neomeet.core.model.Records.brokenBy(result.time!!, recordsFor(event))
+    }
+
+    /**
+     * The event an entry is in, as far as records and standards go: in a combined event, the swimmer's
+     * result group (a 9-10 girl in a mixed 9-12 event counts as Girls 9-10).
+     */
+    private fun swumAs(entry: Entry): Event? {
+        val event = event(entry.eventId) ?: return null
+        val group = resultGroupOf(event, entry) ?: return event
+        return event.copy(gender = group.gender, ageGroup = group.ageGroup)
     }
 
     /** A record broken in this meet, and the fastest swim that broke it. */
@@ -96,15 +106,43 @@ class MeetSession(
     /** Results of the event's swims, in no particular order. */
     fun resultsFor(eventId: EventId): List<Result> = entriesFor(eventId).mapNotNull { resultsByEntry[it.id] }
 
-    /** The event's results with places (valid swims by time; ties share a place; exhibition and DQ etc. unplaced). */
+    /**
+     * The event's results with places (valid swims by time; ties share a place; exhibition and DQ etc. unplaced).
+     * In a combined event places are within each result group, group after group (see [rankedGroups]).
+     */
     fun ranked(eventId: EventId): List<dev.neomeet.core.results.RankedResult> {
         val event = event(eventId)
+        if (event != null && event.isCombined) return rankedGroups(eventId).flatMap { it.ranked }
         if (event != null && event.round == dev.neomeet.core.model.Round.FINAL && event.finalHeats > 1 && isSeeded(eventId)) {
             val perHeat = entriesFor(eventId).filter { it.isSeeded }.groupingBy { it.heat!! }.eachCount()
             return dev.neomeet.core.results.Ranker.rankByFinal(resultsFor(eventId), { it.entry.heat }, { perHeat[it] ?: 0 })
         }
         return dev.neomeet.core.results.Ranker.rank(resultsFor(eventId))
     }
+
+    /** Which result group of a combined event [entry] is placed in, or `null` (not combined, a relay, or in no group). */
+    fun resultGroupOf(event: Event, entry: Entry): dev.neomeet.core.model.ResultGroup? {
+        val athlete = (entry.swimmer as? Swimmer.Individual)?.let { athlete(it.athleteId) } ?: return null
+        val age = ageOf(athlete)
+        return event.resultGroups.firstOrNull { it.includes(athlete.gender, age) }
+    }
+
+    /**
+     * The event's results by result group: for a combined event one ranking per group that has results
+     * (plus swimmers in no group, unplaced, last); otherwise one ranking with group `null`.
+     */
+    fun rankedGroups(eventId: EventId): List<dev.neomeet.core.results.GroupRanking> {
+        val event = event(eventId) ?: return emptyList()
+        if (!event.isCombined) return listOf(dev.neomeet.core.results.GroupRanking(null, ranked(eventId))).filter { it.ranked.isNotEmpty() }
+        return dev.neomeet.core.results.Ranker.rankInGroups(resultsFor(eventId), event.resultGroups) { resultGroupOf(event, it.entry) }
+    }
+
+    /** What scores as one in [event]: the event, or each group of a combined event. */
+    fun scoringUnits(event: Event): List<dev.neomeet.core.scoring.ScoringUnit> =
+        if (!event.isCombined) listOf(dev.neomeet.core.scoring.ScoringUnit.of(event, ranked(event.id)))
+        else rankedGroups(event.id).mapNotNull { g ->
+            g.group?.let { dev.neomeet.core.scoring.ScoringUnit(it.gender, it.ageGroup, false, event.pointsFactor, g.ranked) }
+        }
 
     /** The finals of a prelims event (same number, round Finals), if they've been created. */
     fun finalsOf(prelims: Event): Event? =
@@ -148,14 +186,15 @@ class MeetSession(
             e.round != dev.neomeet.core.model.Round.SWIM_OFF &&
                 !((e.round == dev.neomeet.core.model.Round.PRELIM || e.round == dev.neomeet.core.model.Round.SEMI_FINAL) && e.number in hasFinals)
         }
-        return dev.neomeet.core.scoring.TeamScores.standings(scoring, ::ranked, rules, teams.map { it.id }, filter)
+        return dev.neomeet.core.scoring.TeamScores.standings(scoring.flatMap(::scoringUnits), rules, teams.map { it.id }, filter)
     }
 
     /** Points each scored swim earned, by entry, under the meet's scoring. */
     fun pointsOf(eventId: EventId): Map<EntryId, Double> {
         val rules = meet.scoring.rules ?: return emptyMap()
         val event = event(eventId) ?: return emptyMap()
-        return dev.neomeet.core.scoring.Scorer.scoreEvent(ranked(eventId), event.isRelay, rules).associate { it.ranked.result.entry.id to it.points * event.pointsFactor }
+        return scoringUnits(event).flatMap { u -> dev.neomeet.core.scoring.Scorer.scoreEvent(u.ranked, u.isRelay, rules) }
+            .associate { it.ranked.result.entry.id to it.points * event.pointsFactor }
     }
 
     /** One swim of an athlete in a meet: an individual entry or a relay they're named on. */

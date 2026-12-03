@@ -12,6 +12,21 @@ import kotlin.test.assertTrue
 class RankerTest {
     private fun List<RankedResult>.summary() = map { "${it.result.entry.id.value}:${it.place ?: "-"}" }
 
+    @Test fun combinedEventsArePlacedPerGroup() {
+        val young = dev.neomeet.core.model.ResultGroup(dev.neomeet.core.model.EventGender.FEMALE, dev.neomeet.core.model.AgeGroup.range(9, 10))
+        val old = dev.neomeet.core.model.ResultGroup(dev.neomeet.core.model.EventGender.FEMALE, dev.neomeet.core.model.AgeGroup.range(11, 12))
+        val unused = dev.neomeet.core.model.ResultGroup(dev.neomeet.core.model.EventGender.MALE, dev.neomeet.core.model.AgeGroup.range(9, 10))
+        val groupOf = mapOf("y1" to young, "y2" to young, "o1" to old, "o2" to old)
+        val ranked = Ranker.rankInGroups(
+            listOf(result("o1", "30.00"), result("y1", "33.00"), result("y2", "31.00"), result("o2", "32.00"), result("lost", "29.00")),
+            listOf(old, unused, young),
+        ) { groupOf[it.entry.id.value] }
+        assertEquals(listOf(old, young, null), ranked.map { it.group }, "in the groups' order; empty groups left out; no group last")
+        assertEquals(listOf("o1:1", "o2:2"), ranked[0].ranked.summary())
+        assertEquals(listOf("y2:1", "y1:2"), ranked[1].ranked.summary())
+        assertEquals(listOf("lost:-"), ranked[2].ranked.summary(), "fastest, but in no group: not placed")
+    }
+
     @Test fun ordersByTime() = assertEquals(
         listOf("b:1", "c:2", "a:3"),
         Ranker.rank(listOf(result("a", "1:02.00"), result("b", "1:00.00"), result("c", "1:01.00"))).summary(),

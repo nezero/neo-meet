@@ -132,6 +132,8 @@ Go to the **Events** screen.
 | Exhibition swims | Timed finals and prelims: **Seeded by time**, or **In the slowest heats** whatever their seed time. |
 | Circle seeding | Timed finals and prelims: **As chosen when seeding**, **Never**, or always circle-seed the fastest 1 to 4 heats. |
 | Seed by age group | Individual timed finals and prelims, optional: age groups like `13-14, 15&O`, each seeded into heats of its own. |
+| Mixed results | Mixed individual timed finals: **Placed together**, or **Girls and boys placed separately** (a [combined event](#combined-events)). |
+| Results by age group | Individual timed finals, optional: age groups like `9-10, 11-12`, each placed and scored on its own (a [combined event](#combined-events)). |
 | Lanes not used | Optional: lanes this event leaves empty, like `1, 8`. |
 | Lanes | **Every lane**, or **Every other lane** (the centre lane and every second one from it). |
 | Team points | **Normal points**, **Doesn't score** or **Double points** for this event (see [Team scores](scores.md#how-points-are-worked-out)). |
@@ -139,6 +141,24 @@ Go to the **Events** screen.
 | Qualifying time | Optional. Entries slower than this time get a warning (see [Entries](entries.md#warnings)). Type it like `1:05.39`. |
 
 As you fill in the window, the line **Shown as:** at the bottom shows the event's full name. When you save, the new event is selected in the list, which scrolls to show it.
+
+### Combined events
+
+In a combined event, several age groups or both genders swim together in the same heats but are placed and scored separately, as if each were an event of its own. Small meets do this to save time, and Masters meets do it in every event: one **Women 18 & Over 50 Free**, placed in five-year age groups.
+
+To make one, add a single event that covers everyone who swims it (for example **Mixed**, ages 9 to 12), then:
+
+- choose **Girls and boys placed separately** under **Mixed results**, and/or
+- type the age groups under **Results by age group**, like `9-10, 11-12`. Each must be within the event's ages, and they mustn't overlap.
+
+The line at the bottom of the window lists the groups, such as **Girls 9-10, Boys 9-10, Girls 11-12, Boys 11-12**. Then:
+
+- Each swimmer is placed in the group of their gender and age on the age-up date. The **Run** screen and printed results list each group with its own places, and award labels name the group (**1st place · Girls 9-10**).
+- Each group scores team points as if it were an event; the **Scores** screen and the **Team Scores** printout count it under that group's gender and age group.
+- Records and time standards are those of the swimmer's group (Girls 9-10 50 Fly, not Mixed 9-12).
+- A swimmer who fits no group (a 13-year-old in a 9-12 event with groups `9-10, 11-12` only) is listed last and not placed.
+
+Only individual timed finals can be combined. To give each group its own heats as well, also fill in **Seed by age group**.
 
 ### Adding several events at once
 
@@ -153,6 +173,7 @@ Most meets swim the same strokes for every age group. Instead of adding them one
 | Type | **Individual** or **Relay**, for all of them. |
 | Swims | Separated by commas: a distance and a stroke, e.g. `50 free, 100 back, 100 breast, 100 fly, 200 IM`. For relays, `200 free` or `200 medley`. Add the word `relay` to mix relays into individual events, e.g. `200 medley relay, 200 free, 200 IM`. Each distance is checked against the pool, as for a single event. |
 | Round | The same round for all of them. |
+| Results by age group | Individual timed finals, optional: makes them [combined events](#combined-events) placed in these age groups, like `25-29, 30-34`. Each event gets the groups within its own ages. |
 | First event number | The new events are numbered from here, one after another. It starts after the last event. |
 | Numbering | **Stroke by stroke** numbers every age group's 50 free, then every age group's 100 back, and so on. **Age group by age group** numbers all of 8 & under's events, then all of 9-10's, and so on. |
 | Add to session | Optional. The new events go at the end of that session. |
@@ -167,7 +188,7 @@ When the meet has a [meet type](#meet-types) other than **Other**, the top of th
 | Senior / open | Open | Every Olympic-style swim from the 50 free to the 1650 free, and three relays. |
 | High school | Varsity | The usual high-school order, from the 200 medley relay to the 400 free relay. Add diving yourself. |
 | College | Championship | A championship meet's swims and relays, in a common order. |
-| Masters | Individual; Relays | 18 & over in every stroke and distance; women's, men's and mixed 200 free and medley relays. |
+| Masters | Individual; Relays | 18 & over in every stroke and distance, placed in five-year age groups from 18-24 to 100-104 (see [Combined events](#combined-events)); women's, men's and mixed 200 free and medley relays. |
 
 In metre pools the 500, 1000 and 1650 free become the 400, 800 and 1500, and in a 50 m pool the 100 IM becomes the 200 IM. These programs are common starting points, not any governing body's official order of events.
 

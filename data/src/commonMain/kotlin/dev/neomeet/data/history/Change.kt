@@ -312,11 +312,15 @@ data class EventRecord(
     val alternateLanes: Boolean = false,
     /** Age groups as [AgeGroup.listCode]. */
     val seedAgeGroups: String = "",
+    /** Added in schema 24. Age groups as [AgeGroup.listCode]. */
+    val resultsByGender: Boolean = false,
+    val resultAgeGroups: String = "",
 ) {
     fun toDomain() = Event(
         EventId(id), number, EventGender.valueOf(gender), AgeGroup(minAge, maxAge), distance, Stroke.valueOf(stroke),
         relay, Round.valueOf(round), qualifyingTime?.let(::SwimTime), finalHeats, checkIn, official, fastestHeatFirst, exhibitionsInSlowHeats, pointsFactor,
         circleHeats, excludedLanes.toSet(), alternateLanes, AgeGroup.parseListCode(seedAgeGroups),
+        resultsByGender, AgeGroup.parseListCode(resultAgeGroups),
     )
 
     companion object {
@@ -324,6 +328,7 @@ data class EventRecord(
             e.id.value, e.number, e.gender.name, e.ageGroup.minAge, e.ageGroup.maxAge, e.distance, e.stroke.name,
             e.isRelay, e.round.name, e.qualifyingTime?.hundredths, e.finalHeats, e.checkInRequired, e.official, e.fastestHeatFirst, e.exhibitionsInSlowHeats, e.pointsFactor,
             e.circleHeats, e.excludedLanes.sorted(), e.alternateLanes, AgeGroup.listCode(e.seedAgeGroups),
+            e.resultsByGender, AgeGroup.listCode(e.resultAgeGroups),
         )
     }
 }

@@ -109,7 +109,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Rounds: timed finals, prelims → finals, prelims → semis → finals, with automatic finals events (Create finals [with semi-finals], Seed semi-finals, Seed finals)
 - [x] **P0** Final formats: A final only; A/B; A/B/C (places by final; schema v9 `final_heats`)
 - [ ] **P2** Bonus heats (a separate heat for swimmers outside the finals)
-- [ ] **P1** Combined events: several age groups or genders swim together, scored separately
+- [x] **P1** Combined events: several age groups or genders swim together, scored separately (individual timed finals; `Event.resultsByGender`/`resultAgeGroups`, schema v24)
+- [ ] **P2** Combined relays (Masters relays placed by summed-age group) and combined prelims/finals
 - [x] **P1** Per-event seeding rules: heats order (fast→slow vs slow→fast), circle-seeded heats count, lane exclusions (schema v18, v22)
 - [ ] **P1** Per-event qualifying and bonus time standards, cut-off ("slower than") times. Done: time standard sets (schema v16, Meet → Time standards, CSV) shown on the Run screen, results, heat and psych sheets; per-event qualifying time; to do: bonus standards and "slower than" cut-offs
 - [x] **P1** Event-level scoring overrides (non-scoring events, double points) (`Event.pointsFactor`, schema v19)

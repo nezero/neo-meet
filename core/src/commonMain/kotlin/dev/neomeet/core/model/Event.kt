@@ -50,6 +50,16 @@ data class Event(
      * 15-18 in an open event). Swimmers outside every group are seeded last. Individual events only.
      */
     val seedAgeGroups: List<AgeGroup> = emptyList(),
+    /**
+     * Combined event: girls and boys are placed and scored separately (a mixed individual timed final).
+     * See [resultGroups].
+     */
+    val resultsByGender: Boolean = false,
+    /**
+     * Combined event: swimmers are placed and scored separately in these age groups (individual timed
+     * finals). See [resultGroups].
+     */
+    val resultAgeGroups: List<AgeGroup> = emptyList(),
 ) {
     init {
         require(circleHeats == null || circleHeats in 0..MAX_CIRCLE_HEATS) { "Circle-seeded heats must be 0 to $MAX_CIRCLE_HEATS" }
@@ -62,6 +72,24 @@ data class Event(
     }
 
     val legDistance: Int get() = if (isRelay) distance / 4 else distance
+
+    /** Whether results can be split into groups: individual timed finals only. */
+    val canCombine: Boolean get() = !isRelay && round == Round.TIMED_FINAL
+
+    /**
+     * For a combined event, the groups its swimmers are placed and scored in, oldest-last and girls before
+     * boys (e.g. Girls 9-10, Boys 9-10, Girls 11-12, Boys 11-12); empty when the event isn't combined.
+     */
+    val resultGroups: List<ResultGroup>
+        get() {
+            if (!canCombine) return emptyList()
+            val byGender = resultsByGender && gender == EventGender.MIXED
+            if (!byGender && resultAgeGroups.isEmpty()) return emptyList()
+            val genders = if (byGender) listOf(EventGender.FEMALE, EventGender.MALE) else listOf(gender)
+            return resultAgeGroups.ifEmpty { listOf(ageGroup) }.flatMap { age -> genders.map { ResultGroup(it, age) } }
+        }
+
+    val isCombined: Boolean get() = resultGroups.isNotEmpty()
 
     /**
      * For a mixed relay, why its legs' genders aren't the usual two women and two men, or `null` if they
@@ -157,4 +185,20 @@ data class Event(
             }
         }
     }
+}
+
+/** One group of a combined event's results: placed and scored as if it were an event of its own. */
+data class ResultGroup(val gender: EventGender, val ageGroup: AgeGroup) {
+    fun includes(swimmerGender: Gender, age: Int): Boolean = gender.accepts(swimmerGender) && age in ageGroup
+
+    /** "Girls 9-10", "Women 25-29", "Boys", "Mixed 11-12". */
+    val label: String
+        get() {
+            val who = when (gender) {
+                EventGender.MIXED -> "Mixed"
+                EventGender.FEMALE -> if (ageGroup.isYouth) "Girls" else "Women"
+                EventGender.MALE -> if (ageGroup.isYouth) "Boys" else "Men"
+            }
+            return if (ageGroup.isOpen) who else "$who ${ageGroup.label}"
+        }
 }

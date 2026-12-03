@@ -131,7 +131,7 @@ class TeamScoresTest {
     )
     private val teams = listOf(TeamId("AQ"), TeamId("BS"), TeamId("RT"))
     private fun standings(filter: ScoreFilter = ScoreFilter()) =
-        TeamScores.standings(listOf(girls, boys), { Ranker.rank(results.getValue(it.value)) }, rules, teams, filter)
+        TeamScores.standings(listOf(girls, boys).map { ScoringUnit.of(it, Ranker.rank(results.getValue(it.id.value))) }, rules, teams, filter)
 
     @Test fun combinedAndFiltered() {
         assertEquals(listOf(TeamStanding(TeamId("BS"), 11.0, 1, 3), TeamStanding(TeamId("AQ"), 6.0, 2, 2), TeamStanding(TeamId("RT"), 0.0, 3, 0)), standings())
@@ -142,7 +142,7 @@ class TeamScoresTest {
 
     @Test fun eventsCanScoreDoubleOrNotAtAll() {
         val score = { g: dev.neomeet.core.model.Event, b: dev.neomeet.core.model.Event ->
-            TeamScores.standings(listOf(g, b), { Ranker.rank(results.getValue(it.value)) }, rules, teams).associate { it.teamId.value to it.points }
+            TeamScores.standings(listOf(g, b).map { ScoringUnit.of(it, Ranker.rank(results.getValue(it.id.value))) }, rules, teams).associate { it.teamId.value to it.points }
         }
         // Girls: AQ 5 + 1, BS 3. Boys: BS 5 + 3.
         assertEquals(mapOf("AQ" to 12.0, "BS" to 14.0, "RT" to 0.0), score(girls.copy(pointsFactor = 2), boys))
@@ -152,7 +152,7 @@ class TeamScoresTest {
     private fun Map<String, Double>.toSortedMapByKey() = entries.sortedBy { it.key }.map { it.key to it.value }
 
     @Test fun tiedTeamsShareARank() {
-        val tie = TeamScores.standings(listOf(girls), { listOf(res("a", "AQ", "30.00"), res("b", "BS", "30.00")).let(Ranker::rank) }, rules, teams)
+        val tie = TeamScores.standings(listOf(ScoringUnit.of(girls, listOf(res("a", "AQ", "30.00"), res("b", "BS", "30.00")).let(Ranker::rank))), rules, teams)
         assertEquals(listOf(1, 1, 3), tie.map { it.rank })
     }
 }

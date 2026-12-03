@@ -53,6 +53,7 @@ Places are worked out across all heats of the event and shown next to each lane 
 - Faster times place higher; equal times share a place, and the next place is skipped (1, 2, 2, 4).
 - Exhibition swims are listed but don't take a place.
 - DQ, NS, DNF, DFS and SCR results take no place and are listed last.
+- In a [combined event](meet-setup.md#combined-events), places are within each group, and the **Results** list has a heading per group.
 
 ## Official results
 

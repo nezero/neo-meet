@@ -9,6 +9,8 @@ data class ProgramPart(
     val genders: List<EventGender>,
     val ageGroups: List<AgeGroup>,
     val swims: List<Swim>,
+    /** Combined events: the individual events' results are placed in these age groups. */
+    val resultAgeGroups: List<AgeGroup> = emptyList(),
 )
 
 /**
@@ -69,6 +71,8 @@ object EventPrograms {
                         "50 F", "100 F", "200 F", "$distance500 F", "$distance1000 F", "$distance1650 F", "50 K", "100 K", "200 K",
                         "50 B", "100 B", "200 B", "50 Y", "100 Y", "200 Y", "$shortIm I", "200 I", "400 I",
                     ).distinct(),
+                    // Masters swimmers are placed in five-year age groups within the one event.
+                    resultAgeGroups = listOf(AgeGroup.range(18, 24)) + (25..100 step 5).map { AgeGroup.range(it, it + 4) },
                 ),
                 ProgramPart(
                     "Relays", listOf(EventGender.FEMALE, EventGender.MALE, EventGender.MIXED), listOf(AgeGroup.andOver(18)),

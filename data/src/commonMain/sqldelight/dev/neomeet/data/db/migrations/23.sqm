@@ -1,0 +1,3 @@
+-- Combined events: results placed and scored separately by gender (1 / 0 / NULL) and in age groups ("9-10;11-12").
+ALTER TABLE event ADD COLUMN results_by_gender INTEGER;
+ALTER TABLE event ADD COLUMN result_age_groups TEXT;

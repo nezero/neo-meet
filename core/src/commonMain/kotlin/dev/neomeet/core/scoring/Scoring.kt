@@ -3,7 +3,6 @@ package dev.neomeet.core.scoring
 import dev.neomeet.core.model.AgeGroup
 import dev.neomeet.core.model.Event
 import dev.neomeet.core.model.EventGender
-import dev.neomeet.core.model.EventId
 import dev.neomeet.core.model.TeamId
 import dev.neomeet.core.results.RankedResult
 
@@ -65,8 +64,29 @@ enum class ScoringPreset(val label: String, val rules: ScoringRules?) {
 
 /** Which events count towards a team score: all of them, or one gender's, or one age group's. */
 data class ScoreFilter(val gender: EventGender? = null, val ageGroup: AgeGroup? = null) {
+    fun includes(unit: ScoringUnit): Boolean = includes(unit.gender, unit.ageGroup)
+
+    /** Whether the event, or any result group of a combined event, counts. */
     fun includes(event: Event): Boolean =
-        (gender == null || event.gender == gender) && (ageGroup == null || event.ageGroup == ageGroup)
+        event.resultGroups.ifEmpty { null }?.any { includes(it.gender, it.ageGroup) } ?: includes(event.gender, event.ageGroup)
+
+    private fun includes(g: EventGender, a: AgeGroup) = (gender == null || g == gender) && (ageGroup == null || a == ageGroup)
+}
+
+/**
+ * What is placed and scored as one: an event, or one group of a combined event (`Event.resultGroups`),
+ * with its placed results.
+ */
+data class ScoringUnit(
+    val gender: EventGender,
+    val ageGroup: AgeGroup,
+    val isRelay: Boolean,
+    val pointsFactor: Int,
+    val ranked: List<RankedResult>,
+) {
+    companion object {
+        fun of(event: Event, ranked: List<RankedResult>) = ScoringUnit(event.gender, event.ageGroup, event.isRelay, event.pointsFactor, ranked)
+    }
 }
 
 /** A team's total, with how many of its swims scored. */
@@ -75,19 +95,18 @@ data class TeamStanding(val teamId: TeamId, val points: Double, val rank: Int, v
 /** Team standings over a whole meet (or part of it, see [ScoreFilter]). */
 object TeamScores {
     /**
-     * @param rankedOf the placed results of an event (`Ranker.rank`).
+     * @param units each event (or group of a combined event) that scores, with its places.
      * @param teams every team, so teams without points are listed too (with 0).
      */
     fun standings(
-        events: List<Event>,
-        rankedOf: (EventId) -> List<RankedResult>,
+        units: List<ScoringUnit>,
         rules: ScoringRules,
         teams: List<TeamId>,
         filter: ScoreFilter = ScoreFilter(),
     ): List<TeamStanding> {
         // Each event's points are multiplied by its factor (0 = doesn't score, 2 = double points).
-        val scored = events.filter(filter::includes).filter { it.pointsFactor > 0 }
-            .flatMap { e -> Scorer.scoreEvent(rankedOf(e.id), e.isRelay, rules).map { it to e.pointsFactor } }
+        val scored = units.filter(filter::includes).filter { it.pointsFactor > 0 }
+            .flatMap { u -> Scorer.scoreEvent(u.ranked, u.isRelay, rules).map { it to u.pointsFactor } }
         val points = teams.associateWith { 0.0 }.toMutableMap()
         val swims = teams.associateWith { 0 }.toMutableMap()
         scored.forEach { (it, factor) ->

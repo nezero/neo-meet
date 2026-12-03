@@ -216,3 +216,70 @@ class EntryLimitWarningsTest {
         assertEquals(emptyList(), session.relayWarnings(relay(3), dev.neomeet.core.model.Swimmer.Relay(team, 'A', alternates = listOf(swimmer))), "alternates don't count")
     }
 }
+
+class CombinedEventTest {
+
+    private val team = dev.neomeet.core.model.Team(dev.neomeet.core.model.TeamId("T"), "T", "Team")
+    private val other = dev.neomeet.core.model.Team(dev.neomeet.core.model.TeamId("U"), "U", "Other")
+    private val meet = dev.neomeet.core.model.Meet(
+        "Combined", kotlinx.datetime.LocalDate(2026, 6, 1), course = Course.SCY, pool = dev.neomeet.core.model.PoolConfig(8),
+        ageUpDate = kotlinx.datetime.LocalDate(2026, 6, 1), scoring = dev.neomeet.core.scoring.ScoringPreset.CHAMPIONSHIP_8,
+    )
+    private fun athlete(id: String, gender: dev.neomeet.core.model.Gender, age: Int, t: dev.neomeet.core.model.Team = team) =
+        dev.neomeet.core.model.Athlete(dev.neomeet.core.model.AthleteId(id), id, id.uppercase(), gender, kotlinx.datetime.LocalDate(2026 - age, 1, 1), t.id)
+    private val athletes = listOf(
+        athlete("g9", dev.neomeet.core.model.Gender.FEMALE, 9), athlete("g11", dev.neomeet.core.model.Gender.FEMALE, 11, other),
+        athlete("g12", dev.neomeet.core.model.Gender.FEMALE, 12), athlete("b10", dev.neomeet.core.model.Gender.MALE, 10, other),
+    )
+    private val event = dev.neomeet.core.model.Event(
+        dev.neomeet.core.model.EventId("E"), 1, dev.neomeet.core.model.EventGender.MIXED, dev.neomeet.core.model.AgeGroup.range(9, 12), 50, dev.neomeet.core.model.Stroke.BUTTERFLY,
+        resultsByGender = true, resultAgeGroups = listOf(dev.neomeet.core.model.AgeGroup.range(9, 10), dev.neomeet.core.model.AgeGroup.range(11, 12)),
+    )
+    private val times = mapOf("g9" to "40.00", "g11" to "36.00", "g12" to "35.00", "b10" to "37.00")
+    private val results = athletes.map { a ->
+        val entry = dev.neomeet.core.model.Entry(dev.neomeet.core.model.EntryId("n" + a.id.value), event.id, dev.neomeet.core.model.Swimmer.Individual(a.id, a.teamId), heat = 1, lane = 1)
+        dev.neomeet.core.results.Result(entry, dev.neomeet.core.time.SwimTime.parse(times.getValue(a.id.value)))
+    }
+    private val snapshot = dev.neomeet.core.model.MeetSnapshot(meet, listOf(team, other), athletes, listOf(event), results.map { it.entry }, results)
+    private val session = MeetSession(snapshot)
+
+    @Test fun placedAndScoredInEachGroup() {
+        val groups = session.rankedGroups(event.id)
+        assertEquals(listOf("Girls 9-10", "Boys 9-10", "Girls 11-12"), groups.map { it.group!!.label }, "groups without swimmers are left out")
+        assertEquals(listOf(listOf("ng9" to 1), listOf("nb10" to 1), listOf("ng12" to 1, "ng11" to 2)), groups.map { g -> g.ranked.map { it.result.entry.id.value to it.place } })
+        // 8-place scoring: each group's winner gets 9 points, a second place 7.
+        assertEquals(mapOf("ng9" to 9.0, "nb10" to 9.0, "ng12" to 9.0, "ng11" to 7.0), session.pointsOf(event.id).mapKeys { it.key.value })
+        assertEquals(mapOf("T" to 18.0, "U" to 16.0), session.teamStandings().associate { it.teamId.value to it.points })
+        assertEquals(9.0, session.teamStandings(dev.neomeet.core.scoring.ScoreFilter(gender = dev.neomeet.core.model.EventGender.MALE)).first().points)
+        assertEquals(listOf("All events", "Girls", "Boys", "9-10", "11-12"), dev.neomeet.app.ui.scoreFilters(session).map { it.first }, "filters by the groups, not the mixed event")
+        assertEquals(1, session.swimsOf(dev.neomeet.core.model.AthleteId("g12")).single().place)
+    }
+
+    @Test fun resultsAndLabelsArePerGroup() {
+        val results = dev.neomeet.app.reports.Reports.build(session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.RESULTS)).blocks
+        val tables = results.filterIsInstance<dev.neomeet.app.reports.Block.Table>()
+        assertEquals(listOf("Girls 9-10", "Boys 9-10", "Girls 11-12"), tables.map { it.caption })
+        assertEquals(listOf("1", "2"), tables.last().rows.map { it.first() })
+        val labels = dev.neomeet.app.reports.Reports.build(session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.AWARD_LABELS))
+            .blocks.filterIsInstance<dev.neomeet.app.reports.Block.Labels>().single().labels
+        assertEquals(listOf("1st place · Girls 9-10", "1st place · Boys 9-10", "1st place · Girls 11-12", "2nd place · Girls 11-12"), labels.map { it.first() })
+    }
+
+    @Test fun recordsAreTheGroups() {
+        val record = dev.neomeet.core.model.SwimRecord(
+            dev.neomeet.core.model.RecordId("r"), "Meet", dev.neomeet.core.model.EventGender.FEMALE, dev.neomeet.core.model.AgeGroup.range(9, 10), 50,
+            dev.neomeet.core.model.Stroke.BUTTERFLY, false, Course.SCY, dev.neomeet.core.time.SwimTime.parse("41.00"),
+        )
+        val withRecord = MeetSession(snapshot.copy(records = listOf(record)))
+        assertEquals(listOf(record), withRecord.recordsBrokenBy(results.first { it.entry.id.value == "ng9" }))
+        assertEquals(emptyList(), withRecord.recordsBrokenBy(results.first { it.entry.id.value == "nb10" }), "a boy can't break the girls' record")
+    }
+
+    @Test fun swimmersInNoGroupAreNotPlaced() {
+        val narrow = MeetSession(snapshot.copy(events = listOf(event.copy(resultAgeGroups = listOf(dev.neomeet.core.model.AgeGroup.range(11, 12))))))
+        val groups = narrow.rankedGroups(event.id)
+        assertEquals(listOf("Girls 11-12", null), groups.map { it.group?.label })
+        assertEquals(listOf(null, null), groups.last().ranked.map { it.place })
+        assertEquals(setOf("ng12", "ng11"), narrow.pointsOf(event.id).filterValues { it > 0 }.keys.map { it.value }.toSet())
+    }
+}

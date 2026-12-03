@@ -156,11 +156,28 @@ class EditingUiTest {
         type("Age groups", "8&U, 9-10")
         type("Swims", "25 fly, 50 fly")
         onNodeWithTag("seriesPreview").assertTextEquals("Creates 8 events, #25 Girls 8 & Under 25 Yard Butterfly to #32 Boys 9-10 50 Yard Butterfly.")
-        onNodeWithTag("Add to session=Session 2").performClick()
+        onNodeWithTag("Add to session=Session 2").performScrollTo().performClick()
         onNodeWithTag("save").performClick()
         assertEquals(32, file.repository.events().size)
         assertEquals((25..32).toList(), file.eventNumbers(2).takeLast(8))
         assertEquals("Add 8 events (25–32) to session 2", file.repository.batches().last().description)
+    }
+
+    @Test fun makeACombinedEvent() = withApp { file, _ ->
+        onNodeWithTag("nav Events").performClick()
+        onNodeWithTag("Add event").performClick()
+        type("Distance", "50")
+        onNodeWithTag("Gender=Mixed").performClick()
+        type("Minimum age", "9")
+        type("Maximum age", "12")
+        onNodeWithTag("Mixed results=Girls and boys placed separately").performScrollTo().performClick()
+        onNodeWithTag("Results by age group").performScrollTo()
+        type("Results by age group", "9-10, 11-12")
+        onNodeWithTag("resultGroupsPreview").performScrollTo()
+        onNodeWithTag("resultGroupsPreview").assertTextEquals("Combined event, placed in: Girls 9-10, Boys 9-10, Girls 11-12, Boys 11-12")
+        onNodeWithTag("save").performClick()
+        val saved = file.repository.events().single { it.gender == dev.neomeet.core.model.EventGender.MIXED && it.distance == 50 }
+        assertEquals(4, saved.resultGroups.size)
     }
 
     @Test fun fillInTheTypicalProgram() = withApp { file, editor ->

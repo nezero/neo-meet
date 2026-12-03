@@ -19,7 +19,7 @@ You can change the scoring at any time; the standings are worked out again strai
 
 ## How points are worked out
 
-- Points go by place in each event, across all its heats (see [Places](run.md#places)).
+- Points go by place in each event, across all its heats (see [Places](run.md#places)). In a [combined event](meet-setup.md#combined-events), each group's places score separately.
 - Swimmers with equal times share the points of the places they take: two swimmers tied for 3rd in 16-place scoring each get (16 + 15) ÷ 2 = 15.5.
 - Exhibition swims, DQs and other results without a place score nothing and don't take a scoring place.
 - A swimmer beyond their team's limit for the event scores nothing, and the next swimmer from another team moves up into the scoring places.
@@ -33,4 +33,4 @@ You can change the scoring at any time; the standings are worked out again strai
 
 To print the standings, choose **File → Print or Save as PDF…** and **Team Scores**. The printout has the overall standings, then each gender and age group.
 
-> **Note:** High-point awards, dual meets with several team pairs, and events that don't score (or score double) are planned.
+> **Note:** Dual meets with several team pairs are planned.

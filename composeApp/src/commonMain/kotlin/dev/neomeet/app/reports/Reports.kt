@@ -135,9 +135,16 @@ object Reports {
 
     /** An event's places and times; events without results are left out. */
     private fun results(session: MeetSession, event: Event): List<Block> {
-        val ranked = session.ranked(event.id)
-        if (ranked.isEmpty()) return emptyList()
+        val groups = session.rankedGroups(event.id)
+        if (groups.isEmpty()) return emptyList()
         val columns = swimmerColumns(event, first = Column("Place", 0.6f, Align.RIGHT)).let { it.dropLast(1) + Column("Seed", 1.1f, Align.RIGHT) + Column("Time", 1.3f, Align.RIGHT) }
+        // A combined event has a table per result group, captioned with the group.
+        val tables = groups.map { g -> resultsTable(session, columns, g.ranked, if (event.isCombined) g.group?.label ?: "In no age group (not placed)" else null) }
+        // Until the referee makes them official, results say so (posted results can still change).
+        return listOfNotNull(eventHeading(session, event), Block.Note("Unofficial results").takeIf { !event.official }) + tables
+    }
+
+    private fun resultsTable(session: MeetSession, columns: List<Column>, ranked: List<dev.neomeet.core.results.RankedResult>, caption: String?): Block.Table {
         val rows = ranked.map { r ->
             val result = r.result
             val time = when (result.status) {
@@ -154,9 +161,7 @@ object Reports {
                 (r.result.entry.swimmer as? Swimmer.Relay)?.let(session::relaySwimmers),
             ).joinToString("   ").ifEmpty { null }
         }
-        val table = Block.Table(null, columns, rows, details.takeIf { d -> d.any { it != null } }.orEmpty())
-        // Until the referee makes them official, results say so (posted results can still change).
-        return listOfNotNull(eventHeading(session, event), Block.Note("Unofficial results").takeIf { !event.official }, table)
+        return Block.Table(caption, columns, rows, details.takeIf { d -> d.any { it != null } }.orEmpty())
     }
 
     /**
@@ -217,12 +222,12 @@ object Reports {
     }
 
     /** One label per placed swimmer (up to [places]): place, swimmer, team, event, time, meet. */
-    private fun awardLabels(session: MeetSession, event: Event, places: Int?): List<List<String>> =
-        session.ranked(event.id).filter { r -> r.place != null && (places == null || r.place!! <= places) }.sortedBy { it.place }.map { r ->
+    private fun awardLabels(session: MeetSession, event: Event, places: Int?): List<List<String>> = session.rankedGroups(event.id).flatMap { g ->
+        g.ranked.filter { r -> r.place != null && (places == null || r.place!! <= places) }.sortedBy { it.place }.map { r ->
             val entry = r.result.entry
             val team = session.team(entry.teamId)
             listOf(
-                "${ordinal(r.place!!)} place",
+                "${ordinal(r.place!!)} place" + (g.group?.let { " · ${it.label}" } ?: ""),
                 session.swimmerName(entry.swimmer),
                 team?.let { "${it.name} (${it.code})" }.orEmpty(),
                 "Event ${event.number} · ${eventLabel(event, session.meet.course)}",
@@ -230,6 +235,7 @@ object Reports {
                 "${session.meet.name} · ${session.meet.startDate}",
             )
         }
+    }
 
     /** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th, 21st … */
     fun ordinal(n: Int): String {

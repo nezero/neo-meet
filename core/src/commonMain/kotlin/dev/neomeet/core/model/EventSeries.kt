@@ -37,6 +37,11 @@ data class EventSeries(
     val round: Round = Round.TIMED_FINAL,
     val firstNumber: Int,
     val order: SeriesOrder = SeriesOrder.BY_STROKE,
+    /**
+     * Combined events: individual timed finals are placed in these age groups (each event gets the ones
+     * within its own ages), e.g. 25-29, 30-34… in a Masters 18 & over event.
+     */
+    val resultAgeGroups: List<AgeGroup> = emptyList(),
 ) {
     /** What [generate] makes: the new events, and the combinations skipped because the meet has them already. */
     data class Outcome(val created: List<Event>, val skipped: List<Event>) {
@@ -60,7 +65,9 @@ data class EventSeries(
         val skipped = mutableListOf<Event>()
         var number = firstNumber
         for ((swim, age, gender) in combos) {
-            val event = Event(EventId("?"), number, gender, age, swim.distance, swim.stroke, isRelay || swim.isRelay, round)
+            val event = Event(EventId("?"), number, gender, age, swim.distance, swim.stroke, isRelay || swim.isRelay, round).let { e ->
+                if (e.canCombine) e.copy(resultAgeGroups = resultAgeGroups.filter { it.isWithin(age) }) else e
+            }
             if (existing.any { it.sameSwimAs(event) }) {
                 skipped += event
             } else {

@@ -337,6 +337,16 @@ class EventSeriesFormTest {
         assertEquals(listOf(true, false), out.created.map { it.isRelay })
     }
 
+    @Test fun seriesResultGroups() {
+        val form = EventSeriesForm(genders = setOf(EventGender.FEMALE), ageGroups = "18&O", swims = "50 free", firstNumber = "1", resultAgeGroups = "18-24, 25-29")
+        val out = assertIs<FormResult.Valid<dev.neomeet.core.model.EventSeries.Outcome>>(form.validate(Course.SCY, emptyList(), newId)).value
+        assertEquals(listOf("Women 18-24", "Women 25-29"), out.created.single().resultGroups.map { it.label })
+        val errors = assertIs<FormResult.Invalid>(form.copy(resultAgeGroups = "18-24, 24-29").validate(Course.SCY, emptyList(), newId)).errors
+        assertEquals("The age groups overlap: each swimmer must fit one", errors[EventSeriesForm.RESULT_GROUPS_FIELD])
+        val masters = form.withProgram(dev.neomeet.core.model.EventPrograms.of(dev.neomeet.core.model.MeetType.MASTERS, Course.SCY).first())
+        assertTrue(masters.resultAgeGroups.startsWith("18-24, 25-29, 30-34"), masters.resultAgeGroups)
+    }
+
     @Test fun typicalProgramFillsTheForm() {
         val part = dev.neomeet.core.model.EventPrograms.of(dev.neomeet.core.model.MeetType.HIGH_SCHOOL, Course.SCY).single()
         val form = EventSeriesForm(isRelay = true, firstNumber = "7", round = dev.neomeet.core.model.Round.PRELIM).withProgram(part)
@@ -435,6 +445,23 @@ class EventSeedingRulesFormTest {
         assertTrue(EventForm.LANES_FIELD in bad && EventForm.AGE_GROUPS_FIELD in bad)
         val relay = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(isRelay = true, distance = "200").validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY)).value
         assertEquals(emptyList(), relay.seedAgeGroups)
+    }
+
+    @Test fun combinedEventGroups() {
+        val id = dev.neomeet.core.model.EventId("e")
+        val form = EventForm(number = "5", distance = "50", gender = EventGender.MIXED, minAge = "9", maxAge = "12", resultsByGender = true, resultAgeGroups = "9-10, 11-12")
+        val event = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.validate(id, Course.SCY)).value
+        assertEquals(listOf("Girls 9-10", "Boys 9-10", "Girls 11-12", "Boys 11-12"), event.resultGroups.map { it.label })
+        assertEquals(FormResult.Valid(event), EventForm.of(event).validate(id, Course.SCY))
+        val errors = { f: EventForm -> assertIs<FormResult.Invalid>(f.validate(id, Course.SCY)).errors[EventForm.RESULT_GROUPS_FIELD] }
+        assertEquals("13-14 isn't within the event's ages (9-12)", errors(form.copy(resultAgeGroups = "9-10, 13-14")))
+        assertEquals("The age groups overlap: each swimmer must fit one", errors(form.copy(resultAgeGroups = "9-10, 10-12")))
+        assertEquals("Type age groups like 9-10, 11-12", errors(form.copy(resultAgeGroups = "young")))
+        // Only individual timed finals are combined; by gender only for mixed events.
+        val prelim = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(round = dev.neomeet.core.model.Round.PRELIM).validate(id, Course.SCY)).value
+        assertTrue(!prelim.resultsByGender && prelim.resultAgeGroups.isEmpty())
+        val girls = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(gender = EventGender.FEMALE).validate(id, Course.SCY)).value
+        assertEquals(listOf("Girls 9-10", "Girls 11-12"), girls.resultGroups.map { it.label })
     }
 
     @Test fun pointsFactorRoundTrips() {

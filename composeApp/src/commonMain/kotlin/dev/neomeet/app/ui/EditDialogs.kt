@@ -108,7 +108,7 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
         }
         FieldRow { m ->
             FormField("Lanes", form.laneCount, { form = form.copy(laneCount = it) }, state[MeetForm.LANES_FIELD], ::save, m)
-            FormField("Lanes not used", form.excludedLanes, { form = form.copy(excludedLanes = it) }, state[MeetForm.EXCLUDED_FIELD], ::save, m, "e.g. 1, 8")
+        FormField("Lanes not used", form.excludedLanes, { form = form.copy(excludedLanes = it) }, state[MeetForm.EXCLUDED_FIELD], ::save, m, "e.g. 1, 8")
         }
         ChoiceChips("Lane numbering", listOf(1, 0), form.firstLane, { if (it == 1) "Starts at 1" else "Starts at 0" }, { form = form.copy(firstLane = it) })
         ChoiceChips("Team scoring", dev.neomeet.core.scoring.ScoringPreset.entries, form.scoring, { it.label }, { form = form.copy(scoring = it) })
@@ -231,12 +231,24 @@ fun EventDialog(editor: MeetEditor, event: Event?, onClose: () -> Unit, onSaved:
                     hint = "Optional, e.g. 13-14, 15&O: each group gets its own heats")
             }
         }
+        if (form.round == Round.TIMED_FINAL && !form.isRelay) {
+            if (form.gender == EventGender.MIXED) {
+                ChoiceChips("Mixed results", listOf(false, true), form.resultsByGender, { if (it) "Girls and boys placed separately" else "Placed together" }, { form = form.copy(resultsByGender = it) })
+            }
+            FormField("Results by age group", form.resultAgeGroups, { form = form.copy(resultAgeGroups = it) }, state[EventForm.RESULT_GROUPS_FIELD], ::save,
+                hint = "Optional, e.g. 9-10, 11-12: each group is placed and scored on its own")
+        }
         FormField("Lanes not used", form.excludedLanes, { form = form.copy(excludedLanes = it) }, state[EventForm.LANES_FIELD], ::save, hint = "None, e.g. 1, 8")
         ChoiceChips("Lanes", listOf(false, true), form.alternateLanes, { if (it) "Every other lane" else "Every lane" }, { form = form.copy(alternateLanes = it) })
         ChoiceChips("Team points", listOf(1, 0, 2), form.pointsFactor, Event::pointsFactorLabel, { form = form.copy(pointsFactor = it) })
         ChoiceChips("Check-in", listOf(false, true), form.checkInRequired, { if (it) "Swimmers must check in to be seeded" else "No check-in" }, { form = form.copy(checkInRequired = it) })
         FormField("Qualifying time", form.qualifyingTime, { form = form.copy(qualifyingTime = it) }, state[EventForm.QUALIFYING_FIELD], ::save, hint = "None")
-        (form.validate(id, course) as? FormResult.Valid)?.let { Hint("Shown as: ${it.value.title(course)}", Modifier.testTag("eventPreview")) }
+        (form.validate(id, course) as? FormResult.Valid)?.let { valid ->
+            Hint("Shown as: ${valid.value.title(course)}", Modifier.testTag("eventPreview"))
+            valid.value.resultGroups.takeIf { it.isNotEmpty() }?.let { groups ->
+                Hint("Combined event, placed in: ${groups.joinToString(", ") { it.label }}", Modifier.testTag("resultGroupsPreview"))
+            }
+        }
     }
 }
 
@@ -486,6 +498,10 @@ fun EventSeriesDialog(editor: MeetEditor, onAdded: (List<Event>) -> Unit = {}, o
             hint = if (form.isRelay) "e.g. 200 free, 200 medley" else "e.g. 50 free, 100 back, 100 breast, 100 fly, 200 IM",
         )
         ChoiceChips("Round", Round.entries, form.round, { it.label }, { form = form.copy(round = it) })
+        if (form.round == Round.TIMED_FINAL && !form.isRelay) {
+            FormField("Results by age group", form.resultAgeGroups, { form = form.copy(resultAgeGroups = it) }, state[EventSeriesForm.RESULT_GROUPS_FIELD], ::save,
+                hint = "Optional, e.g. 25-29, 30-34: combined events, each group placed on its own")
+        }
         FieldRow { m ->
             FormField("First event number", form.firstNumber, { form = form.copy(firstNumber = it) }, state[EventSeriesForm.FIRST_NUMBER_FIELD], ::save, m)
             Column(m) { ChoiceChips("Numbering", SeriesOrder.entries, form.order, { it.label }, { form = form.copy(order = it) }) }

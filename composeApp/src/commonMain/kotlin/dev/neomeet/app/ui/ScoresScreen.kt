@@ -31,8 +31,10 @@ fun formatPoints(points: Double): String = if (points % 1.0 == 0.0) points.toLon
 
 /** Groups of events a team score can be shown for: everything, each gender, each age group. */
 fun scoreFilters(session: MeetSession): List<Pair<String, ScoreFilter>> {
-    val genders = session.events.map { it.gender }.distinct().sortedBy { it.ordinal }.map { g ->
-        val youth = session.events.filter { it.gender == g }.all { it.ageGroup.isYouth }
+    // A combined event counts as each of its result groups.
+    val kinds = session.events.flatMap { e -> e.resultGroups.map { it.gender to it.ageGroup }.ifEmpty { listOf(e.gender to e.ageGroup) } }
+    val genders = kinds.map { it.first }.distinct().sortedBy { it.ordinal }.map { g ->
+        val youth = kinds.filter { it.first == g }.all { it.second.isYouth }
         val label = when (g) {
             EventGender.FEMALE -> if (youth) "Girls" else "Women"
             EventGender.MALE -> if (youth) "Boys" else "Men"
@@ -40,7 +42,7 @@ fun scoreFilters(session: MeetSession): List<Pair<String, ScoreFilter>> {
         }
         label to ScoreFilter(gender = g)
     }
-    val ages = session.events.map { it.ageGroup }.distinct().sortedBy { it.minAge ?: 0 }
+    val ages = kinds.map { it.second }.distinct().sortedBy { it.minAge ?: 0 }
         .map { (if (it.isOpen) "Open" else it.label) to ScoreFilter(ageGroup = it) }
     return listOf("All events" to ScoreFilter()) + (if (genders.size > 1) genders else emptyList()) + (if (ages.size > 1) ages else emptyList())
 }

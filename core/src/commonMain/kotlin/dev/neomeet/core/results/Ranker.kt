@@ -1,6 +1,10 @@
 package dev.neomeet.core.results
 
+import dev.neomeet.core.model.ResultGroup
 import dev.neomeet.core.time.SwimTime
+
+/** A combined event's results in one [group], placed among themselves; `group` is `null` for swimmers in no group. */
+data class GroupRanking(val group: ResultGroup?, val ranked: List<RankedResult>)
 
 /**
  * Assigns places. Valid swims are ordered by time; swimmers with identical times share a place and
@@ -25,6 +29,18 @@ object Ranker {
             offset += seededInHeat(heat)
         }
         return ranked + rank(unseeded).map { it.copy(place = null) }
+    }
+
+    /**
+     * Ranks a combined event: each of [groups] is placed on its own (1st, 2nd… in every group). [groupOf]
+     * says which group a swim belongs to; swims in no group come last, unplaced. Groups without results
+     * are left out.
+     */
+    fun rankInGroups(results: List<Result>, groups: List<ResultGroup>, groupOf: (Result) -> ResultGroup?): List<GroupRanking> {
+        val byGroup = results.groupBy { r -> groupOf(r)?.takeIf { it in groups } }
+        val placed = groups.mapNotNull { g -> byGroup[g]?.let { GroupRanking(g, rank(it)) } }
+        val outside = byGroup[null]?.let { GroupRanking(null, rank(it).map { r -> r.copy(place = null) }) }
+        return placed + listOfNotNull(outside)
     }
 
     fun rank(results: List<Result>): List<RankedResult> {
