@@ -286,6 +286,20 @@ class Screenshots {
         }
     }
 
+    @Test fun commandPalette() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            MeetFile.inMemory(SampleMeet.create()).use { file ->
+                val navigator = Navigator()
+                setContent { App(MeetEditor(RepositoryStore(file.repository)), navigator = navigator, windowCommands = listOf(Command("Print or save as PDF…", "File", "Ctrl+P") {})) }
+                runOnIdle { navigator.paletteOpen = true }
+                onNodeWithTag("paletteQuery").performTextInput("girls 11")
+                shot(out, "command-palette")
+            }
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

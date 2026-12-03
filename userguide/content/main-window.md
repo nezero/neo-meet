@@ -2,6 +2,18 @@
 
 When a meet is open, the bar on the left switches between the main screens: **Meet**, **Events**, **Sessions**, **Run**, **Scores**, **Athletes** and **Teams**. The window title shows the name of the open meet file.
 
+## Command palette
+
+Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac), or choose **Edit → Command Palette…**, to do anything from the keyboard. Start typing, and the list shows what matches:
+
+![The command palette after typing "girls 11"](images/app/command-palette.png)
+
+- **Commands**: add an event, athlete, team or session; seed events; edit meet setup; import, print, Save As, undo and redo; open the user guide.
+- **Screens**: "Go to Run", "Go to Scores"…
+- **Every event, athlete, team and session**: pick one to jump straight to it (an athlete or team opens for editing).
+
+Type any words in any order: `girls free 100` finds Girls 11-12 100 Yard Freestyle, and `rt maya` finds Maya on team RT. Use <kbd>↑</kbd> and <kbd>↓</kbd> to choose, <kbd>Enter</kbd> to run it, and <kbd>Esc</kbd> to close. Commands that have a shortcut show it, so you can learn them as you go. For the full list, choose **Help → Keyboard Shortcuts**.
+
 ## Several windows
 
 To see two screens at once, for example the **Events** screen on one monitor and **Athletes** on another, choose **Window → New Window** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>). The new window shows the same meet, and its title has a number, such as **Spring Invitational.neomeet (2) — Neo Meet**.

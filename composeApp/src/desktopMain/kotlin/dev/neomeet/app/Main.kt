@@ -41,6 +41,7 @@ import kotlin.io.path.name
 import kotlinx.coroutines.delay
 
 private val isMac = System.getProperty("os.name").lowercase().contains("mac")
+private val isWindows = System.getProperty("os.name").lowercase().contains("win")
 
 /** Ctrl+key on Windows/Linux, Cmd+key on macOS. */
 private fun shortcut(key: Key, shift: Boolean = false) = KeyShortcut(key, ctrl = !isMac, meta = isMac, shift = shift)
@@ -102,6 +103,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
     ) {
         fun openDialog() = chooseMeetFile(window, "Open Meet", save = false, folder = controller.file?.path?.absolute()?.parent)?.let(controller::open)
         fun openUserGuide() = UserGuide.open()?.let(controller::reportError)
+        fun openShortcuts() = UserGuide.open(UserGuide.indexPage()?.resolveSibling("keyboard-shortcuts.html"))?.let(controller::reportError)
         fun newSampleDialog() =
             chooseMeetFile(window, "New Meet from Sample Data", save = true, suggestedName = "Sample Meet.neomeet")?.let(controller::createFromSample)
         fun newMeetDialog() =
@@ -118,7 +120,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
 
         var restoring by remember { mutableStateOf<List<Backup>?>(null) }
         // Kept outside App so Save As (a new editor on the new file) doesn't jump back to Events.
-        var shownScreen by remember { mutableStateOf<Screen?>(null) }
+        val navigator = remember { dev.neomeet.app.ui.Navigator() }
         val meetFolder = controller.file?.path?.absolute()?.parent
         var editingBackupSettings by remember { mutableStateOf(false) }
         var printing by remember { mutableStateOf(false) }
@@ -145,6 +147,28 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         val editor = if (number == 1) controller.editor else remember(controller.file) { controller.newEditor() }
         // Undo/redo shortcuts must not change the meet underneath an open dialog (in any window).
         val canEdit = editor != null && !OpenDialogs.any && controller.error == null && controller.alreadyOpen == null && restoring == null
+
+        val mod = if (isMac) "⌘" else "Ctrl"
+        val windowCommands = buildList {
+            val ed = editor
+            if (ed != null) {
+                ed.undoDescription?.let { add(dev.neomeet.app.ui.Command("Undo $it", "Edit", "$mod+Z") { ed.undo()?.let(controller::reportError) }) }
+                ed.redoDescription?.let { add(dev.neomeet.app.ui.Command("Redo $it", "Edit", if (isWindows) "Ctrl+Y" else "$mod+Shift+Z") { ed.redo()?.let(controller::reportError) }) }
+            }
+            add(dev.neomeet.app.ui.Command("Import entries…", "File", "$mod+I", "hy3 cl2 sdif team manager") { importDialog() })
+            add(dev.neomeet.app.ui.Command("Print or save as PDF…", "File", "$mod+P", "heat sheet psych results lane timer scores report") { printing = true })
+            add(dev.neomeet.app.ui.Command("Save as…", "File", "$mod+Shift+S", "rename move") {
+                chooseMeetFile(window, "Save As", save = true, suggestedName = controller.file?.path?.name, folder = meetFolder)?.let(controller::saveAs)
+            })
+            add(dev.neomeet.app.ui.Command("Open meet…", "File", "$mod+O") { openDialog() })
+            add(dev.neomeet.app.ui.Command("New meet…", "File", "$mod+N") { newMeetDialog() })
+            add(dev.neomeet.app.ui.Command("New window", "Window", "$mod+Shift+N") { onNewWindow() })
+            add(dev.neomeet.app.ui.Command("Restore from backup…", "File", keywords = "backups") { restoring = controller.backupsOfOpenMeet() })
+            add(dev.neomeet.app.ui.Command("Backup settings…", "File", keywords = "backups usb folder") { editingBackupSettings = true })
+            add(dev.neomeet.app.ui.Command("User guide", "Help", "F1", "help manual") { openUserGuide() })
+            add(dev.neomeet.app.ui.Command("Keyboard shortcuts", "Help", keywords = "keys cheat sheet") { openShortcuts() })
+            add(dev.neomeet.app.ui.Command("About Neo Meet", "Help", keywords = "version") { showingAbout = true })
+        }
 
         MenuBar {
             Menu("File", mnemonic = 'F') {
@@ -173,6 +197,8 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 Item("Close Meet", shortcut = shortcut(Key.W), enabled = controller.file != null, onClick = controller::closeMeet)
             }
             Menu("Edit", mnemonic = 'E') {
+                Item("Command Palette…", shortcut = shortcut(Key.K), enabled = editor != null) { navigator.paletteOpen = true }
+                Separator()
                 val undo = editor?.undoDescription
                 val redo = editor?.redoDescription
                 Item(undo?.let { "Undo $it" } ?: "Undo", shortcut = shortcut(Key.Z), enabled = canEdit && undo != null) {
@@ -188,6 +214,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             }
             Menu("Help", mnemonic = 'H') {
                 Item("User Guide", shortcut = KeyShortcut(Key.F1), onClick = ::openUserGuide)
+                Item("Keyboard Shortcuts", onClick = ::openShortcuts)
                 Separator()
                 Item("About Neo Meet", onClick = { showingAbout = true })
             }
@@ -209,8 +236,8 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     editor,
                     startWithSetup = number == 1 && controller.isNewMeet,
                     backupStatus = backupStatus(controller),
-                    initialScreen = shownScreen,
-                    onScreenChange = { shownScreen = it },
+                    navigator = navigator,
+                    windowCommands = windowCommands,
                 )
             }
         }

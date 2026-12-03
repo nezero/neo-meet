@@ -41,6 +41,18 @@ import dev.neomeet.app.ui.RunScreen
 import dev.neomeet.app.ui.ScoresScreen
 import dev.neomeet.app.ui.NeoMeetTheme
 import dev.neomeet.app.ui.TeamsScreen
+import dev.neomeet.app.ui.Command
+import dev.neomeet.app.ui.CommandPalette
+import dev.neomeet.app.ui.Navigator
+import dev.neomeet.app.ui.ScreenRequest
+import dev.neomeet.app.ui.meetCommands
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.Key
 
 enum class Screen(val label: String, val icon: ImageVector) {
     MEET("Meet", Icons.Filled.Home),
@@ -63,13 +75,23 @@ fun App(
     editor: MeetEditor,
     startWithSetup: Boolean = false,
     backupStatus: String? = null,
-    initialScreen: Screen? = null,
-    onScreenChange: (Screen) -> Unit = {},
+    navigator: Navigator = remember { Navigator() },
+    /** More commands for the palette, from the window (File, Edit and Help menu items). */
+    windowCommands: List<Command> = emptyList(),
 ) {
     NeoMeetTheme {
-        Surface(Modifier.fillMaxSize()) {
-            var screen by remember { mutableStateOf(if (startWithSetup) Screen.MEET else initialScreen ?: Screen.EVENTS) }
+        Surface(
+            Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+                // Ctrl+K / Cmd+K opens the command palette (the menu item does too).
+                val open = e.type == KeyEventType.KeyDown && e.key == Key.K && (e.isCtrlPressed || e.isMetaPressed)
+                if (open) navigator.paletteOpen = true
+                open
+            },
+        ) {
+            LaunchedEffect(Unit) { if (startWithSetup) navigator.go(Screen.MEET) }
+            val screen = navigator.screen
             var editingMeet by remember { mutableStateOf(startWithSetup) }
+            LaunchedEffect(navigator.request) { navigator.take<ScreenRequest.EditMeet>()?.let { editingMeet = true } }
             var undoFailure by remember { mutableStateOf<String?>(null) }
             val snackbar = remember { SnackbarHostState() }
 
@@ -90,7 +112,7 @@ fun App(
                         Screen.entries.forEach { s ->
                             NavigationRailItem(
                                 selected = s == screen,
-                                onClick = { screen = s; onScreenChange(s) },
+                                onClick = { navigator.go(s) },
                                 icon = { Icon(s.icon, contentDescription = s.label) },
                                 label = { Text(s.label) },
                                 modifier = Modifier.testTag("nav ${s.label}"),
@@ -100,17 +122,20 @@ fun App(
                     VerticalDivider()
                     when (screen) {
                         Screen.MEET -> MeetScreen(editor, editingMeet, backupStatus) { editingMeet = it }
-                        Screen.EVENTS -> EventsScreen(editor)
-                        Screen.SESSIONS -> SessionsScreen(editor)
+                        Screen.EVENTS -> EventsScreen(editor, navigator)
+                        Screen.SESSIONS -> SessionsScreen(editor, navigator)
                         Screen.RUN -> RunScreen(editor)
                         Screen.SCORES -> ScoresScreen(editor)
-                        Screen.ATHLETES -> AthletesScreen(editor)
-                        Screen.TEAMS -> TeamsScreen(editor)
+                        Screen.ATHLETES -> AthletesScreen(editor, navigator)
+                        Screen.TEAMS -> TeamsScreen(editor, navigator)
                     }
                 }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
             }
             undoFailure?.let { MessageDialog("Couldn't undo", it) { undoFailure = null } }
+            if (navigator.paletteOpen) {
+                CommandPalette(windowCommands + meetCommands(editor.session, navigator)) { navigator.paletteOpen = false }
+            }
         }
     }
 }

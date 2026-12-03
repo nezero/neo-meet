@@ -152,12 +152,19 @@ private fun StatCard(label: String, value: String) {
 // --- Events ------------------------------------------------------------------------------------
 
 @Composable
-fun EventsScreen(editor: MeetEditor) {
+fun EventsScreen(editor: MeetEditor, navigator: Navigator? = null) {
     val session = editor.session
     var selectedId by remember { mutableStateOf(session.events.firstOrNull()?.id) }
     var mode by remember { mutableStateOf<Mode<Event>>(Mode.Idle) }
     var addingSeries by remember { mutableStateOf(false) }
     var seedingMany by remember { mutableStateOf(false) }
+    LaunchedEffect(navigator?.request) {
+        val n = navigator ?: return@LaunchedEffect
+        n.take<ScreenRequest.AddEvent>()?.let { mode = Mode.Editing(null) }
+        n.take<ScreenRequest.AddSeveralEvents>()?.let { addingSeries = true }
+        n.take<ScreenRequest.SeedEvents>()?.let { seedingMany = true }
+        n.take<ScreenRequest.ShowEvent>()?.let { selectedId = it.id }
+    }
     var failure by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     // Bring the selected event into view, e.g. a new one that sorts above the top of the list.
@@ -487,10 +494,15 @@ private fun MoveEntryDialog(editor: MeetEditor, event: Event, entry: Entry, onCl
 // --- Athletes ----------------------------------------------------------------------------------
 
 @Composable
-fun AthletesScreen(editor: MeetEditor) {
+fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
     val session = editor.session
     var query by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf<Mode<Athlete>>(Mode.Idle) }
+    LaunchedEffect(navigator?.request) {
+        val n = navigator ?: return@LaunchedEffect
+        n.take<ScreenRequest.AddAthlete>()?.let { mode = Mode.Editing(null) }
+        n.take<ScreenRequest.ShowAthlete>()?.let { r -> session.athlete(r.id)?.let { query = it.sortName; mode = Mode.Editing(it) } }
+    }
     var failure by remember { mutableStateOf<String?>(null) }
     val results = remember(session, query) { session.searchAthletes(query) }
     val listState = rememberLazyListState()
@@ -546,9 +558,14 @@ fun AthletesScreen(editor: MeetEditor) {
 // --- Teams -------------------------------------------------------------------------------------
 
 @Composable
-fun TeamsScreen(editor: MeetEditor) {
+fun TeamsScreen(editor: MeetEditor, navigator: Navigator? = null) {
     val session = editor.session
     var mode by remember { mutableStateOf<Mode<Team>>(Mode.Idle) }
+    LaunchedEffect(navigator?.request) {
+        val n = navigator ?: return@LaunchedEffect
+        n.take<ScreenRequest.AddTeam>()?.let { mode = Mode.Editing(null) }
+        n.take<ScreenRequest.ShowTeam>()?.let { r -> session.team(r.id)?.let { mode = Mode.Editing(it) } }
+    }
     var refusal by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         ScreenTitle("Teams", plural(session.teams.size, "team")) {
@@ -591,11 +608,16 @@ fun TeamsScreen(editor: MeetEditor) {
 // --- Sessions ----------------------------------------------------------------------------------
 
 @Composable
-fun SessionsScreen(editor: MeetEditor) {
+fun SessionsScreen(editor: MeetEditor, navigator: Navigator? = null) {
     val session = editor.session
     val schedule = session.schedule
     var selectedId by remember { mutableStateOf(session.sessions.firstOrNull()?.id) }
     var mode by remember { mutableStateOf<Mode<Session>>(Mode.Idle) }
+    LaunchedEffect(navigator?.request) {
+        val n = navigator ?: return@LaunchedEffect
+        n.take<ScreenRequest.AddSession>()?.let { mode = Mode.Editing(null) }
+        n.take<ScreenRequest.ShowSession>()?.let { selectedId = it.id }
+    }
     var addingEvents by remember { mutableStateOf<Session?>(null) }
     var renumbering by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }

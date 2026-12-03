@@ -2,6 +2,14 @@
 
 On a Mac, use <kbd>⌘</kbd> (Command) wherever this page says <kbd>Ctrl</kbd>.
 
+## Anything
+
+| Action | Windows and Linux | macOS |
+|---|---|---|
+| Command palette: find and run any command, or jump to an event, athlete, team or session | <kbd>Ctrl</kbd>+<kbd>K</kbd> | <kbd>⌘</kbd>+<kbd>K</kbd> |
+
+See [Command palette](main-window.md#command-palette).
+
 ## Meets
 
 | Action | Windows and Linux | macOS |

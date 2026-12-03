@@ -41,7 +41,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Verify Ctrl+Z inside a text field undoes typing, not a meet change, on Windows and macOS (checked on Linux: the text field keeps Ctrl+Z)
 - [ ] **P1** Data integrity check (orphaned entries, duplicate athletes, swimmers in two lanes)
 - [ ] **P1** Preferences: name format (Last, First / First Last), time display, default lanes, colour theme
-- [ ] **P0** Keyboard-first operation: every action reachable without a mouse, command palette (Ctrl+K / Cmd+K), shortcut cheat sheet
+- [x] **P0** Keyboard-first operation: every action reachable without a mouse, command palette (Ctrl+K / Cmd+K), shortcut cheat sheet (Help → Keyboard Shortcuts opens the guide page)
 - [ ] **P1** Multi-user / networked mode over the local network (e.g. a check-in desk laptop next to the timing laptop)
 - [ ] **P2** Localisation (i18n of UI strings, date/number formats)
 

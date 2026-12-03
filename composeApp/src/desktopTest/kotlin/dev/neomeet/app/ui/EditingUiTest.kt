@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.performSemanticsAction
@@ -341,6 +342,35 @@ class EditingUiTest {
         onNodeWithTag("watch 2 $second").performImeAction()
         onNodeWithTag("watch 3 $second").performImeAction()
         assertEquals(dev.neomeet.core.time.SwimTime.parse("1:02.35"), file.repository.results().single().time)
+    }
+
+    @Test fun commandPaletteFindsAndRunsAnything() = runComposeUiTest {
+        MeetFile.inMemory(SampleMeet.create()).use { file ->
+            val editor = MeetEditor(RepositoryStore(file.repository))
+            val navigator = Navigator()
+            var printed = false
+            setContent { App(editor, navigator = navigator, windowCommands = listOf(Command("Print or save as PDF…", "File", "Ctrl+P") { printed = true })) }
+            // Ctrl+K from anywhere in the window.
+            onNodeWithTag("nav Athletes").performClick()
+            onNodeWithTag("athleteSearch").performClick()
+            onNodeWithTag("athleteSearch").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.K) } }
+            onNodeWithTag("paletteQuery").assertIsFocused()
+            onNodeWithTag("paletteQuery").performTextInput("event 13")
+            onNodeWithTag("paletteQuery").performKeyInput { pressKey(Key.Enter) }
+            onNodeWithText("Event 13", substring = false).assertExists()
+            assertEquals(dev.neomeet.app.Screen.EVENTS, navigator.screen)
+
+            runOnIdle { navigator.paletteOpen = true }
+            onNodeWithTag("paletteQuery").performTextInput("add team")
+            onNodeWithTag("paletteQuery").performKeyInput { pressKey(Key.Enter) }
+            onNodeWithTag("Code").assertExists() // the Add team window is open
+            onNodeWithText("Cancel").performClick()
+
+            runOnIdle { navigator.paletteOpen = true }
+            onNodeWithTag("paletteQuery").performTextInput("pdf")
+            onNodeWithTag("paletteQuery").performKeyInput { pressKey(Key.DirectionDown); pressKey(Key.DirectionUp); pressKey(Key.Enter) }
+            assertTrue(printed, "window commands run too")
+        }
     }
 
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
