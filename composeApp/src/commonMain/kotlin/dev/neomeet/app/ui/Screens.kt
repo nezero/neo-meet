@@ -46,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
 import dev.neomeet.app.MeetSession
 import dev.neomeet.app.edit.MeetEditor
@@ -497,11 +499,12 @@ private fun MoveEntryDialog(editor: MeetEditor, event: Event, entry: Entry, onCl
 fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
     val session = editor.session
     var query by remember { mutableStateOf("") }
+    var selectedId by remember { mutableStateOf<dev.neomeet.core.model.AthleteId?>(null) }
     var mode by remember { mutableStateOf<Mode<Athlete>>(Mode.Idle) }
     LaunchedEffect(navigator?.request) {
         val n = navigator ?: return@LaunchedEffect
         n.take<ScreenRequest.AddAthlete>()?.let { mode = Mode.Editing(null) }
-        n.take<ScreenRequest.ShowAthlete>()?.let { r -> session.athlete(r.id)?.let { query = it.sortName; mode = Mode.Editing(it) } }
+        n.take<ScreenRequest.ShowAthlete>()?.let { r -> session.athlete(r.id)?.let { query = it.sortName; selectedId = it.id } }
     }
     var failure by remember { mutableStateOf<String?>(null) }
     val results = remember(session, query) { session.searchAthletes(query) }
@@ -509,28 +512,40 @@ fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
     // A keyed list keeps its scroll position on the first visible row, so after the search changes
     // (e.g. is cleared) it would stay on the old first match instead of showing the top.
     LaunchedEffect(query) { listState.scrollToItem(0) }
-    Column(Modifier.fillMaxSize()) {
-        ScreenTitle("Athletes", "${results.size} of ${session.athletes.size}") {
-            AddButton("Add athlete") { mode = Mode.Editing(null) }
-        }
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            label = { Text("Search name or team") },
-            singleLine = true,
-            modifier = Modifier.padding(horizontal = 24.dp).width(360.dp).testTag("athleteSearch"),
-        )
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), state = listState) {
-            items(results, key = { it.id.value }) { athlete ->
-                Row(Modifier.fillMaxWidth().clickable { mode = Mode.Editing(athlete) }, verticalAlignment = Alignment.CenterVertically) {
-                    Text(athlete.sortName, Modifier.weight(1f))
-                    Text(athlete.gender.code.toString(), Modifier.width(40.dp))
-                    Text(session.ageOf(athlete).toString(), Modifier.width(40.dp))
-                    Text(session.team(athlete.teamId)?.code ?: "", Modifier.width(60.dp))
-                    Text(plural(session.individualEntriesOf(athlete.id).size, "event"), Modifier.width(80.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    RowActions(athlete.sortName, onEdit = { mode = Mode.Editing(athlete) }, onDelete = { mode = Mode.Deleting(athlete) })
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            ScreenTitle("Athletes", "${results.size} of ${session.athletes.size}") {
+                AddButton("Add athlete") { mode = Mode.Editing(null) }
+            }
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Search name or team") },
+                singleLine = true,
+                modifier = Modifier.padding(horizontal = 24.dp).width(360.dp).testTag("athleteSearch"),
+            )
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp), state = listState) {
+                items(results, key = { it.id.value }) { athlete ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(if (athlete.id == selectedId) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+                            .clickable { selectedId = athlete.id }
+                            .testTag("athlete ${athlete.sortName}"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(athlete.sortName, Modifier.weight(1f).padding(start = 8.dp))
+                        Text(athlete.gender.code.toString(), Modifier.width(40.dp))
+                        Text(session.ageOf(athlete).toString(), Modifier.width(40.dp))
+                        Text(session.team(athlete.teamId)?.code ?: "", Modifier.width(60.dp))
+                        Text(plural(session.individualEntriesOf(athlete.id).size, "event"), Modifier.width(80.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        RowActions(athlete.sortName, onEdit = { mode = Mode.Editing(athlete) }, onDelete = { mode = Mode.Deleting(athlete) })
+                    }
                 }
             }
+        }
+        selectedId?.let(session::athlete)?.let { athlete ->
+            VerticalDivider()
+            AthleteDetail(session, athlete, Modifier.width(560.dp).fillMaxHeight(), onEdit = { mode = Mode.Editing(athlete) }, onClose = { selectedId = null })
         }
     }
     when (val m = mode) {
@@ -547,12 +562,51 @@ fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
                 "Delete ${m.record.displayName}?",
                 if (impact.isEmpty()) "${m.record.displayName} has no entries." else impact.joinToString(" and ").replaceFirstChar { it.uppercase() } + ".",
                 "Delete",
-                onConfirm = { failure = editor.deleteAthlete(m.record.id); mode = Mode.Idle },
+                onConfirm = { failure = editor.deleteAthlete(m.record.id); if (failure == null && selectedId == m.record.id) selectedId = null; mode = Mode.Idle },
                 onDismiss = { mode = Mode.Idle },
             )
         }
     }
     failure?.let { MessageDialog("Couldn't delete athlete", it) { failure = null } }
+}
+
+/** An athlete's details and every swim in the meet: event, seed, heat and lane, result, place and points. */
+@Composable
+private fun AthleteDetail(session: MeetSession, athlete: Athlete, modifier: Modifier, onEdit: () -> Unit, onClose: () -> Unit) {
+    val swims = session.swimsOf(athlete.id)
+    val team = session.team(athlete.teamId)
+    Column(modifier.verticalScroll(rememberScrollState()).testTag("athleteDetail")) {
+        ScreenTitle(athlete.sortName, listOfNotNull(team?.let { "${it.code} ${it.name}" }, "${if (athlete.gender == dev.neomeet.core.model.Gender.FEMALE) "Female" else "Male"}, age ${session.ageOf(athlete)}", "born ${athlete.birthDate}").joinToString(" · ")) {
+            OutlinedButton(onClick = onEdit, modifier = Modifier.testTag("Edit athlete")) { Text("Edit") }
+            TextButton(onClick = onClose) { Text("Close") }
+        }
+        listOfNotNull(athlete.preferredName?.let { "Goes by $it" }, athlete.registrationId?.let { "Registration $it" }).takeIf { it.isNotEmpty() }?.let {
+            Text(it.joinToString(" · "), Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val points = swims.sumOf { it.points }
+        Text(
+            "${plural(swims.count { it.relayRole == null }, "individual event")}, ${plural(swims.count { it.relayRole != null }, "relay")}" +
+                if (session.meet.scoring.rules != null && points > 0) " · ${formatPoints(points)} points" else "",
+            Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleSmall,
+        )
+        HorizontalDivider()
+        if (swims.isEmpty()) Text("Not entered in any event.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        swims.forEach { s ->
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp).testTag("swim ${s.event.number}")) {
+                Text("#${s.event.number}  ${eventLabel(s.event, session.meet.course)}" + (s.relayRole?.let { "  ($it)" } ?: ""), fontWeight = FontWeight.SemiBold)
+                val where = s.entry.heat?.let { h -> session.heatLabel(s.event, h, session.heats(s.event.id).size).substringBefore(" of") + ", lane ${s.entry.lane}" } ?: "Not seeded yet"
+                val seed = "Seed " + s.entry.seedTime.formatSeed() + (s.entry.seedCourse?.let { " ${it.code}" } ?: "")
+                val result = s.result?.let { r ->
+                    listOfNotNull(
+                        "Result " + if (r.status == dev.neomeet.core.results.ResultStatus.OK) r.time!!.format() else r.status.code + (r.time?.let { " ${it.format()}" } ?: ""),
+                        s.place?.let { "place $it" },
+                        s.points.takeIf { it > 0 }?.let { "${formatPoints(it)} pts" },
+                    ).joinToString(", ")
+                }
+                Text(listOfNotNull(seed, where, result).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
 
 // --- Teams -------------------------------------------------------------------------------------

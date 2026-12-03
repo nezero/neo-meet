@@ -103,6 +103,7 @@ class Screenshots {
                 onNodeWithText("Cancel").performClick()
 
                 onNodeWithTag("nav Athletes").performClick()
+                onNodeWithTag("athlete Adams, Ava").performClick()
                 shot(out, "athletes")
                 onNodeWithTag("Add athlete").performClick()
                 onNodeWithTag("First name").performTextInput("Ava")

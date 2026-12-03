@@ -387,6 +387,18 @@ class EditingUiTest {
         assertEquals("Freestyle: did not touch the wall on the turn", file.repository.results().single().dqReason)
     }
 
+    @Test fun anAthletesDetailsAndSwims() = withApp { _, editor ->
+        val athlete = editor.session.athletes.sortedBy { it.sortName }.first()
+        onNodeWithTag("nav Athletes").performClick()
+        onNodeWithTag("athlete ${athlete.sortName}").performClick()
+        onNodeWithTag("athleteDetail").assertExists()
+        editor.session.individualEntriesOf(athlete.id).forEach { e ->
+            onNodeWithTag("swim ${editor.session.event(e.eventId)!!.number}").assertExists()
+        }
+        onNodeWithTag("Edit athlete").performClick()
+        onNodeWithTag("First name").assertExists()
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

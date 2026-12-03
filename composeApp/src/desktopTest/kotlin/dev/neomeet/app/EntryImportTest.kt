@@ -231,3 +231,29 @@ class FinalsTest {
         assertTrue(session.entriesFor(session.finalsOf(prelims)!!.id).isEmpty())
     }
 }
+
+class AthleteSwimsTest {
+    private val file = MeetFile.inMemory(SampleMeet.create())
+    private val editor = MeetEditor(RepositoryStore(file.repository))
+
+    @AfterTest fun close() = file.close()
+
+    @Test fun swimsInSwimmingOrderWithResultsAndRelays() {
+        val session0 = editor.session
+        val athlete = session0.athletes.first { session0.individualEntriesOf(it.id).size >= 2 }
+        val relay = dev.neomeet.core.model.Event(editor.newEventId(), 30, dev.neomeet.core.model.EventGender.MIXED, dev.neomeet.core.model.AgeGroup.OPEN, 200, dev.neomeet.core.model.Stroke.FREESTYLE, isRelay = true)
+        editor.saveEvent(relay)
+        editor.saveEntry(dev.neomeet.core.model.Entry(editor.newEntryId(), relay.id, dev.neomeet.core.model.Swimmer.Relay(athlete.teamId, 'A', alternates = listOf(athlete.id))))
+        val first = editor.session.individualEntriesOf(athlete.id).minBy { editor.session.event(it.eventId)!!.number }
+        editor.seedEvents(listOf(first.eventId), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        editor.saveResult(first.id, SwimTime.of(0, 50), dev.neomeet.core.results.ResultStatus.OK)
+
+        val swims = editor.session.swimsOf(athlete.id)
+        assertEquals(editor.session.individualEntriesOf(athlete.id).size + 1, swims.size)
+        assertEquals(swims.map { it.event.number }.dropLast(1).sorted(), swims.map { it.event.number }.dropLast(1), "swimming order (the relay is in no session: last)")
+        val swum = swims.first { it.entry.id == first.id }
+        assertEquals(1, swum.place)
+        assertEquals(20.0, swum.points, "first place, 16-place scoring")
+        assertEquals("Alternate", swims.last().relayRole)
+    }
+}

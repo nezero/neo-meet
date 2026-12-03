@@ -88,6 +88,23 @@ class MeetSession(
         return dev.neomeet.core.scoring.Scorer.scoreEvent(ranked(eventId), event.isRelay, rules).associate { it.ranked.result.entry.id to it.points }
     }
 
+    /** One swim of an athlete in a meet: an individual entry or a relay they're named on. */
+    data class Swim(val event: Event, val entry: Entry, val result: Result?, val place: Int?, val points: Double, val relayRole: String?)
+
+    /** Every event the athlete is in (individually or on a relay), in swimming order, with results so far. */
+    fun swimsOf(athleteId: AthleteId): List<Swim> {
+        val order = if (sessions.isEmpty()) events.sortedWith(compareBy({ it.number }, { it.round }))
+        else sessions.flatMap { schedule.eventsOf(it) } + schedule.unscheduled
+        val mine = individualEntriesOf(athleteId) + relayEntriesWith(athleteId)
+        return order.flatMap { event -> mine.filter { it.eventId == event.id } .map { event to it } }.map { (event, entry) ->
+            val ranked = ranked(event.id).firstOrNull { it.result.entry.id == entry.id }
+            val role = (entry.swimmer as? Swimmer.Relay)?.let { r ->
+                r.legs.indexOf(athleteId).takeIf { it >= 0 }?.let { "Leg ${it + 1}" } ?: "Alternate"
+            }
+            Swim(event, entry, resultOf(entry.id), ranked?.place, pointsOf(event.id)[entry.id] ?: 0.0, role)
+        }
+    }
+
     /** Whether the event's heats are stored (seeded); until then heat sheets are a preview. */
     fun isSeeded(eventId: EventId): Boolean = entriesFor(eventId).any { it.isSeeded }
 

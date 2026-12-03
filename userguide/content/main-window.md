@@ -92,7 +92,9 @@ Team standings under the meet's scoring, for the whole meet or one gender or age
 
 ## Athletes
 
-Lists every athlete in the meet, sorted by last name. Use **Add athlete**, or click an athlete to edit them (see [Athletes](meet-setup.md#athletes)).
+Lists every athlete in the meet, sorted by last name. Use **Add athlete**, or the pencil button on a row to edit an athlete (see [Athletes](meet-setup.md#athletes)).
+
+Click an athlete to see their details on the right: team, age and birth date, and every event they're in, individually or on a relay (with their leg, or **Alternate**), in swimming order. For each swim it shows the seed time, heat and lane once seeded, and the result, place and team points once swum. **Edit** opens the athlete for editing.
 
 ![The Athletes screen](images/app/athletes.png)
 
