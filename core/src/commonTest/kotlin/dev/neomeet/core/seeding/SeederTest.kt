@@ -209,4 +209,12 @@ class StoredHeatsTest {
         kotlin.test.assertFailsWith<IllegalArgumentException> { entry(1, 30).seededAt(0, 3) }
         assertEquals(null, entry(1, 30).seededAt(2, 4).seededAt(null, null).heat)
     }
+
+    @Test fun groupsAreSeededOneAfterTheOther() {
+        val all = entries(10)
+        val heats = Seeder(PoolConfig(8), random = Random(42)).seedInGroups(listOf(all.drop(5), emptyList(), all.take(5)))
+        assertEquals(listOf(1, 2), heats.map { it.number })
+        assertEquals(setOf("s6", "s7", "s8", "s9", "s10"), heats[0].lanes.map { it.entry.id.value }.toSet())
+        assertEquals(setOf("s1", "s2", "s3", "s4", "s5"), heats[1].lanes.map { it.entry.id.value }.toSet())
+    }
 }

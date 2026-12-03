@@ -64,12 +64,19 @@ If there are fewer than three heats, every heat is circle-seeded.
 
 ## Seeding rules
 
-Each timed-final or prelim event has two seeding rules in its event window (see [Events](meet-setup.md#events)):
+Each timed-final or prelim event has its own seeding rules in its event window (see [Events](meet-setup.md#events)):
 
 - **Heat order:** normally heat 1 is the slowest heat and the last heat the fastest. With **Fastest heat first**, the same heats are swum the other way round: heat 1 is the fastest. The slowest heat, now swum last, still has at least three swimmers.
 - **Exhibition swims:** normally seeded by their time like everyone else. With **In the slowest heats**, they're seeded after every scoring swimmer, so they fill the slowest heats.
+- **Circle seeding:** **As chosen when seeding** follows the **Circle seed top 3** switch. **Never** always seeds the event the standard way, and **Fastest 2 heats** (or 1, 3, 4) always circle-seeds that many heats, whatever the switch says.
+- **Seed by age group** (individual events): type age groups such as `13-14, 15&O`, and each group is seeded into heats of its own, swum in the order typed. Swimmers in none of the groups are seeded last. Useful when an open event is scored by age group.
 
-Finals, semi-finals and swim-offs are always seeded their own way (see [Prelims and finals](finals.md)).
+Two lane rules apply to every round, finals too:
+
+- **Lanes not used:** lanes this event leaves empty, such as `1, 8`, on top of the lanes the pool never uses.
+- **Every other lane:** only the centre lane and every second lane from it are used, for example 2, 4, 6 and 8 in an 8-lane pool. Useful for distance events or to leave room between swimmers.
+
+If the rules would leave no lane at all, they're ignored. Finals, semi-finals and swim-offs are otherwise seeded their own way (see [Prelims and finals](finals.md)), and fill the lanes the event uses.
 
 ## Lane assignment
 

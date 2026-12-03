@@ -20,6 +20,12 @@ CREATE TABLE event (
     exhibition_slow INTEGER,
     -- Added in schema 19: team points multiplied by this (0 = doesn't score); NULL = 1.
     points_factor INTEGER,
+    -- Added in schema 22: circle-seeded heats (NULL = as chosen when seeding), lanes left out ("1,8"),
+    -- every other lane (1 / 0 / NULL), age groups seeded separately ("11-12;13-14;15-").
+    circle_heats INTEGER,
+    excluded_lanes TEXT,
+    alternate_lanes INTEGER,
+    seed_age_groups TEXT,
     -- Prelims and finals of the same event share a number.
     UNIQUE (number, round)
 );
@@ -28,8 +34,8 @@ selectAll:
 SELECT * FROM event ORDER BY number, round;
 
 upsert:
-INSERT INTO event (id, number, gender, min_age, max_age, distance, stroke, is_relay, round, qualifying_time, final_heats, check_in, official, fastest_first, exhibition_slow, points_factor)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO event (id, number, gender, min_age, max_age, distance, stroke, is_relay, round, qualifying_time, final_heats, check_in, official, fastest_first, exhibition_slow, points_factor, circle_heats, excluded_lanes, alternate_lanes, seed_age_groups)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     number = excluded.number,
     gender = excluded.gender,
@@ -45,7 +51,11 @@ ON CONFLICT (id) DO UPDATE SET
     official = excluded.official,
     fastest_first = excluded.fastest_first,
     exhibition_slow = excluded.exhibition_slow,
-    points_factor = excluded.points_factor;
+    points_factor = excluded.points_factor,
+    circle_heats = excluded.circle_heats,
+    excluded_lanes = excluded.excluded_lanes,
+    alternate_lanes = excluded.alternate_lanes,
+    seed_age_groups = excluded.seed_age_groups;
 
 delete:
 DELETE FROM event WHERE id = ?;

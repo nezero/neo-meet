@@ -133,4 +133,12 @@ class MeetTest {
             Meet("x", LocalDate(2026, 12, 4), LocalDate(2026, 12, 3), course = Course.SCY, pool = PoolConfig(8))
         }
     }
+
+    @Test fun ageGroupListCodeRoundTrips() {
+        val groups = listOf(AgeGroup.range(11, 12), AgeGroup.andUnder(8), AgeGroup.andOver(15), AgeGroup.OPEN)
+        assertEquals("11-12;-8;15-;-", AgeGroup.listCode(groups))
+        assertEquals(groups, AgeGroup.parseListCode(AgeGroup.listCode(groups)))
+        assertEquals(emptyList(), AgeGroup.parseListCode(null))
+        assertEquals(listOf(AgeGroup.range(9, 10)), AgeGroup.parseListCode("x;9-10;12-11"))
+    }
 }

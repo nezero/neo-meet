@@ -75,6 +75,41 @@ class SeedingRulesTest {
     }
 }
 
+class MoreSeedingRulesTest {
+    private val sample = SampleMeet.create()
+    private val e1 = sample.events.first { it.number == 1 }
+    private fun with(change: (dev.neomeet.core.model.Event) -> dev.neomeet.core.model.Event) =
+        MeetSession(sample.copy(events = sample.events.map { if (it.id == e1.id) change(it) else it }))
+
+    @Test fun excludedAndAlternateLanesAreLeftEmpty() {
+        val heats = with { it.copy(excludedLanes = setOf(1, 8), alternateLanes = true) }.seed(e1.id, dev.neomeet.core.seeding.SeedingMethod.Standard)
+        heats.flatMap { it.lanes }.forEach { assertTrue(it.lane in setOf(2, 4, 6), "lane ${it.lane}") }
+        assertEquals(MeetSession(sample).entriesFor(e1.id).size, heats.sumOf { it.size })
+    }
+
+    @Test fun anEventsCircleSettingOverridesTheChoice() {
+        val normal = MeetSession(sample).seed(e1.id, dev.neomeet.core.seeding.SeedingMethod.Standard)
+        val never = with { it.copy(circleHeats = 0) }.seed(e1.id, dev.neomeet.core.seeding.SeedingMethod.Circle(3))
+        assertEquals(normal, never)
+        val circled = with { it.copy(circleHeats = 2) }.seed(e1.id, dev.neomeet.core.seeding.SeedingMethod.Standard)
+        assertEquals(MeetSession(sample).seed(e1.id, dev.neomeet.core.seeding.SeedingMethod.Circle(2)), circled)
+    }
+
+    @Test fun ageGroupsGetTheirOwnHeatsInOrder() {
+        val session0 = MeetSession(sample)
+        val ages = session0.entriesFor(e1.id).mapNotNull { (it.swimmer as? dev.neomeet.core.model.Swimmer.Individual)?.let { s -> session0.ageOf(session0.athlete(s.athleteId)!!) } }.toSet().sorted()
+        assertTrue(ages.size >= 2, "sample event 1 has swimmers of several ages: $ages")
+        val older = dev.neomeet.core.model.AgeGroup.andOver(ages.last())
+        val session = with { it.copy(seedAgeGroups = listOf(older)) }
+        val heats = session.seed(e1.id, dev.neomeet.core.seeding.SeedingMethod.Standard)
+        val ageOfHeat = heats.map { heat -> heat.lanes.map { session.ageOf(session.athlete((it.entry.swimmer as dev.neomeet.core.model.Swimmer.Individual).athleteId)!!) in older }.toSet() }
+        ageOfHeat.forEach { assertEquals(1, it.size, "a heat holds one age group") }
+        // The listed group swims first, everyone else after.
+        assertEquals(ageOfHeat.map { it.single() }.sortedDescending(), ageOfHeat.map { it.single() })
+        assertEquals(heats.indices.map { it + 1 }, heats.map { it.number })
+    }
+}
+
 class SessionTimelineTest {
     @Test fun eventsStartOneAfterTheOther() {
         val sample = SampleMeet.create()

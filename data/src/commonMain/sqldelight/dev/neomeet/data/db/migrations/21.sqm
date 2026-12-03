@@ -1,0 +1,6 @@
+-- Version 21 → 22: more per-event seeding rules.
+
+ALTER TABLE event ADD COLUMN circle_heats INTEGER;
+ALTER TABLE event ADD COLUMN excluded_lanes TEXT;
+ALTER TABLE event ADD COLUMN alternate_lanes INTEGER;
+ALTER TABLE event ADD COLUMN seed_age_groups TEXT;

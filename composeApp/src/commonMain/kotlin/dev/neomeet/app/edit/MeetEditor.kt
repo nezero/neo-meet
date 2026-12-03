@@ -429,7 +429,7 @@ class MeetEditor(
         if (session.hasSwum(semis.id)) return "The semi-finals of event ${prelims.number} have been swum"
         val waiting = session.entriesFor(prelims.id).count { session.resultOf(it.id) == null }
         if (waiting > 0) return "${plural(waiting, "swimmer")} in the prelims of event ${prelims.number} ${if (waiting == 1) "has" else "have"} no result yet"
-        val spots = session.meet.pool.usableLanes.size * 2
+        val spots = session.poolFor(semis).usableLanes.size * 2
         val selection = dev.neomeet.core.seeding.FinalsSelector.select(session.ranked(prelims.id), spots)
         if (selection.needsSwimOff) {
             val names = selection.swimOffRequired.joinToString(" and ") { session.swimmerName(it.result.entry.swimmer) }
@@ -439,7 +439,7 @@ class MeetEditor(
         val entries = selection.finalists.map { ranked ->
             ranked.result.entry.copy(id = newEntryId(), eventId = semis.id, seedTime = ranked.result.time, seedCourse = null, exhibition = false, heat = null, lane = null)
         }
-        val heats = dev.neomeet.core.seeding.Seeder(session.meet.pool, minimumFirstHeatSize = 0, random = kotlin.random.Random(semis.id.hashCode()))
+        val heats = dev.neomeet.core.seeding.Seeder(session.poolFor(semis), minimumFirstHeatSize = 0, random = kotlin.random.Random(semis.id.hashCode()))
             .seed(entries, dev.neomeet.core.seeding.SeedingMethod.Circle(2))
         return write("Seed semi-finals of event ${prelims.number}") {
             session.entriesFor(semis.id).forEach { store.deleteEntry(it.id) }
@@ -464,7 +464,7 @@ class MeetEditor(
         if (source.id != prelims.id && session.entriesFor(source.id).isEmpty()) return "Seed and swim the semi-finals of event ${prelims.number} first"
         val waiting = session.entriesFor(source.id).count { session.resultOf(it.id) == null }
         if (waiting > 0) return "${plural(waiting, "swimmer")} in the $round of event ${prelims.number} ${if (waiting == 1) "has" else "have"} no result yet"
-        val spots = session.meet.pool.usableLanes.size * finals.finalHeats
+        val spots = session.poolFor(finals).usableLanes.size * finals.finalHeats
         val selection = dev.neomeet.core.seeding.FinalsSelector.select(session.ranked(source.id), spots)
         var finalists = selection.finalists
         if (selection.needsSwimOff) {
@@ -488,7 +488,7 @@ class MeetEditor(
                 exhibition = false, heat = null, lane = null,
             )
         }
-        val heats = dev.neomeet.core.seeding.Seeder(session.meet.pool, minimumFirstHeatSize = 0, random = kotlin.random.Random(finals.id.hashCode()))
+        val heats = dev.neomeet.core.seeding.Seeder(session.poolFor(finals), minimumFirstHeatSize = 0, random = kotlin.random.Random(finals.id.hashCode()))
             .seed(entries, dev.neomeet.core.seeding.SeedingMethod.Standard)
         return write("Seed finals of event ${prelims.number}") {
             session.entriesFor(finals.id).forEach { store.deleteEntry(it.id) }
@@ -507,7 +507,7 @@ class MeetEditor(
         val entries = tied.map { e ->
             e.copy(id = newEntryId(), eventId = swimOff.id, seedTime = session.resultOf(e.id)?.time, seedCourse = null, exhibition = false, heat = null, lane = null)
         }
-        val heats = dev.neomeet.core.seeding.Seeder(session.meet.pool, minimumFirstHeatSize = 0, random = kotlin.random.Random(swimOff.id.hashCode()))
+        val heats = dev.neomeet.core.seeding.Seeder(session.poolFor(swimOff), minimumFirstHeatSize = 0, random = kotlin.random.Random(swimOff.id.hashCode()))
             .seed(entries, dev.neomeet.core.seeding.SeedingMethod.Standard)
         return write("Create swim-off for event ${prelims.number}") {
             store.saveEvent(swimOff)

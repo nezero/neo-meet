@@ -365,6 +365,13 @@ data class EventForm(
     val fastestHeatFirst: Boolean = false,
     val exhibitionsInSlowHeats: Boolean = false,
     val pointsFactor: Int = 1,
+    /** `null` = as chosen when seeding, 0 = never, N = the top N heats. */
+    val circleHeats: Int? = null,
+    /** Lanes the event doesn't use, e.g. `1, 8`. */
+    val excludedLanes: String = "",
+    val alternateLanes: Boolean = false,
+    /** Age groups seeded separately, in order, e.g. `11-12, 13-14`. */
+    val seedAgeGroups: String = "",
 ) {
     /** @param course the meet's course; distances must be whole lengths of that pool. */
     fun validate(id: EventId, course: Course): FormResult<Event> {
@@ -379,10 +386,17 @@ data class EventForm(
             p.add(QUALIFYING_FIELD, "Not a valid time. Type it like 1:05.39, or leave blank")
             null
         }
+        val lanes = excludedLanes.split(',', ' ', ';').filter { it.isNotBlank() }.map { it.toIntOrNull() }
+        if (lanes.any { it == null || it !in 0..12 }) p.add(LANES_FIELD, "List lane numbers separated by commas, like 1, 8")
+        val groupTexts = seedAgeGroups.split(',', ';').filter { it.isNotBlank() }
+        val groups = groupTexts.map(::parseAgeGroup)
+        if (groups.any { it == null }) p.add(AGE_GROUPS_FIELD, "Type age groups like 11-12, 13-14, 15&O")
         // Seeding rules apply to the first round; finals, semis and swim-offs seed their own way.
         val firstRound = round == Round.TIMED_FINAL || round == Round.PRELIM
         return p.result { Event(id, num!!, gender, AgeGroup(min, max), dist!!, stroke, isRelay, round, qt, if (round == Round.FINAL) finalHeats else 1, checkInRequired,
-            fastestHeatFirst = fastestHeatFirst && firstRound, exhibitionsInSlowHeats = exhibitionsInSlowHeats && firstRound, pointsFactor = pointsFactor) }
+            fastestHeatFirst = fastestHeatFirst && firstRound, exhibitionsInSlowHeats = exhibitionsInSlowHeats && firstRound, pointsFactor = pointsFactor,
+            circleHeats = circleHeats.takeIf { firstRound }, excludedLanes = lanes.filterNotNull().toSet(), alternateLanes = alternateLanes,
+            seedAgeGroups = if (firstRound && !isRelay) groups.filterNotNull() else emptyList()) }
     }
 
     companion object {
@@ -391,6 +405,8 @@ data class EventForm(
         const val MAX_AGE_FIELD = "maxAge"
         const val DISTANCE_FIELD = "distance"
         const val QUALIFYING_FIELD = "qualifyingTime"
+        const val LANES_FIELD = "excludedLanes"
+        const val AGE_GROUPS_FIELD = "seedAgeGroups"
 
         fun of(event: Event) = EventForm(
             number = event.number.toString(),
@@ -407,6 +423,10 @@ data class EventForm(
             fastestHeatFirst = event.fastestHeatFirst,
             exhibitionsInSlowHeats = event.exhibitionsInSlowHeats,
             pointsFactor = event.pointsFactor,
+            circleHeats = event.circleHeats,
+            excludedLanes = event.excludedLanes.sorted().joinToString(", "),
+            alternateLanes = event.alternateLanes,
+            seedAgeGroups = event.seedAgeGroups.joinToString(", ") { it.label },
         )
 
         /** A blank form for a new event, numbered after the last one. */

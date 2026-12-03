@@ -115,6 +115,10 @@ Go to the **Events** screen.
 | Finals | Finals only: **A final**, **A and B finals** or **A, B and C finals**. |
 | Heat order | Timed finals and prelims: **Slowest heat first** (usual) or **Fastest heat first** (heat 1 is the fastest, as often in distance events). See [Seeding rules](heat-sheets.md#seeding-rules). |
 | Exhibition swims | Timed finals and prelims: **Seeded by time**, or **In the slowest heats** whatever their seed time. |
+| Circle seeding | Timed finals and prelims: **As chosen when seeding**, **Never**, or always circle-seed the fastest 1 to 4 heats. |
+| Seed by age group | Individual timed finals and prelims, optional: age groups like `13-14, 15&O`, each seeded into heats of its own. |
+| Lanes not used | Optional: lanes this event leaves empty, like `1, 8`. |
+| Lanes | **Every lane**, or **Every other lane** (the centre lane and every second one from it). |
 | Team points | **Normal points**, **Doesn't score** or **Double points** for this event (see [Team scores](scores.md#how-points-are-worked-out)). |
 | Check-in | **Swimmers must check in to be seeded** for positive check-in (see [Positive check-in](entries.md#positive-check-in)), or **No check-in**. |
 | Qualifying time | Optional. Entries slower than this time get a warning (see [Entries](entries.md#warnings)). Type it like `1:05.39`. |

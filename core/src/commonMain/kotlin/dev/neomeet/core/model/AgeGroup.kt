@@ -36,5 +36,17 @@ data class AgeGroup(val minAge: Int? = null, val maxAge: Int? = null) {
         fun andUnder(age: Int) = AgeGroup(maxAge = age)
         fun andOver(age: Int) = AgeGroup(minAge = age)
         fun range(min: Int, max: Int) = AgeGroup(min, max)
+
+        /** Stored form of a list of groups: `11-12;-8;15-;` (`min-max`, blank for no limit). */
+        fun listCode(groups: List<AgeGroup>): String = groups.joinToString(";") { "${it.minAge ?: ""}-${it.maxAge ?: ""}" }
+
+        /** Reads [listCode]; parts it can't read are skipped. */
+        fun parseListCode(code: String?): List<AgeGroup> = code.orEmpty().split(';').mapNotNull { part ->
+            val bits = part.trim().split('-')
+            if (bits.size != 2) return@mapNotNull null
+            val min = bits[0].takeIf { it.isNotBlank() }?.let { it.toIntOrNull() ?: return@mapNotNull null }
+            val max = bits[1].takeIf { it.isNotBlank() }?.let { it.toIntOrNull() ?: return@mapNotNull null }
+            runCatching { AgeGroup(min, max) }.getOrNull()
+        }
     }
 }

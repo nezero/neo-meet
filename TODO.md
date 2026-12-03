@@ -110,7 +110,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Final formats: A final only; A/B; A/B/C (places by final; schema v9 `final_heats`)
 - [ ] **P2** Bonus heats (a separate heat for swimmers outside the finals)
 - [ ] **P1** Combined events: several age groups or genders swim together, scored separately
-- [ ] **P1** Per-event seeding rules: heats order (fast→slow vs slow→fast), circle-seeded heats count, lane exclusions. Done: heat order and exhibitions in slow heats (schema v18); to do: circle-seeded heats count per event, lane exclusions per event
+- [x] **P1** Per-event seeding rules: heats order (fast→slow vs slow→fast), circle-seeded heats count, lane exclusions (schema v18, v22)
 - [ ] **P1** Per-event qualifying and bonus time standards, cut-off ("slower than") times. Done: time standard sets (schema v16, Meet → Time standards, CSV) shown on the Run screen, results, heat and psych sheets; per-event qualifying time; to do: bonus standards and "slower than" cut-offs
 - [x] **P1** Event-level scoring overrides (non-scoring events, double points) (`Event.pointsFactor`, schema v19)
 - [ ] **P2** Diving events: 1 m / 3 m, number of dives, judges count, DD tables, diving scoring sheets
@@ -156,7 +156,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Seeding screen: seed one, many, or all events; reseed; lock seeded heats (stored heat/lane per entry, schema v7)
 - [x] **P0** Manual adjustments: move a swimmer to another lane or heat (or a new heat), swap lanes (Move… on the heat sheet)
 - [x] **P1** Positive check-in (deck seeding): seed only athletes who checked in before the deadline (per event; schema v13)
-- [ ] **P1** Seed heats slowest-first vs fastest-first, alternate lanes, seed by age group within the event. Done: fastest heat first per event; to do: alternate lanes, seed by age group
+- [x] **P1** Seed heats slowest-first vs fastest-first, alternate lanes, seed by age group within the event (per event, schema v22)
 - [x] **P1** Swim-off events created from detected ties (finals bubble: Create swim-off; Seed finals then uses its order)
 - [x] **P1** Exhibition / non-conforming swimmers seeded into the slowest heats (per event)
 - [ ] **P1** High school dual-meet seeding (lanes assigned by team, not by time)

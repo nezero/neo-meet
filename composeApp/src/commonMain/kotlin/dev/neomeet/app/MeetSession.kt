@@ -122,7 +122,7 @@ class MeetSession(
     /** Who's tied for the last place in the finals of [prelims] (empty if nobody, or no finals yet). */
     fun finalsBubbleTie(prelims: Event): List<Entry> {
         val finals = finalsOf(prelims) ?: return emptyList()
-        val spots = meet.pool.usableLanes.size * finals.finalHeats
+        val spots = poolFor(finals).usableLanes.size * finals.finalHeats
         return dev.neomeet.core.seeding.FinalsSelector.select(ranked(finalsSource(prelims).id), spots).swimOffRequired.map { it.result.entry }
     }
 
@@ -361,7 +361,32 @@ class MeetSession(
         val firstRound = event?.round == dev.neomeet.core.model.Round.TIMED_FINAL || event?.round == dev.neomeet.core.model.Round.PRELIM
         val options = if (event == null || !firstRound) dev.neomeet.core.seeding.SeedingOptions()
             else dev.neomeet.core.seeding.SeedingOptions(event.fastestHeatFirst, event.exhibitionsInSlowHeats)
-        return Seeder(meet.pool, minimumFirstHeat, random).seed(entriesFor(eventId).filter { !isScratched(it.id) && !missingCheckIn(it) }, method, options, ::effectiveSeed)
+        val circle = event?.circleHeats.takeIf { firstRound }
+        val eventMethod = when {
+            circle == null -> method
+            circle == 0 -> SeedingMethod.Standard
+            else -> SeedingMethod.Circle(circle)
+        }
+        val entries = entriesFor(eventId).filter { !isScratched(it.id) && !missingCheckIn(it) }
+        val seeder = Seeder(poolFor(event), minimumFirstHeat, random)
+        return if (event != null && firstRound && !event.isRelay && event.seedAgeGroups.isNotEmpty()) {
+            seeder.seedInGroups(byAgeGroup(entries, event.seedAgeGroups), eventMethod, options, ::effectiveSeed)
+        } else {
+            seeder.seed(entries, eventMethod, options, ::effectiveSeed)
+        }
+    }
+
+    /** The lanes [event] is seeded into: the pool's, less the event's own exclusions (and every other one). */
+    fun poolFor(event: Event?): dev.neomeet.core.model.PoolConfig =
+        if (event == null) meet.pool else meet.pool.forEvent(event.excludedLanes, event.alternateLanes)
+
+    /** [entries] split by the swimmer's age into [groups] (first that fits), then those in none. */
+    fun byAgeGroup(entries: List<Entry>, groups: List<dev.neomeet.core.model.AgeGroup>): List<List<Entry>> {
+        val groupOf = entries.associateWith { entry ->
+            val age = (entry.swimmer as? dev.neomeet.core.model.Swimmer.Individual)?.let { athlete(it.athleteId) }?.let(::ageOf)
+            groups.indexOfFirst { age != null && age in it }.takeIf { it >= 0 } ?: groups.size
+        }
+        return (0..groups.size).map { i -> entries.filter { groupOf[it] == i } }
     }
 
     /** An entry of an event with positive check-in that hasn't checked in (it isn't seeded). */

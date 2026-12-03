@@ -222,12 +222,26 @@ fun EventDialog(editor: MeetEditor, event: Event?, onClose: () -> Unit, onSaved:
         if (form.round == Round.TIMED_FINAL || form.round == Round.PRELIM) {
             ChoiceChips("Heat order", listOf(false, true), form.fastestHeatFirst, { if (it) "Fastest heat first" else "Slowest heat first" }, { form = form.copy(fastestHeatFirst = it) })
             ChoiceChips("Exhibition swims", listOf(false, true), form.exhibitionsInSlowHeats, { if (it) "In the slowest heats" else "Seeded by time" }, { form = form.copy(exhibitionsInSlowHeats = it) })
+            ChoiceChips("Circle seeding", listOf(null, 0, 1, 2, 3, 4), form.circleHeats, ::circleHeatsLabel, { form = form.copy(circleHeats = it) })
+            if (!form.isRelay) {
+                FormField("Seed by age group", form.seedAgeGroups, { form = form.copy(seedAgeGroups = it) }, state[EventForm.AGE_GROUPS_FIELD], ::save,
+                    hint = "Optional, e.g. 13-14, 15&O: each group gets its own heats")
+            }
         }
+        FormField("Lanes not used", form.excludedLanes, { form = form.copy(excludedLanes = it) }, state[EventForm.LANES_FIELD], ::save, hint = "None, e.g. 1, 8")
+        ChoiceChips("Lanes", listOf(false, true), form.alternateLanes, { if (it) "Every other lane" else "Every lane" }, { form = form.copy(alternateLanes = it) })
         ChoiceChips("Team points", listOf(1, 0, 2), form.pointsFactor, Event::pointsFactorLabel, { form = form.copy(pointsFactor = it) })
         ChoiceChips("Check-in", listOf(false, true), form.checkInRequired, { if (it) "Swimmers must check in to be seeded" else "No check-in" }, { form = form.copy(checkInRequired = it) })
         FormField("Qualifying time", form.qualifyingTime, { form = form.copy(qualifyingTime = it) }, state[EventForm.QUALIFYING_FIELD], ::save, hint = "None")
         (form.validate(id, course) as? FormResult.Valid)?.let { Hint("Shown as: ${it.value.title(course)}", Modifier.testTag("eventPreview")) }
     }
+}
+
+private fun circleHeatsLabel(heats: Int?) = when (heats) {
+    null -> "As chosen when seeding"
+    0 -> "Never"
+    1 -> "Fastest heat"
+    else -> "Fastest $heats heats"
 }
 
 private fun eventGenderLabel(gender: EventGender) = when (gender) {

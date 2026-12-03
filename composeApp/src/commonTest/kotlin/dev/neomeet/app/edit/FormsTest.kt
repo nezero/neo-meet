@@ -403,6 +403,20 @@ class EventSeedingRulesFormTest {
         assertTrue(!finals.fastestHeatFirst && !finals.exhibitionsInSlowHeats)
     }
 
+    @Test fun laneAndAgeGroupRulesParseAndRoundTrip() {
+        val form = EventForm(number = "5", distance = "100", circleHeats = 2, excludedLanes = "1, 8", alternateLanes = true, seedAgeGroups = "13-14, 15&O")
+        val event = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY)).value
+        assertEquals(2, event.circleHeats)
+        assertEquals(setOf(1, 8), event.excludedLanes)
+        assertTrue(event.alternateLanes)
+        assertEquals(listOf(dev.neomeet.core.model.AgeGroup.range(13, 14), dev.neomeet.core.model.AgeGroup.andOver(15)), event.seedAgeGroups)
+        assertEquals(EventForm.of(event).validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY), FormResult.Valid(event))
+        val bad = assertIs<FormResult.Invalid>(form.copy(excludedLanes = "one", seedAgeGroups = "teens").validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY)).errors
+        assertTrue(EventForm.LANES_FIELD in bad && EventForm.AGE_GROUPS_FIELD in bad)
+        val relay = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(isRelay = true, distance = "200").validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY)).value
+        assertEquals(emptyList(), relay.seedAgeGroups)
+    }
+
     @Test fun pointsFactorRoundTrips() {
         val event = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(EventForm(number = "5", distance = "200", pointsFactor = 2).validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY)).value
         assertEquals(2, event.pointsFactor)

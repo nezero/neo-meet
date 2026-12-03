@@ -112,6 +112,23 @@ class Seeder(
         }
     }
 
+    /**
+     * Seeds each group of entries on its own (e.g. by age group) and swims the groups one after the other
+     * in the order given: the heats are numbered on from group to group. Empty groups are skipped.
+     */
+    fun seedInGroups(
+        groups: List<List<Entry>>,
+        method: SeedingMethod = SeedingMethod.Standard,
+        options: SeedingOptions = SeedingOptions(),
+        seedTimeOf: (Entry) -> SwimTime? = { it.seedTime },
+    ): List<Heat> {
+        val heats = mutableListOf<Heat>()
+        for (group in groups) {
+            seed(group, method, options, seedTimeOf).forEach { heats += it.copy(number = heats.size + 1) }
+        }
+        return heats
+    }
+
     /** Fastest first, NT last; ties are broken randomly. */
     internal fun orderBySeed(entries: List<Entry>, seedTimeOf: (Entry) -> SwimTime?): List<Entry> =
         entries.shuffled(random).sortedWith(compareBy(nullsLast()) { seedTimeOf(it) })

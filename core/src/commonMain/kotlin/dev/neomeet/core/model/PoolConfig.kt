@@ -18,6 +18,24 @@ data class PoolConfig(
         require(usableLanes.isNotEmpty()) { "At least one lane must be usable" }
     }
 
+    /**
+     * The pool as one event uses it: [moreExcluded] lanes left out too, and with [alternate] only every other
+     * lane (the centre lane and every second one from it). Rules that would leave no lane are ignored.
+     */
+    fun forEvent(moreExcluded: Set<Int>, alternate: Boolean): PoolConfig {
+        val excluded = (excludedLanes + moreExcluded).takeIf { usableAfter(it).isNotEmpty() } ?: excludedLanes
+        var pool = copy(excludedLanes = excluded)
+        if (alternate) {
+            val lanes = pool.usableLanes
+            val centre = lanes.indexOf(pool.centerOutLaneOrder.first())
+            val dropped = lanes.filterIndexed { i, _ -> (i - centre) % 2 != 0 }
+            pool = pool.copy(excludedLanes = excluded + dropped)
+        }
+        return pool
+    }
+
+    private fun usableAfter(excluded: Set<Int>) = (firstLaneNumber until firstLaneNumber + laneCount).filterNot { it in excluded }
+
     val usableLanes: List<Int>
         get() = (firstLaneNumber until firstLaneNumber + laneCount).filterNot { it in excludedLanes }
 

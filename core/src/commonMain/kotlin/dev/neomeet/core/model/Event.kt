@@ -36,8 +36,23 @@ data class Event(
     val exhibitionsInSlowHeats: Boolean = false,
     /** Team points are multiplied by this: 0 = the event doesn't score, 1 = normal, 2 = double points. */
     val pointsFactor: Int = 1,
+    /**
+     * Seeding: how many of the fastest heats are circle-seeded. `null` = as chosen when seeding, 0 = never,
+     * N = always the top N heats. Timed finals and prelims only.
+     */
+    val circleHeats: Int? = null,
+    /** Seeding: lanes this event doesn't use, on top of the pool's (e.g. a lane kept for a para swimmer). */
+    val excludedLanes: Set<Int> = emptySet(),
+    /** Seeding: only every other lane is used (the centre lane and every second lane from it). */
+    val alternateLanes: Boolean = false,
+    /**
+     * Seeding: swimmers are seeded separately by age, in these groups and in this order (e.g. 13-14 then
+     * 15-18 in an open event). Swimmers outside every group are seeded last. Individual events only.
+     */
+    val seedAgeGroups: List<AgeGroup> = emptyList(),
 ) {
     init {
+        require(circleHeats == null || circleHeats in 0..MAX_CIRCLE_HEATS) { "Circle-seeded heats must be 0 to $MAX_CIRCLE_HEATS" }
         require(pointsFactor in 0..MAX_POINTS_FACTOR) { "Points factor must be 0 to $MAX_POINTS_FACTOR" }
         require(finalHeats in 1..MAX_FINAL_HEATS) { "An event has 1 to $MAX_FINAL_HEATS final heats" }
         require(number > 0) { "Event number must be positive" }
@@ -96,6 +111,9 @@ data class Event(
 
     companion object {
         const val MAX_FINAL_HEATS = 3
+
+        /** The most heats an event can circle-seed. */
+        const val MAX_CIRCLE_HEATS = 9
 
         /** The largest [pointsFactor]: triple points. */
         const val MAX_POINTS_FACTOR = 3

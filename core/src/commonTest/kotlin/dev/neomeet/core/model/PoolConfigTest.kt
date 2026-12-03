@@ -35,4 +35,19 @@ class PoolConfigTest {
         assertFailsWith<IllegalArgumentException> { PoolConfig(4, firstLaneNumber = 2) }
         assertFailsWith<IllegalArgumentException> { PoolConfig(2, excludedLanes = setOf(1, 2)) }
     }
+
+    @Test fun eventExclusionsAddToThePool() {
+        val pool = PoolConfig(8, excludedLanes = setOf(1)).forEvent(setOf(8), alternate = false)
+        assertEquals((2..7).toList(), pool.usableLanes)
+    }
+
+    @Test fun alternateLanesKeepTheCentreLane() {
+        assertEquals(listOf(2, 4, 6, 8), PoolConfig(8).forEvent(emptySet(), alternate = true).usableLanes)
+        assertEquals(listOf(1, 3, 5, 7, 9), PoolConfig(9).forEvent(emptySet(), alternate = true).usableLanes)
+        assertEquals(listOf(2, 4, 6), PoolConfig(8, excludedLanes = setOf(1, 8)).forEvent(emptySet(), alternate = true).usableLanes)
+    }
+
+    @Test fun exclusionsThatLeaveNoLaneAreIgnored() {
+        assertEquals(listOf(1, 2), PoolConfig(2).forEvent(setOf(1, 2), alternate = false).usableLanes)
+    }
 }
