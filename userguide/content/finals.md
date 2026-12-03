@@ -22,7 +22,17 @@ When every prelims swim has a result (a time, or NS, DQ and so on), select the p
 - enters them in the finals with their prelims time as the seed time;
 - seeds the finals so the **A final** (the fastest swimmers) is the **last** heat, the B final the one before, and so on. The A final is never borrowed from to fill another heat.
 
-If two swimmers tie for the last place in the finals, Neo Meet says who: hold a swim-off and correct their prelims result, then click **Seed finals** again. Until the finals have results you can **Reseed finals**, for example after correcting a prelims time.
+Until the finals have results you can **Reseed finals**, for example after correcting a prelims time.
+
+### Swim-offs
+
+If swimmers tie for the last place in the finals, **Seed finals** says who, and a **Create swim-off** button appears:
+
+1. Click **Create swim-off**. A swim-off event with the same number appears (round **Swim-off**), with just the tied swimmers, already seeded.
+2. Put it in a session if you like, and enter its results on the **Run** screen like any other event.
+3. Click **Seed finals** again. The swim-off's order decides who takes the last places.
+
+If the swim-off is tied as well, Neo Meet says so: hold another, or move swimmers by hand. Swim-offs don't count towards team scores.
 
 ## Places in the finals
 
@@ -30,4 +40,4 @@ In finals with several heats, places go **by final**, whatever the times: the A 
 
 For team scores, the finals count and the prelims don't (see [Team scores](scores.md)).
 
-> **Note:** Semi-finals, and swim-off events created for you, are planned.
+> **Note:** Semi-finals are planned.

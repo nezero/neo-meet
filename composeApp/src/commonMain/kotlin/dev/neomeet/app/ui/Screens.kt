@@ -264,6 +264,9 @@ private fun FinalsBar(editor: MeetEditor, event: Event) {
         if (finals == null) {
             OutlinedButton(onClick = { creating = true }, modifier = Modifier.testTag("Create finals")) { Text("Create finals…") }
         } else {
+            if (session.swimOffOf(event) == null && session.finalsBubbleTie(event).isNotEmpty() && session.entriesFor(event.id).all { session.resultOf(it.id) != null }) {
+                OutlinedButton(onClick = { message = editor.createSwimOff(event.id) }, modifier = Modifier.padding(end = 8.dp).testTag("Create swim-off")) { Text("Create swim-off") }
+            }
             OutlinedButton(onClick = { message = editor.seedFinals(event.id) }, enabled = !session.hasSwum(finals.id), modifier = Modifier.testTag("Seed finals")) {
                 Text(if (session.entriesFor(finals.id).isEmpty()) "Seed finals" else "Reseed finals")
             }

@@ -227,8 +227,28 @@ class FinalsTest {
         // 8th and 9th tie: a swim-off decides.
         editor.saveResult(last[8].id, SwimTime.of(1, 7), ok)
         val message = editor.seedFinals(prelims.id)!!
-        assertTrue("are tied for the last place in the finals" in message, message)
-        assertTrue(session.entriesFor(session.finalsOf(prelims)!!.id).isEmpty())
+        assertTrue("are tied for the last place in the finals. Click Create swim-off" in message, message)
+        val finals = session.finalsOf(prelims)!!
+        assertTrue(session.entriesFor(finals.id).isEmpty())
+
+        // A swim-off decides: the tied swimmers swim again; the faster takes the last place.
+        val tied = session.finalsBubbleTie(prelims)
+        assertEquals(2, tied.size)
+        assertNull(editor.createSwimOff(prelims.id))
+        assertEquals("Create swim-off for event 5", editor.undoDescription)
+        val swimOff = session.swimOffOf(prelims)!!
+        assertEquals(dev.neomeet.core.model.Round.SWIM_OFF, swimOff.round)
+        assertEquals(tied.map { it.swimmer }.toSet(), session.entriesFor(swimOff.id).map { it.swimmer }.toSet())
+        assertEquals("Event 5 already has a swim-off", editor.createSwimOff(prelims.id))
+        assertEquals("Enter every result of the swim-off for event 5 first", editor.seedFinals(prelims.id))
+        val (winner, loser) = session.entriesFor(swimOff.id).sortedBy { it.id.value }
+        editor.saveResult(winner.id, SwimTime.of(1, 6), ok)
+        editor.saveResult(loser.id, SwimTime.of(1, 8), ok)
+        assertNull(editor.seedFinals(prelims.id))
+        val inFinals = session.entriesFor(finals.id).map { it.swimmer }
+        assertEquals(8, inFinals.size)
+        assertTrue(winner.swimmer in inFinals && loser.swimmer !in inFinals)
+        assertTrue(session.teamStandings().sumOf { it.points } == 0.0, "nothing has scored: the finals aren't swum, and swim-offs don't score")
     }
 }
 
