@@ -22,4 +22,16 @@ data class Athlete(
     val sortName: String get() = "$lastName, ${preferredName ?: firstName}"
 
     val displayName: String get() = "${preferredName ?: firstName} $lastName"
+
+    /** The name in lists, heat sheets and results, as [format] says. */
+    fun name(format: NameFormat): String = when (format) {
+        NameFormat.LAST_FIRST -> sortName
+        NameFormat.FIRST_LAST -> displayName
+    }
+}
+
+/** How swimmers' names are shown in lists, heat sheets and results. */
+enum class NameFormat(val label: String) {
+    LAST_FIRST("Last, First"),
+    FIRST_LAST("First Last"),
 }

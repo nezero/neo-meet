@@ -141,4 +141,10 @@ class MeetTest {
         assertEquals(emptyList(), AgeGroup.parseListCode(null))
         assertEquals(listOf(AgeGroup.range(9, 10)), AgeGroup.parseListCode("x;9-10;12-11"))
     }
+
+    @Test fun nameFormats() {
+        val a = Athlete(AthleteId("a"), "Ava", "Adams", Gender.FEMALE, LocalDate(2014, 1, 1), TeamId("T"), preferredName = "Avie")
+        assertEquals("Adams, Avie", a.name(NameFormat.LAST_FIRST))
+        assertEquals("Avie Adams", a.name(NameFormat.FIRST_LAST))
+    }
 }

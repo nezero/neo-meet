@@ -839,3 +839,19 @@ class EntryCandidatesTest {
         assertTrue(session.entryCandidates(event, editing = entry.id).any { it.id == athleteId })
     }
 }
+
+class NameFormatTest {
+    @Test fun theEditorsNameFormatRenamesSwimmersEverywhere() {
+        dev.neomeet.data.MeetFile.inMemory(SampleMeet.create()).use { file ->
+            val editor = MeetEditor(RepositoryStore(file.repository))
+            val athlete = editor.session.athletes.first { it.preferredName == null }
+            val entry = editor.session.entries.first { (it.swimmer as? dev.neomeet.core.model.Swimmer.Individual)?.athleteId == athlete.id }
+            kotlin.test.assertEquals("${athlete.lastName}, ${athlete.firstName}", editor.session.swimmerName(entry.swimmer))
+            editor.nameFormat = dev.neomeet.core.model.NameFormat.FIRST_LAST
+            kotlin.test.assertEquals("${athlete.firstName} ${athlete.lastName}", editor.session.swimmerName(entry.swimmer))
+            // Still so after an edit rebuilds the session.
+            kotlin.test.assertNull(editor.saveAthlete(athlete.copy(lastName = "Zed")))
+            kotlin.test.assertEquals("${athlete.firstName} Zed", editor.session.swimmerName(entry.swimmer))
+        }
+    }
+}

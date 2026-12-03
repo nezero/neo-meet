@@ -26,6 +26,18 @@ To see two screens at once, for example the **Events** screen on one monitor and
 
 > **Note:** If two windows edit the same record at the same time, the one saved last wins. If you edit something that was deleted in another window, Neo Meet won't save it, so the deleted record doesn't come back by accident (see [Troubleshooting](troubleshooting.md#-was-deleted-in-another-window-so-these-changes-cant-be-saved)).
 
+## Preferences
+
+**File → Preferences…** sets how Neo Meet works on this computer. The settings aren't saved in the meet file, so another laptop running the same meet keeps its own.
+
+| Preference | Choices |
+|---|---|
+| Names | **Last, First** (`Adams, Ava`) or **First Last** (`Ava Adams`): how swimmers are named on screen, heat sheets, results and labels. A preferred name is used instead of the first name. Lists stay sorted by last name. |
+| Colours | **Like this computer**, **Light** or **Dark** |
+| New meets: Course, Lanes | The course and number of lanes a new meet starts with (see [Create a new meet](meet-setup.md#create-a-new-meet)) |
+
+Changes apply straight away, in every window.
+
 ## Welcome screen
 
 When no meet is open, the welcome screen offers:

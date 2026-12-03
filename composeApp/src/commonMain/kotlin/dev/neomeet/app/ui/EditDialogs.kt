@@ -286,7 +286,7 @@ fun EntryDialog(editor: MeetEditor, event: Event, entry: Entry?, onClose: () -> 
             val candidates = session.entryCandidates(event, showAll, entry?.id).let { list -> if (chosen == null || chosen in list) list else listOf(chosen) + list }
             SearchPicker(
                 "Athlete", candidates, chosen,
-                { it.sortName }, { form = form.copy(athleteId = it.id) }, state[EntryForm.ATHLETE_FIELD],
+                { session.nameOf(it) }, { form = form.copy(athleteId = it.id) }, state[EntryForm.ATHLETE_FIELD],
                 itemDetail = { "${session.team(it.teamId)?.code ?: ""}  ${it.gender.code}  ${session.ageOf(it)}" },
                 emptyText = if (showAll) "No matches. Athletes already in this event aren't listed."
                 else "No matches. Athletes already in this event, or outside its age group or gender, aren't listed.",
@@ -326,6 +326,21 @@ fun EntryDialog(editor: MeetEditor, event: Event, entry: Entry?, onClose: () -> 
  * Edits the automatic backup settings. [localFolder] is where backups go on this computer (shown for
  * information). [onChooseFolder] asks for a second folder and returns its path, or `null` if cancelled.
  */
+@Composable
+fun PreferencesDialog(preferences: dev.neomeet.app.AppPreferences, onSave: (dev.neomeet.app.AppPreferences) -> Unit, onClose: () -> Unit) {
+    var form by remember { mutableStateOf(preferences) }
+    fun save() { onSave(form); onClose() }
+    FormDialog("Preferences", onClose, ::save, null) {
+        ChoiceChips("Names", dev.neomeet.core.model.NameFormat.entries, form.nameFormat, { it.label }, { form = form.copy(nameFormat = it) })
+        Hint("How swimmers' names are shown on screen, heat sheets and results. Lists stay sorted by last name.")
+        ChoiceChips("Colours", dev.neomeet.app.ThemeChoice.entries, form.theme, { it.label }, { form = form.copy(theme = it) })
+        Text("New meets", style = MaterialTheme.typography.titleSmall)
+        ChoiceChips("Course", dev.neomeet.core.model.Course.entries, form.defaultCourse, { it.name }, { form = form.copy(defaultCourse = it) })
+        ChoiceChips("Lanes", listOf(4, 5, 6, 8, 9, 10), form.defaultLanes, { it.toString() }, { form = form.copy(defaultLanes = it) })
+        Hint("These apply to this computer, not to the meet file.")
+    }
+}
+
 @Composable
 fun BackupSettingsDialog(
     settings: BackupSettings,
@@ -382,7 +397,7 @@ private fun legLabel(event: Event, index: Int): String =
 private fun RelaySwimmers(session: dev.neomeet.app.MeetSession, event: Event, editing: dev.neomeet.core.model.EntryId?, teamId: dev.neomeet.core.model.TeamId, form: EntryForm, onChange: (EntryForm) -> Unit) {
     val named = form.legs + form.alternates
     val candidates = session.relayCandidates(event, teamId, editing).filter { it.id !in named }
-    fun name(id: dev.neomeet.core.model.AthleteId) = session.athlete(id)?.sortName ?: id.value
+    fun name(id: dev.neomeet.core.model.AthleteId) = session.athlete(id)?.let(session::nameOf) ?: id.value
 
     Text("Swimmers", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Column(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).padding(vertical = 4.dp)) {
@@ -423,7 +438,7 @@ private fun RelaySwimmers(session: dev.neomeet.app.MeetSession, event: Event, ed
     val full = form.legs.size == dev.neomeet.core.model.Swimmer.Relay.LEGS && form.alternates.size == dev.neomeet.core.model.Swimmer.Relay.MAX_ALTERNATES
     if (!full) {
         SearchPicker(
-            "Add a swimmer", candidates, null, { it.sortName }, { onChange(form.withSwimmer(it.id)) },
+            "Add a swimmer", candidates, null, { session.nameOf(it) }, { onChange(form.withSwimmer(it.id)) },
             itemDetail = { "${it.gender.code}  ${session.ageOf(it)}" + if (session.fitsRelay(it, event)) "" else "  · outside this event" },
             emptyText = "No more swimmers on this team. Swimmers already on another relay in this event aren't listed.",
             noSelectionText = if (form.legs.size < dev.neomeet.core.model.Swimmer.Relay.LEGS) "Click a swimmer to give them the next leg" else "Click a swimmer to add them as an alternate",

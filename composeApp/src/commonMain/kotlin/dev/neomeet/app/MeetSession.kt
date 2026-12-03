@@ -43,11 +43,16 @@ class MeetSession(
     val records: List<dev.neomeet.core.model.SwimRecord> = emptyList(),
     /** Time standards (cuts). */
     val standards: List<dev.neomeet.core.model.TimeStandard> = emptyList(),
+    /** How swimmers' names are shown (a preference of this computer). */
+    val nameFormat: dev.neomeet.core.model.NameFormat = dev.neomeet.core.model.NameFormat.LAST_FIRST,
     private val converter: CourseConverter = CourseConverter(),
 ) {
-    constructor(snapshot: MeetSnapshot) : this(
-        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries, snapshot.sessions, snapshot.results, snapshot.records, snapshot.standards,
+    constructor(snapshot: MeetSnapshot, nameFormat: dev.neomeet.core.model.NameFormat = dev.neomeet.core.model.NameFormat.LAST_FIRST) : this(
+        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries, snapshot.sessions, snapshot.results, snapshot.records, snapshot.standards, nameFormat,
     )
+
+    /** An athlete's name as [nameFormat] says: "Adams, Ava" or "Ava Adams". */
+    fun nameOf(athlete: Athlete): String = athlete.name(nameFormat)
 
     /** The time standards for an event in the meet's course, hardest first. */
     fun standardsFor(event: Event): List<dev.neomeet.core.model.TimeStandard> = dev.neomeet.core.model.Standards.forEvent(standards, event, meet.course)
@@ -284,7 +289,7 @@ class MeetSession(
     /** "Adams, Chen, Diaz, Evans" with alternates in brackets, or `null` if none are named. */
     fun relaySwimmers(relay: Swimmer.Relay): String? {
         if (relay.swimmers.isEmpty()) return null
-        fun name(id: AthleteId) = athlete(id)?.sortName ?: id.value
+        fun name(id: AthleteId) = athlete(id)?.let(::nameOf) ?: id.value
         val legs = relay.legs.mapIndexed { i, id -> "${i + 1}) ${name(id)}" }.joinToString("  ")
         val alternates = relay.alternates.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "Alternates: ") { name(it) }
         return listOf(legs, alternates).filter { !it.isNullOrEmpty() }.joinToString("   ")
@@ -339,7 +344,7 @@ class MeetSession(
     fun athletesOf(teamId: TeamId): List<Athlete> = athletes.filter { it.teamId == teamId }
 
     fun swimmerName(swimmer: Swimmer): String = when (swimmer) {
-        is Swimmer.Individual -> athlete(swimmer.athleteId)?.sortName ?: swimmer.athleteId.value
+        is Swimmer.Individual -> athlete(swimmer.athleteId)?.let(::nameOf) ?: swimmer.athleteId.value
         is Swimmer.Relay -> "${team(swimmer.teamId)?.name ?: swimmer.teamId.value} '${swimmer.letter}'"
     }
 

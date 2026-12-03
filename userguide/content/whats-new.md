@@ -23,6 +23,7 @@ The first preview of Neo Meet.
 - **Next year's meet.** File → New Meet from This One starts a new meet with this one's settings, events, sessions, records and standards. See [Next year's meet](meet-files.md#next-years-meet).
 - **Estimated session times.** The Sessions screen estimates each session's length and end time, and when each event starts. See [Estimated times](meet-setup.md#estimated-times).
 - **Athlete achievements.** The athlete details show the time dropped from each seed time, standards achieved and records broken. See [Athletes](main-window.md#athletes).
+- **Preferences.** **File → Preferences…** chooses names as "Last, First" or "First Last", light or dark colours, and the course and lanes for new meets. See [Preferences](main-window.md#preferences).
 - **Seeding rules per event.** Swim an event fastest heat first, put exhibition swims in the slowest heats, choose how many heats are circle-seeded, leave lanes empty or use every other lane, and seed each age group in heats of its own. See [Seeding rules](heat-sheets.md#seeding-rules).
 - **Masters meets.** Relay age groups by the swimmers' summed age, with warnings, and ages on December 31. See [Masters meets](meet-setup.md#masters-meets).
 - **Spreadsheet entries.** Import individual and relay entries from a CSV file, matched to events by number. See [Spreadsheet entries](importing.md#spreadsheet-entries).

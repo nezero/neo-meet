@@ -591,7 +591,7 @@ fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
                             .testTag("athlete ${athlete.sortName}"),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(athlete.sortName, Modifier.weight(1f).padding(start = 8.dp))
+                        Text(session.nameOf(athlete), Modifier.weight(1f).padding(start = 8.dp))
                         Text(athlete.gender.code.toString(), Modifier.width(40.dp))
                         Text(session.ageOf(athlete).toString(), Modifier.width(40.dp))
                         Text(session.team(athlete.teamId)?.code ?: "", Modifier.width(60.dp))
@@ -634,7 +634,7 @@ private fun AthleteDetail(session: MeetSession, athlete: Athlete, modifier: Modi
     val swims = session.swimsOf(athlete.id)
     val team = session.team(athlete.teamId)
     Column(modifier.verticalScroll(rememberScrollState()).testTag("athleteDetail")) {
-        ScreenTitle(athlete.sortName, listOfNotNull(team?.let { "${it.code} ${it.name}" }, "${if (athlete.gender == dev.neomeet.core.model.Gender.FEMALE) "Female" else "Male"}, age ${session.ageOf(athlete)}", "born ${athlete.birthDate}").joinToString(" · ")) {
+        ScreenTitle(session.nameOf(athlete), listOfNotNull(team?.let { "${it.code} ${it.name}" }, "${if (athlete.gender == dev.neomeet.core.model.Gender.FEMALE) "Female" else "Male"}, age ${session.ageOf(athlete)}", "born ${athlete.birthDate}").joinToString(" · ")) {
             OutlinedButton(onClick = onEdit, modifier = Modifier.testTag("Edit athlete")) { Text("Edit") }
             TextButton(onClick = onClose) { Text("Close") }
         }

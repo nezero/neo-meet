@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +56,7 @@ fun main(args: Array<String>) {
 
 private fun app(args: Array<String>, crashLog: CrashLog, lastCrash: String?) = application {
     val controller = remember {
-        MeetController(PreferencesRecentMeets(), backups = BackupStore(BackupStore.defaultRoot()), settingsStore = PreferencesBackupSettings()).apply {
+        MeetController(PreferencesRecentMeets(), backups = BackupStore(BackupStore.defaultRoot()), settingsStore = PreferencesBackupSettings(), preferencesStore = OsAppPreferences()).apply {
             // A file passed on the command line (double-click on Windows/Linux) wins over the last meet.
             val fromArgs = args.firstOrNull { it.endsWith(".${MeetFile.EXTENSION}", ignoreCase = true) }
             if (fromArgs != null) open(Path.of(fromArgs)) else reopenLast()
@@ -65,6 +66,9 @@ private fun app(args: Array<String>, crashLog: CrashLog, lastCrash: String?) = a
             }
         }
     }
+
+    val theme = controller.preferences.theme
+    SideEffect { dev.neomeet.app.ui.ThemeSetting.choice = theme }
 
     // Back up every few minutes while the meet is changing (and on open/close, in the controller).
     val interval = controller.backupSettings.intervalMillis
@@ -133,6 +137,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         var restoring by remember { mutableStateOf<List<Backup>?>(null) }
         val meetFolder = controller.file?.path?.absolute()?.parent
         var editingBackupSettings by remember { mutableStateOf(false) }
+        var editingPreferences by remember { mutableStateOf(false) }
         var printing by remember { mutableStateOf(false) }
         var showingAbout by remember { mutableStateOf(false) }
         var showingHistory by remember { mutableStateOf(false) }
@@ -209,6 +214,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 Item("Restore from Backup…", enabled = controller.file != null) { restoring = controller.backupsOfOpenMeet() }
                 Item("Open Backups Folder", enabled = controller.file != null, onClick = ::openBackupsFolder)
                 Item("Backup Settings…", enabled = controller.backups != null) { editingBackupSettings = true }
+                Item("Preferences…") { editingPreferences = true }
                 Separator()
                 Item("Close Meet", shortcut = shortcut(Key.W), enabled = controller.file != null, onClick = controller::closeMeet)
             }
@@ -246,6 +252,9 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 onOpenGuide = ::openUserGuide,
             )
         } else {
+            // The name format is a preference of this computer; every window's editor follows it.
+            val nameFormat = controller.preferences.nameFormat
+            SideEffect { editor.nameFormat = nameFormat }
             // A new editor (another meet) starts with fresh screen state.
             key(editor) {
                 App(
@@ -363,6 +372,10 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     null
                 }, onClose = { startingNext = false })
             }
+        }
+
+        if (editingPreferences) {
+            NeoMeetTheme { dev.neomeet.app.ui.PreferencesDialog(controller.preferences, controller::updatePreferences) { editingPreferences = false } }
         }
 
         if (editingBackupSettings) {

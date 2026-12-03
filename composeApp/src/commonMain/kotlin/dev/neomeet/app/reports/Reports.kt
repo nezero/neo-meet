@@ -197,7 +197,7 @@ object Reports {
             val swimmers = session.athletesOf(team.id).sortedBy { it.sortName }.mapNotNull { a ->
                 val entries = session.individualEntriesOf(a.id).mapNotNull { e -> session.event(e.eventId)?.let { it to e } }.sortedBy { it.first.number }
                 if (entries.isEmpty()) null else Block.Table(
-                    "${a.sortName} (${session.ageOf(a)})", columns,
+                    "${session.nameOf(a)} (${session.ageOf(a)})", columns,
                     entries.map { (ev, e) -> listOf("${ev.number}", eventLabel(ev, session.meet.course), seedText(e), where(e)) },
                 )
             }

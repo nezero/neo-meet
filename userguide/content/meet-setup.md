@@ -18,7 +18,7 @@ Every add and edit window works the same way:
 
 1. Choose **File → New Meet…** (<kbd>Ctrl</kbd>+<kbd>N</kbd>, or <kbd>⌘</kbd>+<kbd>N</kbd> on a Mac). You can also click **New meet…** on the welcome screen.
 2. Pick a folder and a file name, for example `Spring Open`, and click **Save**.
-3. Neo Meet creates `Spring Open.neomeet` and opens **Meet setup**. The meet is named after the file and starts today. Change anything you need and click **Save**.
+3. Neo Meet creates `Spring Open.neomeet` and opens **Meet setup**. The meet is named after the file and starts today, with the course and number of lanes set in **File → Preferences…** (see [Preferences](main-window.md#preferences)). Change anything you need and click **Save**.
 
 ## Meet setup
 

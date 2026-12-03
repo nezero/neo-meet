@@ -29,7 +29,22 @@ class MeetController(
     /** Where automatic backups go on this computer; `null` turns them off (tests). */
     backups: BackupStore? = null,
     private val settingsStore: BackupSettingsStore = InMemoryBackupSettings(),
+    private val preferencesStore: AppPreferencesStore = InMemoryAppPreferences(),
 ) {
+    /** This computer's preferences: name format, theme, and what a new meet starts with. */
+    var preferences: AppPreferences by mutableStateOf(runCatching { preferencesStore.load() }.getOrDefault(AppPreferences()))
+        private set
+
+    /** Changes the preferences and keeps them for next time. */
+    fun updatePreferences(preferences: AppPreferences) {
+        try {
+            preferencesStore.save(preferences)
+        } catch (e: Exception) {
+            error = "Couldn't save the preferences: ${e.userMessage()}"
+        }
+        this.preferences = preferences
+    }
+
     private val localBackups = backups
 
     /** How often backups are made, how many are kept, and the optional second folder. */
@@ -102,7 +117,7 @@ class MeetController(
 
     /** Creates an empty meet named after the file, starting [today], and opens it. */
     fun createEmpty(path: Path, today: LocalDate = LocalDate.parse(java.time.LocalDate.now().toString())) =
-        load(path, isNew = true) { MeetFile.create(path, emptyMeet(path, today)) }
+        load(path, isNew = true) { MeetFile.create(path, emptyMeet(path, today, preferences)) }
 
     /**
      * Creates the next meet from the open one at [path] (see `MeetTemplate`: settings, events, sessions,
@@ -339,11 +354,11 @@ class MeetController(
         private fun Path.normalized(): Path = absolute().normalize()
 
         /** A blank meet: named after the file, one day long, short course yards, 8 lanes. Edited in meet setup. */
-        fun emptyMeet(path: Path, today: LocalDate) = Meet(
+        fun emptyMeet(path: Path, today: LocalDate, preferences: AppPreferences = AppPreferences()) = Meet(
             name = path.name.removeSuffix(".${MeetFile.EXTENSION}").trim().ifEmpty { "New Meet" },
             startDate = today,
-            course = Course.SCY,
-            pool = PoolConfig(8),
+            course = preferences.defaultCourse,
+            pool = PoolConfig(preferences.defaultLanes),
         )
 
         /** Adds the `.neomeet` extension unless the name already has it. */

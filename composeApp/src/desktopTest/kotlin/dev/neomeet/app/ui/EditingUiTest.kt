@@ -830,3 +830,22 @@ class ImportDialogTest {
         assertTrue(imported)
     }
 }
+
+@OptIn(ExperimentalTestApi::class)
+class PreferencesDialogTest {
+    @Test fun choosesAndSavesPreferences() = runComposeUiTest {
+        var saved: dev.neomeet.app.AppPreferences? = null
+        var closed = false
+        setContent { PreferencesDialog(dev.neomeet.app.AppPreferences(), { saved = it }) { closed = true } }
+        onNodeWithTag("Names=First Last").performClick()
+        onNodeWithTag("Colours=Dark").performClick()
+        onNodeWithTag("Course=LCM").performClick()
+        onNodeWithTag("Lanes=10").performClick()
+        onNodeWithTag("save").performClick()
+        assertEquals(
+            dev.neomeet.app.AppPreferences(dev.neomeet.core.model.NameFormat.FIRST_LAST, dev.neomeet.app.ThemeChoice.DARK, dev.neomeet.core.model.Course.LCM, 10),
+            saved,
+        )
+        assertTrue(closed)
+    }
+}

@@ -58,7 +58,15 @@ class MeetEditor(
     /** Ids of records that disappeared in a [refresh]: deleted by someone else. Saving one must not re-create it. */
     private val goneElsewhere = mutableSetOf<String>()
 
-    var session: MeetSession by mutableStateOf(MeetSession(snapshot))
+    /** How swimmers' names are shown; changing it rebuilds [session]. */
+    var nameFormat: dev.neomeet.core.model.NameFormat = dev.neomeet.core.model.NameFormat.LAST_FIRST
+        set(value) {
+            if (field == value) return
+            field = value
+            session = MeetSession(snapshot, value)
+        }
+
+    var session: MeetSession by mutableStateOf(MeetSession(snapshot, nameFormat))
         private set
 
     /** An action that can be undone or redone. [notice] is set for destructive actions worth announcing. */
@@ -128,7 +136,7 @@ class MeetEditor(
         seenRevision = revision
         goneElsewhere += snapshot.recordIds() - current.recordIds()
         snapshot = current
-        session = MeetSession(current)
+        session = MeetSession(current, nameFormat)
         loadSavedActions()
         return true
     }
@@ -844,7 +852,7 @@ class MeetEditor(
         }
         if (!expected.isAppliedTo(current)) {
             snapshot = current
-            session = MeetSession(current)
+            session = MeetSession(current, nameFormat)
             clearUndo()
             return "Can't ${verb.lowercase()} \"${action.description}\": the meet has changed since. Undo history was cleared."
         }
@@ -949,13 +957,13 @@ class MeetEditor(
             try {
                 seenRevision = store.revision.value
                 snapshot = store.snapshot()
-                session = MeetSession(snapshot)
+                session = MeetSession(snapshot, nameFormat)
             } catch (_: Exception) {
             }
             return e.message ?: "The change could not be saved"
         }
         snapshot = after
-        session = MeetSession(after)
+        session = MeetSession(after, nameFormat)
         if (stale) {
             // Someone else's change came first: take the undo lists from the file, which has both.
             seenRevision = -1

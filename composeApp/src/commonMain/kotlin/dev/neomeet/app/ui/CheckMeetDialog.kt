@@ -58,7 +58,7 @@ fun CheckMeetDialog(editor: MeetEditor, onClose: () -> Unit) {
         var keepFirst by remember(dup) { mutableStateOf(true) }
         val (a, b) = dup.first to dup.second
         fun describe(x: dev.neomeet.core.model.Athlete) =
-            "${x.sortName}, ${session.team(x.teamId)?.code}, born ${x.birthDate}, ${session.individualEntriesOf(x.id).size} events"
+            "${session.nameOf(x)}, ${session.team(x.teamId)?.code}, born ${x.birthDate}, ${session.individualEntriesOf(x.id).size} events"
         FormDialog("Merge duplicate athletes", { merging = null }, {
             val keep = if (keepFirst) a else b
             val drop = if (keepFirst) b else a

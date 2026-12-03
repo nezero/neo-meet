@@ -99,6 +99,37 @@ class MeetControllerTest {
         assertEquals(emptyList(), c.recent)
     }
 
+    @Test fun newMeetsUseThePreferredCourseAndLanes() {
+        val prefs = InMemoryAppPreferences()
+        val c = MeetController(InMemoryRecentMeets(), preferencesStore = prefs)
+        try {
+            c.updatePreferences(AppPreferences(defaultCourse = dev.neomeet.core.model.Course.LCM, defaultLanes = 10))
+            assertEquals(10, prefs.load().defaultLanes, "kept for next time")
+            c.createEmpty(meetPath("Long Course"), kotlinx.datetime.LocalDate(2027, 3, 6))
+            val meet = c.session!!.meet
+            assertEquals(dev.neomeet.core.model.Course.LCM, meet.course)
+            assertEquals(10, meet.pool.laneCount)
+        } finally {
+            c.closeMeet()
+        }
+    }
+
+    @Test fun osPreferencesStoreKeepsPreferences() {
+        val node = Preferences.userRoot().node("dev/neomeet/test-${UUID.randomUUID()}")
+        try {
+            val store = OsAppPreferences(node)
+            assertEquals(AppPreferences(), store.load())
+            val prefs = AppPreferences(dev.neomeet.core.model.NameFormat.FIRST_LAST, ThemeChoice.DARK, dev.neomeet.core.model.Course.SCM, 6)
+            store.save(prefs)
+            assertEquals(prefs, OsAppPreferences(node).load())
+            node.put("theme", "PURPLE")
+            node.putInt("defaultLanes", 40)
+            assertEquals(prefs.copy(theme = ThemeChoice.SYSTEM, defaultLanes = 8), store.load(), "broken values fall back to the defaults")
+        } finally {
+            node.removeNode()
+        }
+    }
+
     @Test fun createEmptyMeetIsNamedAfterTheFileAndFlaggedNew() {
         val path = meetPath("Spring Open")
         controller.createEmpty(path, kotlinx.datetime.LocalDate(2027, 3, 6))

@@ -178,7 +178,7 @@ fun meetCommands(session: dev.neomeet.app.MeetSession, navigator: Navigator): Li
     }
     session.sessions.forEach { s -> add(Command(s.title, "Session") { navigator.go(Screen.SESSIONS, ScreenRequest.ShowSession(s.id)) }) }
     session.athletes.sortedBy { it.sortName }.forEach { a ->
-        add(Command(a.sortName, "Athlete", keywords = "${session.team(a.teamId)?.code.orEmpty()} ${a.preferredName.orEmpty()} ${a.firstName} ${a.lastName}") {
+        add(Command(session.nameOf(a), "Athlete", keywords = "${session.team(a.teamId)?.code.orEmpty()} ${a.preferredName.orEmpty()} ${a.firstName} ${a.lastName}") {
             navigator.go(Screen.ATHLETES, ScreenRequest.ShowAthlete(a.id))
         })
     }
