@@ -53,12 +53,18 @@ fun ScoresScreen(editor: MeetEditor) {
     val session = editor.session
     val filters = scoreFilters(session)
     var chosen by remember { mutableStateOf("All events") }
+    var highPoint by remember { mutableStateOf(false) }
     val filter = filters.firstOrNull { it.first == chosen }?.second ?: ScoreFilter()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Team scores", style = MaterialTheme.typography.headlineSmall)
+        Text(if (highPoint) "High-point awards" else "Team scores", style = MaterialTheme.typography.headlineSmall)
         val rules = session.meet.scoring.rules
         if (rules == null) {
-            Text("This meet has no team scoring. Choose a scoring in meet setup (Meet → Edit meet) to see team scores.")
+            Text("This meet has no team scoring. Choose a scoring in meet setup (Meet → Edit meet) to see team scores and high-point awards.")
+            return@Column
+        }
+        ChoiceChips("Show", listOf(false, true), highPoint, { if (it) "High-point swimmers" else "Teams" }, { highPoint = it })
+        if (highPoint) {
+            HighPointStandings(session)
             return@Column
         }
         val counted = session.events.filter(filter::includes)
@@ -82,6 +88,46 @@ fun ScoresScreen(editor: MeetEditor) {
                     Text("${s.scoringSwims}", Modifier.width(130.dp))
                     Text(formatPoints(s.points), Modifier.width(90.dp).testTag("points ${team?.code}"), style = MaterialTheme.typography.titleMedium)
                 }
+            }
+        }
+    }
+}
+
+/** "1st ×2, 3rd": a swimmer's scoring places, from [dev.neomeet.core.scoring.HighPointStanding.places]. */
+fun placesSummary(places: List<Int>): String = places.withIndex().filter { it.value > 0 }
+    .joinToString(", ") { (i, n) -> dev.neomeet.app.reports.Reports.ordinal(i + 1) + if (n > 1) " ×$n" else "" }
+
+/** Each age group's high-point swimmers, under the meet's scoring. */
+@Composable
+private fun HighPointStandings(session: MeetSession) {
+    Text(
+        "Each swimmer's points from individual events, in their age group. Ties go to the swimmer with more first places, then more seconds, and so on.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    val categories = session.highPoint()
+    if (categories.isEmpty()) {
+        Text("No swimmer has scored yet.", Modifier.testTag("noHighPoint"))
+        return
+    }
+    categories.forEach { (category, standings) ->
+        Text(category.label, Modifier.padding(top = 8.dp).testTag("highPoint ${category.label}"), style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Text("Place", Modifier.width(64.dp), fontWeight = FontWeight.SemiBold)
+            Text("Swimmer", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Text("Team", Modifier.width(80.dp), fontWeight = FontWeight.SemiBold)
+            Text("Places", Modifier.width(200.dp), fontWeight = FontWeight.SemiBold)
+            Text("Points", Modifier.width(90.dp), fontWeight = FontWeight.SemiBold)
+        }
+        HorizontalDivider()
+        standings.forEach { s ->
+            val athlete = session.athlete(s.athleteId)
+            val name = athlete?.let(session::nameOf) ?: s.athleteId.value
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("hp $name")) {
+                Text("${s.rank}", Modifier.width(64.dp))
+                Text(name, Modifier.weight(1f))
+                Text(session.team(s.teamId)?.code.orEmpty(), Modifier.width(80.dp))
+                Text(placesSummary(s.places), Modifier.width(200.dp))
+                Text(formatPoints(s.points), Modifier.width(90.dp), style = MaterialTheme.typography.titleMedium)
             }
         }
     }

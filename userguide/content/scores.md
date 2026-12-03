@@ -1,6 +1,6 @@
 # Team scores
 
-Neo Meet adds up team points as results come in. The **Scores** screen shows the standings at any moment.
+Neo Meet adds up team points as results come in. The **Scores** screen shows the standings at any moment, and the [high-point swimmers](#high-point-awards) of each age group.
 
 ![Team scores after six events](images/app/scores.png)
 
@@ -32,5 +32,19 @@ You can change the scoring at any time; the standings are worked out again strai
 - Teams with equal points share a place. **Scoring swims** counts each team's swims that earned points.
 
 To print the standings, choose **File → Print or Save as PDF…** and **Team Scores**. The printout has the overall standings, then each gender and age group.
+
+## High-point awards
+
+Choose **High-point swimmers** at the top of the **Scores** screen to see who has scored the most points in each gender and age group, such as **Girls 9-10**.
+
+![High-point swimmers after six events](images/app/high-point.png)
+
+- A swimmer's points are the points their individual swims earned for their team under the meet's scoring, including **Double points** events. Relays don't count.
+- The age groups are those of the meet's individual events (and the groups of [combined events](meet-setup.md#combined-events)). Each swimmer is in the narrowest one that fits their age on the age-up date: a 10-year-old is in **9-10** rather than **10 & Under** or **Open** when the meet has both. All their individual points count there, whichever events they swam.
+- **Places** lists each swimmer's scoring places, like **1st ×2, 3rd**.
+- Ties go to the swimmer with more first places, then more second places, and so on. Swimmers who are still equal share the place.
+- Only swimmers with points are listed.
+
+To print them, choose **File → Print or Save as PDF…** and **High-Point Awards**.
 
 > **Note:** Dual meets with several team pairs are planned.

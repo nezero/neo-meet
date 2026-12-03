@@ -283,6 +283,8 @@ class Screenshots {
                 setContent { App(editor) }
                 onNodeWithTag("nav Scores").performClick()
                 shot(out, "scores")
+                onNodeWithTag("Show=High-point swimmers").performClick()
+                shot(out, "high-point")
             }
         }
     }

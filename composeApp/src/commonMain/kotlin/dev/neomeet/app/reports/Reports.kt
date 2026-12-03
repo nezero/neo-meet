@@ -28,6 +28,9 @@ enum class ReportKind(val title: String) {
     /** Team standings: all events, then by gender and age group. */
     TEAM_SCORES("Team Scores"),
 
+    /** High-point swimmers in each gender and age group. */
+    HIGH_POINT("High-Point Awards"),
+
     /** Each team's swimmers and their events, for coaches to check. */
     ENTRIES_BY_TEAM("Entries by Team"),
 
@@ -57,6 +60,7 @@ object Reports {
         val title = request.kind.title + (request.sessionId?.let { id -> session.session(id)?.let { " · Session ${it.number}" } } ?: "")
         val method = if (request.circleSeed) SeedingMethod.Circle(3) else SeedingMethod.Standard
         if (request.kind == ReportKind.TEAM_SCORES) return Report(title, meet.name, dates, teamScores(session))
+        if (request.kind == ReportKind.HIGH_POINT) return Report(title, meet.name, dates, highPoint(session))
         if (request.kind == ReportKind.ENTRIES_BY_TEAM) return Report(title, meet.name, dates, entriesByTeam(session))
         if (request.kind == ReportKind.INVOICES) return Report(title, meet.name, dates, invoices(session))
         if (request.kind == ReportKind.AWARD_LABELS) {
@@ -72,7 +76,7 @@ object Reports {
                     ReportKind.HEAT_SHEET -> heatSheet(session, event, method)
                     ReportKind.PSYCH_SHEET -> psychSheet(session, event)
                     ReportKind.RESULTS -> results(session, event)
-                    ReportKind.LANE_TIMER_SHEETS, ReportKind.TEAM_SCORES, ReportKind.ENTRIES_BY_TEAM, ReportKind.INVOICES, ReportKind.AWARD_LABELS -> emptyList()
+                    ReportKind.LANE_TIMER_SHEETS, ReportKind.TEAM_SCORES, ReportKind.HIGH_POINT, ReportKind.ENTRIES_BY_TEAM, ReportKind.INVOICES, ReportKind.AWARD_LABELS -> emptyList()
                 }
             }
         }.dropHeadingsWithoutContent()
@@ -262,6 +266,26 @@ object Reports {
                 ),
             )
         }
+    }
+
+    /** The high-point swimmers of each gender and age group, with their scoring places. */
+    private fun highPoint(session: MeetSession): List<Block> {
+        if (session.meet.scoring.rules == null) return listOf(Block.Note("This meet has no team scoring, so no high-point awards."))
+        val categories = session.highPoint()
+        if (categories.isEmpty()) return listOf(Block.Note("No swimmer has scored yet."))
+        val columns = listOf(Column("Place", 0.6f, Align.RIGHT), Column("Swimmer", 2.8f), Column("Team", 0.8f), Column("Places", 2f), Column("Points", 0.9f, Align.RIGHT))
+        return listOf(Block.Note("Points from individual events. Ties go to the swimmer with more first places, then more seconds, and so on.")) +
+            categories.map { (category, standings) ->
+                Block.Table(
+                    category.label, columns,
+                    standings.map { s ->
+                        listOf(
+                            "${s.rank}", session.athlete(s.athleteId)?.let(session::nameOf) ?: s.athleteId.value, session.team(s.teamId)?.code.orEmpty(),
+                            dev.neomeet.app.ui.placesSummary(s.places), dev.neomeet.app.ui.formatPoints(s.points),
+                        )
+                    },
+                )
+            }
     }
 
     /** Standings for all events, then for each gender and age group (when the meet has more than one). */

@@ -163,6 +163,24 @@ class EditingUiTest {
         assertEquals("Add 8 events (25–32) to session 2", file.repository.batches().last().description)
     }
 
+    @Test fun highPointSwimmersOnTheScoresScreen() = withApp { _, editor ->
+        val event = editor.session.events.first { it.number == 1 }
+        runOnIdle {
+            assertNull(editor.seedEvents(listOf(event.id), dev.neomeet.core.seeding.SeedingMethod.Standard))
+            editor.session.entriesFor(event.id).forEachIndexed { i, e ->
+                assertNull(editor.saveResult(e.id, dev.neomeet.core.time.SwimTime(6000 + i * 100), dev.neomeet.core.results.ResultStatus.OK))
+            }
+        }
+        onNodeWithTag("nav Scores").performClick()
+        onNodeWithTag("noHighPoint").assertDoesNotExist()
+        onNodeWithTag("Show=High-point swimmers").performClick()
+        val (category, standings) = editor.session.highPoint().first()
+        onNodeWithTag("highPoint ${category.label}").assertExists()
+        val top = editor.session.athlete(standings.first().athleteId)!!
+        onNodeWithTag("hp ${editor.session.nameOf(top)}").assertExists()
+        assertEquals(1, standings.first().rank)
+    }
+
     @Test fun makeACombinedEvent() = withApp { file, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithTag("Add event").performClick()

@@ -11,6 +11,7 @@ Neo Meet prints heat sheets, psych sheets, results, lane timer sheets, team scor
    - **Results**: places and times of every event that has results.
    - **Lane Timer Sheets**: a page for each lane, for its timers.
    - **Team Scores**: the team standings (see [Team scores](scores.md)).
+   - **High-Point Awards**: the high-point swimmers of each gender and age group (see [High-point awards](scores.md#high-point-awards)).
    - **Entries by Team**: each team's swimmers and their events, for coaches to check.
    - **Invoices**: what each team owes in entry fees.
    - **Award Labels**: a sticky label for each placed swimmer.

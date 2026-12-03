@@ -179,14 +179,30 @@ class MeetSession(
     /** Team standings under the meet's scoring (empty if it has none), for all events or those [filter] picks. */
     fun teamStandings(filter: dev.neomeet.core.scoring.ScoreFilter = dev.neomeet.core.scoring.ScoreFilter()): List<dev.neomeet.core.scoring.TeamStanding> {
         val rules = meet.scoring.rules ?: return emptyList()
-        // Where an event has finals, the finals score, not the prelims.
-        // Only the last round scores: not prelims or semi-finals with finals, and never swim-offs.
+        return dev.neomeet.core.scoring.TeamScores.standings(scoringEvents.flatMap(::scoringUnits), rules, teams.map { it.id }, filter)
+    }
+
+    /**
+     * The events that score. Where an event has finals, the finals score, not the prelims: only the last
+     * round scores (not prelims or semi-finals with finals), and never swim-offs.
+     */
+    private val scoringEvents: List<Event> by lazy {
         val hasFinals = events.filter { it.round == dev.neomeet.core.model.Round.FINAL }.map { it.number }.toSet()
-        val scoring = events.filter { e ->
+        events.filter { e ->
             e.round != dev.neomeet.core.model.Round.SWIM_OFF &&
                 !((e.round == dev.neomeet.core.model.Round.PRELIM || e.round == dev.neomeet.core.model.Round.SEMI_FINAL) && e.number in hasFinals)
         }
-        return dev.neomeet.core.scoring.TeamScores.standings(scoring.flatMap(::scoringUnits), rules, teams.map { it.id }, filter)
+    }
+
+    /**
+     * High-point awards under the meet's scoring (empty if it has none): swimmers' individual points by
+     * gender and age group, ranked with ties broken by first places, then seconds…
+     */
+    fun highPoint(): List<Pair<dev.neomeet.core.scoring.HighPointCategory, List<dev.neomeet.core.scoring.HighPointStanding>>> {
+        val rules = meet.scoring.rules ?: return emptyList()
+        return dev.neomeet.core.scoring.HighPoint.standings(scoringEvents.flatMap(::scoringUnits), rules) { id ->
+            athlete(id)?.let { it.gender to ageOf(it) }
+        }
     }
 
     /** Points each scored swim earned, by entry, under the meet's scoring. */

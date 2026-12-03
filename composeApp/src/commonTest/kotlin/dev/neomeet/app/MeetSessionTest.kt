@@ -255,6 +255,19 @@ class CombinedEventTest {
         assertEquals(1, session.swimsOf(dev.neomeet.core.model.AthleteId("g12")).single().place)
     }
 
+    @Test fun highPointByAgeGroup() {
+        val hp = session.highPoint()
+        assertEquals(listOf("Girls 9-10", "Boys 9-10", "Girls 11-12"), hp.map { it.first.label })
+        assertEquals(listOf("g12" to 9.0, "g11" to 7.0), hp.last().second.map { it.athleteId.value to it.points })
+        val report = dev.neomeet.app.reports.Reports.build(session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.HIGH_POINT)).blocks
+        val tables = report.filterIsInstance<dev.neomeet.app.reports.Block.Table>()
+        assertEquals(listOf("Girls 9-10", "Boys 9-10", "Girls 11-12"), tables.map { it.caption })
+        assertEquals(listOf("2", "G11, g11", "U", "2nd", "7"), tables.last().rows.last())
+        assertEquals("1st ×2, 3rd", dev.neomeet.app.ui.placesSummary(listOf(2, 0, 1)))
+        val none = MeetSession(snapshot.copy(meet = meet.copy(scoring = dev.neomeet.core.scoring.ScoringPreset.NONE)))
+        assertEquals(emptyList(), none.highPoint())
+    }
+
     @Test fun resultsAndLabelsArePerGroup() {
         val results = dev.neomeet.app.reports.Reports.build(session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.RESULTS)).blocks
         val tables = results.filterIsInstance<dev.neomeet.app.reports.Block.Table>()
