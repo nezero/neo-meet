@@ -75,6 +75,7 @@ class SessionTest {
         val schedule = Schedule(listOf(morning), events)
         assertEquals(emptyList(), schedule.warnings(morning.copy(day = LocalDate(2026, 12, 13)), meet))
         assertTrue(schedule.warnings(morning.copy(day = LocalDate(2026, 12, 14)), meet).single().contains("outside the meet dates"))
+        assertTrue(schedule.warnings(morning.copy(day = LocalDate(2026, 12, 14)), meet, dev.neomeet.core.time.DateStyle.MONTH_FIRST::format).single().contains("is on 12/14/2026"))
     }
 
     @Test fun diffsCoverSessions() {

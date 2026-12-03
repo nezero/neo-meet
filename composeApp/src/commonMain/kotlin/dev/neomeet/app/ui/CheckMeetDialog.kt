@@ -45,7 +45,7 @@ fun CheckMeetDialog(editor: MeetEditor, onClose: () -> Unit) {
                 if (problems.isEmpty()) Text("Nothing to report: no duplicates, lane clashes, ineligible swimmers or loose ends.", Modifier.testTag("checkClean"))
                 problems.forEach { p ->
                     Row(Modifier.fillMaxWidth().testTag("problem ${p.message}"), verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.message, Modifier.weight(1f))
+                        Text(p.describe { it.shown() }, Modifier.weight(1f))
                         if (p is MeetProblem.PossibleDuplicate) {
                             TextButton(onClick = { merging = p }, modifier = Modifier.testTag("merge ${p.message}")) { Text("Merge…") }
                         }

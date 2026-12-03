@@ -94,10 +94,10 @@ class Schedule(sessions: List<Session>, private val events: List<Event>) {
     /** The next free session number. */
     val nextNumber: Int get() = (sessions.maxOfOrNull { it.number } ?: 0) + 1
 
-    /** Things worth pointing out about [session] that don't stop it being saved. */
-    fun warnings(session: Session, meet: Meet): List<String> = buildList {
+    /** Things worth pointing out about [session] that don't stop it being saved; [date] writes a date. */
+    fun warnings(session: Session, meet: Meet, date: (kotlinx.datetime.LocalDate) -> String = { it.toString() }): List<String> = buildList {
         if (session.day < meet.startDate || session.day > meet.endDate) {
-            add("${session.title} is on ${session.day}, outside the meet dates (${meet.startDate} to ${meet.endDate})")
+            add("${session.title} is on ${date(session.day)}, outside the meet dates (${date(meet.startDate)} to ${date(meet.endDate)})")
         }
     }
 }

@@ -62,6 +62,9 @@ class MeetCheckTest {
             ),
             MeetCheck.check(meet).map { it.message },
         )
+        val dayFirst = MeetCheck.check(meet).map { it.describe(dev.neomeet.core.time.DateStyle.DAY_FIRST::format) }
+        assertEquals("Baker, Mia appears twice (born 01/01/2014 and 05/05/2013)", dayFirst[1])
+        assertEquals("Session 1 is on 01/01/2027, outside the meet dates", dayFirst.last())
     }
 
     @Test fun mixedRelays() {

@@ -11,10 +11,15 @@ import dev.neomeet.core.time.AgeCalculator
 sealed interface MeetProblem {
     val message: String
 
+    /** [message], with dates written by [date] (the app's date style). */
+    fun describe(date: (kotlinx.datetime.LocalDate) -> String): String = message
+
     /** Two athletes that look like the same person (same name; [sameBirthDate] makes it very likely). */
     data class PossibleDuplicate(val first: Athlete, val second: Athlete, val sameBirthDate: Boolean) : MeetProblem {
-        override val message = "${first.lastName}, ${first.firstName} appears twice" +
-            if (sameBirthDate) " (same birth date)" else " (born ${first.birthDate} and ${second.birthDate})"
+        override val message = describe { it.toString() }
+
+        override fun describe(date: (kotlinx.datetime.LocalDate) -> String) = "${first.lastName}, ${first.firstName} appears twice" +
+            if (sameBirthDate) " (same birth date)" else " (born ${date(first.birthDate)} and ${date(second.birthDate)})"
     }
 
     data class LaneClash(val event: Event, val heat: Int, val lane: Int, val count: Int) : MeetProblem {
@@ -50,7 +55,9 @@ sealed interface MeetProblem {
     }
 
     data class SessionOutsideMeet(val sessionTitle: String, val day: kotlinx.datetime.LocalDate) : MeetProblem {
-        override val message = "$sessionTitle is on $day, outside the meet dates"
+        override val message = describe { it.toString() }
+
+        override fun describe(date: (kotlinx.datetime.LocalDate) -> String) = "$sessionTitle is on ${date(day)}, outside the meet dates"
     }
 }
 

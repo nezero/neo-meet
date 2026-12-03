@@ -657,7 +657,7 @@ private fun AthleteDetail(session: MeetSession, athlete: Athlete, modifier: Modi
     val swims = session.swimsOf(athlete.id)
     val team = session.team(athlete.teamId)
     Column(modifier.verticalScroll(rememberScrollState()).testTag("athleteDetail")) {
-        ScreenTitle(session.nameOf(athlete), listOfNotNull(team?.let { "${it.code} ${it.name}" }, "${if (athlete.gender == dev.neomeet.core.model.Gender.FEMALE) "Female" else "Male"}, age ${session.ageOf(athlete)}", "born ${athlete.birthDate}").joinToString(" · ")) {
+        ScreenTitle(session.nameOf(athlete), listOfNotNull(team?.let { "${it.code} ${it.name}" }, "${if (athlete.gender == dev.neomeet.core.model.Gender.FEMALE) "Female" else "Male"}, age ${session.ageOf(athlete)}", "born ${athlete.birthDate.shown()}").joinToString(" · ")) {
             OutlinedButton(onClick = onEdit, modifier = Modifier.testTag("Edit athlete")) { Text("Edit") }
             TextButton(onClick = onEntries, modifier = Modifier.testTag("Athlete entries")) { Text("Entries…") }
             LocalRecordHistory.current?.let { show ->
@@ -895,7 +895,7 @@ private fun SessionDetail(
         s.maxIndividualEntries?.let {
             Text("Up to ${plural(it, "individual event")} per athlete in this session", Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        session.schedule.warnings(s, session.meet).forEach {
+        session.schedule.warnings(s, session.meet) { it.shown() }.forEach {
             Text(it, Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.error)
         }
         val timeline = session.timeline(s)
