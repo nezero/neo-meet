@@ -178,4 +178,14 @@ Once the events are in swimming order, click **Renumber events in swimming order
 
 The bottom of the session list shows how many events aren't in any session yet. Once a meet has sessions, the **Events** screen shows which session each event is in.
 
+### Estimated times
+
+Under the session's title, Neo Meet estimates how long the session takes and, if the session has a start time, when it ends. Each event shows when it's expected to start (`~09:13`), or how long after the start of the session (`+12 min`) when there's no start time.
+
+The estimate is rough, for planning:
+
+- A heat lasts as long as its slowest swimmer's seed time. A swimmer with no time counts as 1:30 per 100.
+- Heats are 30 seconds apart, and events a minute apart.
+- Events that aren't seeded yet use the heats they would have now. The estimate changes as entries come in.
+
 > **Tip:** Every change on this screen can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>, including deleting a session.

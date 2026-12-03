@@ -25,6 +25,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import dev.neomeet.app.edit.display
 import dev.neomeet.app.App
 import dev.neomeet.app.RepositoryStore
 import dev.neomeet.app.SampleMeet
@@ -500,6 +501,16 @@ class EditingUiTest {
         onNodeWithTag("delete set BB").performClick()
         onNodeWithTag("confirm").performClick()
         assertTrue(file.repository.standards().isEmpty())
+    }
+
+    @Test fun sessionsShowTheEstimatedTimeline() = withApp { _, editor ->
+        onNodeWithTag("nav Sessions").performClick()
+        val s = editor.session.sessions.first()
+        val timeline = editor.session.timeline(s)
+        onNodeWithTag("sessionEstimate", useUnmergedTree = true)
+            .assertTextEquals("Estimated length ${dev.neomeet.core.model.durationText(timeline.totalSeconds)} · ends about ${timeline.endTime(s.startTime!!).display()}")
+        val first = editor.session.event(timeline.events.first { it.heats > 0 }.eventId)!!
+        onNodeWithTag("eventStart ${eventTag(first)}", useUnmergedTree = true).assertTextEquals("~09:00")
     }
 
     @Test fun anEventShowsItsSession() = withApp { _, _ ->

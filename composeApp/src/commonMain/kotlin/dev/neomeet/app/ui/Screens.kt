@@ -870,11 +870,21 @@ private fun SessionDetail(
         session.schedule.warnings(s, session.meet).forEach {
             Text(it, Modifier.padding(horizontal = 24.dp), color = MaterialTheme.colorScheme.error)
         }
+        val timeline = session.timeline(s)
         Text(
             if (events.isEmpty()) "No events in this session yet. Click Add events." else "${plural(events.size, "event")} in swimming order",
-            Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+            Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (timeline.totalSeconds > 0) {
+            Text(
+                "Estimated length ${dev.neomeet.core.model.durationText(timeline.totalSeconds)}" +
+                    (s.startTime?.let { " · ends about ${timeline.endTime(it).display()}" } ?: " (set a start time to see the times of day)"),
+                Modifier.padding(horizontal = 24.dp).testTag("sessionEstimate"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
         HorizontalDivider()
         LazyColumn(Modifier.fillMaxSize()) {
             items(events.size, key = { events[it].id.value }) { i ->
@@ -885,6 +895,11 @@ private fun SessionDetail(
                     Text("#${event.number}", Modifier.width(52.dp), fontWeight = FontWeight.SemiBold)
                     Text(eventLabel(event, session.meet.course), Modifier.weight(1f))
                     Text(plural(session.entriesFor(event.id).size, "entry", "entries"), Modifier.padding(end = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val slot = timeline.events.firstOrNull { it.eventId == event.id }?.takeIf { it.heats > 0 }
+                    Text(
+                        slot?.let { sl -> s.startTime?.let { "~" + timeline.startOf(event.id, it)!!.display() } ?: if (sl.startSeconds == 0) "start" else "+" + dev.neomeet.core.model.durationText(sl.startSeconds) }.orEmpty(),
+                        Modifier.width(104.dp).testTag("eventStart $tag"), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     IconButton(onClick = { editor.moveEventInSession(s.id, event.id, -1)?.let(onFailure) }, enabled = i > 0, modifier = Modifier.testTag("earlier $tag")) {
                         Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move event ${event.number} earlier")
                     }

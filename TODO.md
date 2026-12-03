@@ -160,7 +160,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P1** Swim-off events created from detected ties (finals bubble: Create swim-off; Seed finals then uses its order)
 - [x] **P1** Exhibition / non-conforming swimmers seeded into the slowest heats (per event)
 - [ ] **P1** High school dual-meet seeding (lanes assigned by team, not by time)
-- [ ] **P2** Timeline estimation: per-heat durations, session end time, "running X minutes behind"
+- [ ] **P2** Timeline estimation: per-heat durations, session end time, "running X minutes behind". Done: estimated event starts and session length/end (`:core` `Timeline`, fixed 30 s / 60 s gaps); to do: "running behind" (needs result timestamps), adjustable gaps
 
 ## 6. Running the meet (Run module)
 - [x] Result model: time, status (OK / DQ / DNF / DFS / NS / SCR), cumulative splits, DQ reason

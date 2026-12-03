@@ -75,6 +75,22 @@ class SeedingRulesTest {
     }
 }
 
+class SessionTimelineTest {
+    @Test fun eventsStartOneAfterTheOther() {
+        val sample = SampleMeet.create()
+        val session = MeetSession(sample)
+        val first = sample.sessions.first()
+        val timeline = session.timeline(first)
+        val withEntries = timeline.events.filter { it.heats > 0 }
+        assertTrue(withEntries.size >= 2)
+        assertEquals(0, withEntries.first().startSeconds)
+        withEntries.zipWithNext().forEach { (a, b) -> assertEquals(a.startSeconds + a.seconds + 60, b.startSeconds, "a minute between events") }
+        assertEquals(withEntries.last().let { it.startSeconds + it.seconds }, timeline.totalSeconds)
+        val heats = session.heats(withEntries.first().eventId)
+        assertEquals(heats.size, withEntries.first().heats)
+    }
+}
+
 class RelayHelpersTest {
     private val sample = SampleMeet.create()
     private val relay = dev.neomeet.core.model.Event(

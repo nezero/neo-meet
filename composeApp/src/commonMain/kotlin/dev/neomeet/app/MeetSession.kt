@@ -205,6 +205,17 @@ class MeetSession(
     fun notInAHeat(eventId: EventId): List<Entry> =
         if (!isSeeded(eventId)) emptyList() else entriesFor(eventId).filter { !it.isSeeded && !isScratched(it.id) && !missingCheckIn(it) }
 
+    /**
+     * A rough timeline of a session: each event's start (seconds after the session starts) and length,
+     * from its heats (stored, or a preview) and seed times in the meet's course.
+     */
+    fun timeline(session: dev.neomeet.core.model.Session): dev.neomeet.core.model.SessionTimeline =
+        dev.neomeet.core.model.Timeline.estimate(
+            schedule.eventsOf(session).map { event ->
+                Triple(event.id, event.distance, heats(event.id).map { heat -> heat.lanes.map { effectiveSeed(it.entry) } })
+            },
+        )
+
     /** Sessions and the events in each. */
     val schedule = Schedule(sessions, events)
 
