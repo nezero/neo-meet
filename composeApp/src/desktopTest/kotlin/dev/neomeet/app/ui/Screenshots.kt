@@ -350,6 +350,21 @@ class Screenshots {
         }
     }
 
+    @Test fun entryGridDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            MeetFile.inMemory(SampleMeet.create()).use { file ->
+                val editor = MeetEditor(RepositoryStore(file.repository))
+                setContent { NeoMeetTheme { EntryGridDialog(editor, {}) } }
+                val athlete = editor.session.searchAthletes("").first()
+                val open = editor.session.gridEvents(athlete).first { e -> editor.session.individualEntriesOf(athlete.id).none { it.eventId == e.id } }
+                onNodeWithTag("grid seed ${open.number}").performTextInput("1:09.5")
+                shot(out, "entry-grid")
+            }
+        }
+    }
+
     @Test fun recordsDialog() {
         val out = dir ?: return
         out.mkdirs()

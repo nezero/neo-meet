@@ -872,3 +872,28 @@ class RecordHistoryButtonsTest {
         }
     }
 }
+
+@OptIn(ExperimentalTestApi::class)
+class EntryGridUiTest {
+    @Test fun typingSeedTimesEntersTheSwimmer() = runComposeUiTest {
+        MeetFile.inMemory(SampleMeet.create()).use { file ->
+            val editor = MeetEditor(RepositoryStore(file.repository))
+            setContent { App(editor) }
+            onNodeWithTag("nav Athletes").performClick()
+            onNodeWithTag("Entry grid").performClick()
+            val athlete = editor.session.searchAthletes("").first()
+            val open = editor.session.gridEvents(athlete).first { e -> editor.session.individualEntriesOf(athlete.id).none { it.eventId == e.id } }
+            onNodeWithTag("grid seed ${open.number}").performTextInput("fast")
+            onNodeWithTag("save").performClick()
+            onNodeWithTag("formError").assertExists()
+            onNodeWithTag("grid seed ${open.number}").performTextClearance()
+            onNodeWithTag("grid seed ${open.number}").performTextInput("1:09.50")
+            onNodeWithTag("saveNext").performClick()
+            val entry = editor.session.individualEntriesOf(athlete.id).single { it.eventId == open.id }
+            assertEquals(dev.neomeet.core.time.SwimTime.parse("1:09.50"), entry.seedTime)
+            // The next swimmer is shown.
+            val next = editor.session.searchAthletes("")[1]
+            onNodeWithTag("gridAthleteName").assertTextEquals(editor.session.nameOf(next))
+        }
+    }
+}

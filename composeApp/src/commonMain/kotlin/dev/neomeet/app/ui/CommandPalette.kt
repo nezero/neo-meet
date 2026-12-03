@@ -49,6 +49,7 @@ sealed interface ScreenRequest {
     data object SeedEvents : ScreenRequest
     data object AddSession : ScreenRequest
     data object AddAthlete : ScreenRequest
+    data object EntryGrid : ScreenRequest
     data object AddTeam : ScreenRequest
     data class ShowEvent(val id: EventId) : ScreenRequest
     data class ShowSession(val id: SessionId) : ScreenRequest
@@ -172,6 +173,7 @@ fun meetCommands(session: dev.neomeet.app.MeetSession, navigator: Navigator): Li
     add(Command("Seed events…", "Events", keywords = "heats lanes seeding") { navigator.go(Screen.EVENTS, ScreenRequest.SeedEvents) })
     add(Command("Add session…", "Sessions", keywords = "new") { navigator.go(Screen.SESSIONS, ScreenRequest.AddSession) })
     add(Command("Add athlete…", "Athletes", keywords = "new swimmer") { navigator.go(Screen.ATHLETES, ScreenRequest.AddAthlete) })
+    add(Command("Entry grid…", "Athletes", keywords = "enter entries quick fast keyboard seed times") { navigator.go(Screen.ATHLETES, ScreenRequest.EntryGrid) })
     add(Command("Add team…", "Teams", keywords = "new club") { navigator.go(Screen.TEAMS, ScreenRequest.AddTeam) })
     session.events.sortedWith(compareBy({ it.number }, { it.round })).forEach { e ->
         add(Command("Event ${e.number}: ${eventLabel(e, session.meet.course)}", "Event") { navigator.go(Screen.EVENTS, ScreenRequest.ShowEvent(e.id)) })

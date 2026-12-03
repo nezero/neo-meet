@@ -161,10 +161,41 @@ class MeetSession(
     /** One swim of an athlete in a meet: an individual entry or a relay they're named on. */
     data class Swim(val event: Event, val entry: Entry, val result: Result?, val place: Int?, val points: Double, val relayRole: String?)
 
+    /** Every event in swimming order: by session, else by number. */
+    val eventsInOrder: List<Event> by lazy {
+        if (sessions.isEmpty()) events.sortedWith(compareBy({ it.number }, { it.round }))
+        else sessions.flatMap { schedule.eventsOf(it) } + schedule.unscheduled
+    }
+
+    /**
+     * The entry grid's events for [athlete], in swimming order: first-round individual events whose gender
+     * and age fit them ([all]: every first-round individual event), plus any they're already entered in.
+     */
+    fun gridEvents(athlete: Athlete, all: Boolean = false): List<Event> {
+        val entered = individualEntriesOf(athlete.id).map { it.eventId }.toSet()
+        return eventsInOrder.filter { e ->
+            !e.isRelay && (e.round == dev.neomeet.core.model.Round.TIMED_FINAL || e.round == dev.neomeet.core.model.Round.PRELIM) &&
+                (e.id in entered || all || isEligible(athlete, e))
+        }
+    }
+
+    /**
+     * Warnings for one row of the entry grid: [athleteId] in [eventId] with [seedTime], counting the
+     * athlete's other events as the grid has them ([otherEvents]) for the entry limits.
+     */
+    fun gridWarnings(athleteId: AthleteId, eventId: EventId, seedTime: SwimTime?, otherEvents: List<EventId>): List<String> {
+        val athlete = athlete(athleteId) ?: return emptyList()
+        val event = event(eventId) ?: return emptyList()
+        val course = individualEntriesOf(athleteId).firstOrNull { it.eventId == eventId }?.takeIf { it.seedTime == seedTime }?.seedCourse
+        return EntryValidator(meet, converter)
+            .validate(athlete, event, seedTime, course ?: meet.course, otherEvents.mapNotNull(::event), schedule)
+            .filterNot { it is EntryProblem.AlreadyEntered || it is EntryProblem.RelayEventForIndividual }
+            .map { it.describe(athlete) }
+    }
+
     /** Every event the athlete is in (individually or on a relay), in swimming order, with results so far. */
     fun swimsOf(athleteId: AthleteId): List<Swim> {
-        val order = if (sessions.isEmpty()) events.sortedWith(compareBy({ it.number }, { it.round }))
-        else sessions.flatMap { schedule.eventsOf(it) } + schedule.unscheduled
+        val order = eventsInOrder
         val mine = individualEntriesOf(athleteId) + relayEntriesWith(athleteId)
         return order.flatMap { event -> mine.filter { it.eventId == event.id } .map { event to it } }.map { (event, entry) ->
             val ranked = ranked(event.id).firstOrNull { it.result.entry.id == entry.id }

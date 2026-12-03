@@ -855,3 +855,58 @@ class NameFormatTest {
         }
     }
 }
+
+class EntryGridTest {
+    private val file = dev.neomeet.data.MeetFile.inMemory(SampleMeet.create())
+    private val editor = MeetEditor(RepositoryStore(file.repository))
+    private val session get() = editor.session
+
+    @kotlin.test.AfterTest fun close() = file.close()
+
+    @Test fun oneSwimmersEntriesAreAddedChangedAndRemovedInOneAction() {
+        val entry = session.entries.first { it.swimmer is dev.neomeet.core.model.Swimmer.Individual }
+        val athlete = session.athlete((entry.swimmer as dev.neomeet.core.model.Swimmer.Individual).athleteId)!!
+        val events = session.gridEvents(athlete)
+        kotlin.test.assertTrue(entry.eventId in events.map { it.id })
+        val other = events.first { e -> session.individualEntriesOf(athlete.id).none { it.eventId == e.id } }
+        val kept = session.individualEntriesOf(athlete.id).filter { it.id != entry.id }
+        val wanted = kept.associate { it.eventId to it.seedTime } + (other.id to dev.neomeet.core.time.SwimTime.parse("1:11.00"))
+        val before = session.entries.size
+        kotlin.test.assertNull(editor.saveAthleteEntries(athlete.id, events.map { it.id }, wanted))
+        val now = session.individualEntriesOf(athlete.id)
+        kotlin.test.assertEquals(wanted.keys, now.map { it.eventId }.toSet())
+        kotlin.test.assertEquals(dev.neomeet.core.time.SwimTime.parse("1:11.00"), now.first { it.eventId == other.id }.seedTime)
+        kotlin.test.assertEquals(before, session.entries.size, "one added, one removed")
+        kotlin.test.assertEquals("Entries of ${athlete.displayName}", editor.undoDescription)
+        kotlin.test.assertNull(editor.undo())
+        kotlin.test.assertEquals(before, session.entries.size)
+        kotlin.test.assertTrue(session.entries.any { it.id == entry.id }, "undo brings the removed entry back")
+        kotlin.test.assertNull(file.verifyHistory())
+    }
+
+    @Test fun nothingChangedIsNoAction() {
+        val athlete = session.athletes.first()
+        val events = session.gridEvents(athlete)
+        val current = session.individualEntriesOf(athlete.id).associate { it.eventId to it.seedTime }
+        val undo = editor.undoDescription
+        kotlin.test.assertNull(editor.saveAthleteEntries(athlete.id, events.map { it.id }, current))
+        kotlin.test.assertEquals(undo, editor.undoDescription)
+    }
+
+    @Test fun aSwimWithAResultStays() {
+        val entry = session.entries.first { it.swimmer is dev.neomeet.core.model.Swimmer.Individual }
+        val athleteId = (entry.swimmer as dev.neomeet.core.model.Swimmer.Individual).athleteId
+        kotlin.test.assertNull(editor.seedEvents(listOf(entry.eventId), dev.neomeet.core.seeding.SeedingMethod.Standard))
+        kotlin.test.assertNull(editor.saveResult(entry.id, dev.neomeet.core.time.SwimTime.parse("1:00.00"), dev.neomeet.core.results.ResultStatus.OK))
+        val message = editor.saveAthleteEntries(athleteId, listOf(entry.eventId), emptyMap())
+        kotlin.test.assertTrue(message!!.contains("has a result"), message)
+        kotlin.test.assertTrue(session.entries.any { it.id == entry.id })
+    }
+
+    @Test fun gridEventsAreTheFirstRoundIndividualEventsTheSwimmerFits() {
+        val athlete = session.athletes.first()
+        val fit = session.gridEvents(athlete)
+        kotlin.test.assertTrue(fit.all { !it.isRelay && session.isEligible(athlete, it) || session.individualEntriesOf(athlete.id).any { e -> e.eventId == it.id } })
+        kotlin.test.assertTrue(session.gridEvents(athlete, all = true).size > fit.size)
+    }
+}

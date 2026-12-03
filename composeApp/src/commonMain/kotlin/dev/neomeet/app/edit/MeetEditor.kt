@@ -717,6 +717,44 @@ class MeetEditor(
         return write(action) { store.saveEntry(entry) }
     }
 
+    /**
+     * The entry grid: sets [athleteId]'s individual entries in [events] to [entered] (event → seed time,
+     * `null` = NT), as one action. New entries are added (late after the deadline), changed seed times saved
+     * (in the meet's course), and entries in [events] that aren't in [entered] removed. A swim with a result
+     * can't be removed here.
+     */
+    fun saveAthleteEntries(athleteId: dev.neomeet.core.model.AthleteId, events: List<EventId>, entered: Map<EventId, dev.neomeet.core.time.SwimTime?>): String? {
+        refresh()
+        val athlete = session.athlete(athleteId) ?: return "That athlete no longer exists"
+        val current = session.individualEntriesOf(athleteId).associateBy { it.eventId }
+        val late = session.meet.isLate(today())
+        val saves = mutableListOf<Entry>()
+        val removes = mutableListOf<Entry>()
+        for (eventId in events.distinct()) {
+            val event = session.event(eventId) ?: return "That event no longer exists"
+            val old = current[eventId]
+            val wanted = eventId in entered
+            val seed = entered[eventId]
+            when {
+                wanted && old == null -> {
+                    if (event.isRelay) return "Event ${event.number} is a relay. Enter a relay team instead."
+                    saves += Entry(newEntryId(), eventId, Swimmer.Individual(athleteId, athlete.teamId), seed, late = late)
+                }
+                wanted && old != null && old.seedTime != seed -> saves += old.copy(seedTime = seed, seedCourse = null)
+                !wanted && old != null -> removes += old
+            }
+        }
+        (saves + removes).map { it.eventId }.distinct().forEach { id -> officialLock(id)?.let { return it } }
+        removes.firstOrNull { session.resultOf(it.id)?.let { r -> r.status != dev.neomeet.core.results.ResultStatus.SCRATCHED } == true }?.let {
+            return "${athlete.displayName} has a result in event ${session.event(it.eventId)?.number}, so that entry stays. Delete the result on the Run screen first."
+        }
+        if (saves.isEmpty() && removes.isEmpty()) return null
+        return write("Entries of ${athlete.displayName}") {
+            saves.forEach(store::saveEntry)
+            removes.forEach { store.deleteEntry(it.id) }
+        }
+    }
+
     /** Deletes an entry with its result. */
     fun deleteEntry(id: EntryId): String? {
         refresh()

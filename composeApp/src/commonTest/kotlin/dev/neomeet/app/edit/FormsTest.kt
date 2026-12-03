@@ -482,6 +482,23 @@ class MastersMeetFormTest {
     }
 }
 
+class EntryGridFormTest {
+    private val a = dev.neomeet.core.model.EventId("a")
+    private val b = dev.neomeet.core.model.EventId("b")
+    private val c = dev.neomeet.core.model.EventId("c")
+
+    @Test fun blankIsNotEnteredAndNtIsNoTime() {
+        val form = EntryGridForm(dev.neomeet.core.model.AthleteId("x"), mapOf(a to "1:05.39", b to "nt", c to " "))
+        assertEquals(mapOf(a to SwimTime.parse("1:05.39"), b to null), assertIs<FormResult.Valid<Map<dev.neomeet.core.model.EventId, SwimTime?>>>(form.validate()).value)
+        assertEquals(listOf(a, b), form.enteredEvents)
+    }
+
+    @Test fun badTimesAreMarkedByEvent() {
+        val errors = assertIs<FormResult.Invalid>(EntryGridForm(dev.neomeet.core.model.AthleteId("x"), mapOf(a to "fast", b to "32.1")).validate()).errors
+        assertEquals(setOf("a"), errors.keys)
+    }
+}
+
 class MeetTypeFormTest {
     private val base = MeetForm(name = "Champs", startDate = "2026-06-05", ageUpDate = "2026-06-01", maxEntriesPerDay = "5")
 

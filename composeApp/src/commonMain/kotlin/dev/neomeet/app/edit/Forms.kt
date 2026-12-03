@@ -461,6 +461,36 @@ data class EventForm(
     }
 }
 
+// --- Entry grid --------------------------------------------------------------------------------
+
+/**
+ * One athlete's individual entries in the entry grid: the seed time typed for each event. Empty = not
+ * entered, `NT` = entered without a time.
+ */
+data class EntryGridForm(val athleteId: dev.neomeet.core.model.AthleteId, val times: Map<dev.neomeet.core.model.EventId, String>) {
+    /** The events entered, each with its seed time (`null` = NT). Errors are keyed by the event id. */
+    fun validate(): FormResult<Map<dev.neomeet.core.model.EventId, SwimTime?>> {
+        val p = Problems()
+        val entered = linkedMapOf<dev.neomeet.core.model.EventId, SwimTime?>()
+        times.forEach { (id, text) ->
+            if (text.isBlank()) return@forEach
+            SwimTime.parseSeed(text).onSuccess { entered[id] = it }.onFailure { p.add(id.value, "Type a time like 1:05.39, or NT") }
+        }
+        return p.result { entered }
+    }
+
+    /** Events entered as typed so far (a row that isn't a time yet counts as entered). */
+    val enteredEvents: List<dev.neomeet.core.model.EventId> get() = times.filterValues { it.isNotBlank() }.keys.toList()
+
+    companion object {
+        /** The grid as the meet has it: each entry's seed time (NT without one), empty where not entered. */
+        fun of(session: dev.neomeet.app.MeetSession, athleteId: dev.neomeet.core.model.AthleteId, events: List<Event>): EntryGridForm {
+            val entries = session.individualEntriesOf(athleteId).associateBy { it.eventId }
+            return EntryGridForm(athleteId, events.associate { e -> e.id to (entries[e.id]?.let { it.seedTime?.format() ?: "NT" } ?: "") })
+        }
+    }
+}
+
 // --- Entry -------------------------------------------------------------------------------------
 
 data class EntryForm(

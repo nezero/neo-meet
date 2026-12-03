@@ -48,6 +48,21 @@ A seed time swum in another course, for example a long course time entered in a 
 
 Tick **Exhibition** for a swimmer who swims the event but isn't placed or scored, for example a guest swimmer.
 
+## Entry grid
+
+To enter many swimmers quickly from the keyboard, for example from a coach's paper entry sheet, open the **Athletes** screen and click **Entry grid** (or **Entries…** in an athlete's details, or type `entry grid` in the [command palette](main-window.md#command-palette)).
+
+![The entry grid](images/app/entry-grid.png)
+
+1. Pick a swimmer on the left. Type in **Search name or team** to find one.
+2. On the right are the individual events they fit (gender and age), in swimming order. Choose **Every event** to see all of them.
+3. Type a seed time next to each event they swim, or `NT` for no time. Clear a time to take the swimmer out of that event. <kbd>Enter</kbd> moves to the next event.
+4. On the last event, <kbd>Enter</kbd> saves and moves to the next swimmer. **Save and next swimmer** does the same; choosing another swimmer saves the one shown first.
+
+As you type, each event shows the same [warnings](#warnings) as the entry window: age or gender outside the event, entry limits (counting the events entered in the grid), and qualifying times. Times that aren't times are marked in red, and nothing is saved until they're fixed.
+
+Each swimmer's changes are one action, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes them together. A swim that already has a result can't be removed from the grid. Entries made after the [entry deadline](#late-entries) are marked late. Relays are entered in the event's **Entries** tab.
+
 ## Warnings
 
 While you fill in an entry, Neo Meet checks it and shows a warning when:

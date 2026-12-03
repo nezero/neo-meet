@@ -98,6 +98,9 @@ sealed interface HistoryRequest {
 /** Shows a record's change history (the desktop app reads it from the meet file); `null` hides History buttons. */
 val LocalRecordHistory = androidx.compose.runtime.staticCompositionLocalOf<((HistoryRequest) -> Unit)?> { null }
 
+/** The entry grid is open, starting at [athleteId] (or the first swimmer). */
+private data class GridStart(val athleteId: dev.neomeet.core.model.AthleteId?)
+
 /** What a list screen is doing: nothing, adding/editing a record, or confirming a delete. */
 private sealed interface Mode<out T> {
     data object Idle : Mode<Nothing>
@@ -573,9 +576,12 @@ fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
     var query by remember { mutableStateOf("") }
     var selectedId by remember { mutableStateOf<dev.neomeet.core.model.AthleteId?>(null) }
     var mode by remember { mutableStateOf<Mode<Athlete>>(Mode.Idle) }
+    var grid by remember { mutableStateOf<GridStart?>(null) }
+    grid?.let { g -> EntryGridDialog(editor, onClose = { grid = null }, start = g.athleteId) }
     LaunchedEffect(navigator?.request) {
         val n = navigator ?: return@LaunchedEffect
         n.take<ScreenRequest.AddAthlete>()?.let { mode = Mode.Editing(null) }
+        n.take<ScreenRequest.EntryGrid>()?.let { grid = GridStart(null) }
         n.take<ScreenRequest.ShowAthlete>()?.let { r -> session.athlete(r.id)?.let { query = it.sortName; selectedId = it.id } }
     }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -587,6 +593,8 @@ fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
             ScreenTitle("Athletes", "${results.size} of ${session.athletes.size}") {
+                OutlinedButton(onClick = { grid = GridStart(null) }, modifier = Modifier.testTag("Entry grid")) { Text("Entry grid") }
+                Spacer(Modifier.width(8.dp))
                 AddButton("Add athlete") { mode = Mode.Editing(null) }
             }
             OutlinedTextField(
@@ -617,7 +625,7 @@ fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
         }
         selectedId?.let(session::athlete)?.let { athlete ->
             VerticalDivider()
-            AthleteDetail(session, athlete, Modifier.width(560.dp).fillMaxHeight(), onEdit = { mode = Mode.Editing(athlete) }, onClose = { selectedId = null })
+            AthleteDetail(session, athlete, Modifier.width(560.dp).fillMaxHeight(), onEdit = { mode = Mode.Editing(athlete) }, onClose = { selectedId = null }, onEntries = { grid = GridStart(athlete.id) })
         }
     }
     when (val m = mode) {
@@ -644,12 +652,13 @@ fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
 
 /** An athlete's details and every swim in the meet: event, seed, heat and lane, result, place and points. */
 @Composable
-private fun AthleteDetail(session: MeetSession, athlete: Athlete, modifier: Modifier, onEdit: () -> Unit, onClose: () -> Unit) {
+private fun AthleteDetail(session: MeetSession, athlete: Athlete, modifier: Modifier, onEdit: () -> Unit, onClose: () -> Unit, onEntries: () -> Unit = {}) {
     val swims = session.swimsOf(athlete.id)
     val team = session.team(athlete.teamId)
     Column(modifier.verticalScroll(rememberScrollState()).testTag("athleteDetail")) {
         ScreenTitle(session.nameOf(athlete), listOfNotNull(team?.let { "${it.code} ${it.name}" }, "${if (athlete.gender == dev.neomeet.core.model.Gender.FEMALE) "Female" else "Male"}, age ${session.ageOf(athlete)}", "born ${athlete.birthDate}").joinToString(" · ")) {
             OutlinedButton(onClick = onEdit, modifier = Modifier.testTag("Edit athlete")) { Text("Edit") }
+            TextButton(onClick = onEntries, modifier = Modifier.testTag("Athlete entries")) { Text("Entries…") }
             LocalRecordHistory.current?.let { show ->
                 TextButton(onClick = { show(HistoryRequest.OfAthlete(athlete.id, session.nameOf(athlete))) }, modifier = Modifier.testTag("Athlete history")) { Text("History") }
             }
