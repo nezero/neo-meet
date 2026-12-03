@@ -91,7 +91,11 @@ fun App(
             LaunchedEffect(Unit) { if (startWithSetup) navigator.go(Screen.MEET) }
             val screen = navigator.screen
             var editingMeet by remember { mutableStateOf(startWithSetup) }
-            LaunchedEffect(navigator.request) { navigator.take<ScreenRequest.EditMeet>()?.let { editingMeet = true } }
+            var checking by remember { mutableStateOf(false) }
+            LaunchedEffect(navigator.request) {
+                navigator.take<ScreenRequest.EditMeet>()?.let { editingMeet = true }
+                navigator.take<ScreenRequest.CheckMeet>()?.let { checking = true }
+            }
             var undoFailure by remember { mutableStateOf<String?>(null) }
             val snackbar = remember { SnackbarHostState() }
 
@@ -121,7 +125,7 @@ fun App(
                     }
                     VerticalDivider()
                     when (screen) {
-                        Screen.MEET -> MeetScreen(editor, editingMeet, backupStatus) { editingMeet = it }
+                        Screen.MEET -> MeetScreen(editor, editingMeet, backupStatus, onCheck = { checking = true }) { editingMeet = it }
                         Screen.EVENTS -> EventsScreen(editor, navigator)
                         Screen.SESSIONS -> SessionsScreen(editor, navigator)
                         Screen.RUN -> RunScreen(editor)
@@ -133,6 +137,7 @@ fun App(
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
             }
             undoFailure?.let { MessageDialog("Couldn't undo", it) { undoFailure = null } }
+            if (checking) dev.neomeet.app.ui.CheckMeetDialog(editor) { checking = false }
             if (navigator.paletteOpen) {
                 CommandPalette(windowCommands + meetCommands(editor.session, navigator)) { navigator.paletteOpen = false }
             }

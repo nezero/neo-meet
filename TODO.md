@@ -39,7 +39,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P2** Check the second-folder picker on Windows and macOS (Linux checked: GTK-look JFileChooser works); consider a nicer picker
 - [ ] **P2** Purge deleted athletes' personal data from the saved undo list together with the history purge
 - [ ] **P1** Verify Ctrl+Z inside a text field undoes typing, not a meet change, on Windows and macOS (checked on Linux: the text field keeps Ctrl+Z)
-- [ ] **P1** Data integrity check (orphaned entries, duplicate athletes, swimmers in two lanes)
+- [x] **P1** Data integrity check (orphaned entries, duplicate athletes, swimmers in two lanes): Meet → Check meet (`MeetCheck`)
 - [ ] **P1** Preferences: name format (Last, First / First Last), time display, default lanes, colour theme
 - [x] **P0** Keyboard-first operation: every action reachable without a mouse, command palette (Ctrl+K / Cmd+K), shortcut cheat sheet (Help → Keyboard Shortcuts opens the guide page)
 - [ ] **P1** Multi-user / networked mode over the local network (e.g. a check-in desk laptop next to the timing laptop)
@@ -121,7 +121,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Relay entry model (letter, up to four distinct legs)
 - [x] Athlete search by name or team (case-insensitive)
 - [x] **P0** Athlete and team editors: add / edit / delete (unique team codes; moving an athlete moves their entries; deleting removes their entries)
-- [ ] **P1** Merge duplicate athletes
+- [x] **P1** Merge duplicate athletes (from Check meet; `MeetEditor.mergeAthletes`)
 - [x] **P0** Relay editor: create relays, assign legs and alternates, change leg order after check-in (entry dialog; schema v5 `relay_alternate`)
 - [ ] **P1** Relay eligibility checks (age group of every leg, Masters summed age, mixed relay 2F+2M)
 - [ ] **P1** Athlete detail page: entries, results, best times, achieved standards. Done: details panel with every swim (seed, heat/lane, result, place, points); to do: best times and standards (need a times database)

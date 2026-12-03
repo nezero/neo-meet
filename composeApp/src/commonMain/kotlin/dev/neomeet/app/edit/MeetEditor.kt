@@ -230,6 +230,34 @@ class MeetEditor(
         }
     }
 
+    /**
+     * Merges [duplicate] into [keep] (the same person entered twice): [keep] takes over the duplicate's
+     * entries (with their results) and relay places, keeps any details it lacks (preferred name,
+     * registration id), and the duplicate is deleted. Where both are in the same event, [keep]'s entry
+     * stays and the duplicate's is removed.
+     */
+    fun mergeAthletes(keep: AthleteId, duplicate: AthleteId): String? {
+        refresh()
+        if (keep == duplicate) return null
+        val kept = session.athlete(keep) ?: return "That athlete no longer exists"
+        val other = session.athlete(duplicate) ?: return "That athlete no longer exists"
+        if (kept.gender != other.gender) return "${kept.displayName} and ${other.displayName} have different genders, so they can't be the same swimmer"
+        return write("Merge ${other.displayName} into ${kept.displayName}") {
+            store.saveAthlete(kept.copy(preferredName = kept.preferredName ?: other.preferredName, registrationId = kept.registrationId ?: other.registrationId))
+            val keptEvents = session.individualEntriesOf(keep).map { it.eventId }.toSet()
+            session.individualEntriesOf(duplicate).forEach { e ->
+                if (e.eventId in keptEvents) store.deleteEntry(e.id)
+                else store.saveEntry(e.copy(swimmer = Swimmer.Individual(keep, kept.teamId)))
+            }
+            session.relayEntriesWith(duplicate).forEach { e ->
+                val r = e.swimmer as Swimmer.Relay
+                val swap = { ids: List<AthleteId> -> if (keep in r.swimmers) ids - duplicate else ids.map { if (it == duplicate) keep else it } }
+                store.saveEntry(e.copy(swimmer = r.copy(legs = swap(r.legs), alternates = swap(r.alternates))))
+            }
+            store.deleteAthlete(duplicate)
+        }
+    }
+
     // --- Events ---------------------------------------------------------------------------------
 
     fun saveEvent(event: Event): String? {

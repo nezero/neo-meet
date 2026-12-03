@@ -99,12 +99,13 @@ private fun plural(n: Int, one: String, many: String = "${one}s") = "$n ${if (n 
 // --- Meet --------------------------------------------------------------------------------------
 
 @Composable
-fun MeetScreen(editor: MeetEditor, editing: Boolean, backupStatus: String? = null, onEditingChange: (Boolean) -> Unit) {
+fun MeetScreen(editor: MeetEditor, editing: Boolean, backupStatus: String? = null, onCheck: () -> Unit = {}, onEditingChange: (Boolean) -> Unit) {
     val session = editor.session
     val meet = session.meet
     Column(Modifier.fillMaxSize()) {
         val dates = if (meet.endDate == meet.startDate) "${meet.startDate}" else "${meet.startDate} – ${meet.endDate}"
         ScreenTitle(meet.name, dates) {
+            OutlinedButton(onClick = onCheck, modifier = Modifier.testTag("Check meet")) { Text("Check meet") }
             OutlinedButton(onClick = { onEditingChange(true) }, modifier = Modifier.testTag("Edit meet")) {
                 Icon(Icons.Filled.Edit, contentDescription = null)
                 Spacer(Modifier.width(6.dp))

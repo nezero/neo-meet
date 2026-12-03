@@ -399,6 +399,19 @@ class EditingUiTest {
         onNodeWithTag("First name").assertExists()
     }
 
+    @Test fun checkMeetAndMergeADuplicate() = withApp { file, editor ->
+        val original = editor.session.athletes.first()
+        runOnIdle { assertNull(editor.saveAthlete(original.copy(id = dev.neomeet.core.model.AthleteId("dup"), registrationId = "X1"))) }
+        val before = file.repository.athletes().size
+        onNodeWithTag("nav Meet").performClick()
+        onNodeWithTag("Check meet").performClick()
+        val message = "${original.lastName}, ${original.firstName} appears twice (same birth date)"
+        onNodeWithTag("merge $message").performClick()
+        onNodeWithTag("save").performClick()
+        assertEquals(before - 1, file.repository.athletes().size)
+        onNodeWithTag("problem $message").assertDoesNotExist()
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

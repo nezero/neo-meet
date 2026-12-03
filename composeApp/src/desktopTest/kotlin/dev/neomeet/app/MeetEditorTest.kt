@@ -431,6 +431,25 @@ class MeetEditorTest {
         assertNull(file.verifyHistory())
     }
 
+    @Test fun mergingDuplicateAthletes() {
+        // Ava entered twice: the copy is in the free (as is Ava) and on the relay, with a registration id.
+        val copy = ava.copy(id = AthleteId("ava2"), teamId = bs.id, registrationId = "REG1")
+        editor.saveAthlete(copy)
+        editor.saveEntry(Entry(EntryId("c1"), free.id, Swimmer.Individual(copy.id, bs.id)))
+        val back = Event(EventId("bk"), 3, EventGender.FEMALE, AgeGroup(11, 12), 50, Stroke.BACKSTROKE)
+        editor.saveEvent(back)
+        editor.saveEntry(Entry(EntryId("c2"), back.id, Swimmer.Individual(copy.id, bs.id), SwimTime.of(seconds = 40)))
+        assertUndoable("Merge Ava Adams into Ava Adams") { editor.mergeAthletes(ava.id, copy.id) }
+        editor.mergeAthletes(ava.id, copy.id)
+        assertNull(session.athlete(copy.id))
+        assertEquals("REG1", session.athlete(ava.id)!!.registrationId, "details it lacked are kept")
+        assertEquals(setOf(avaFree.id, EntryId("c2")), session.individualEntriesOf(ava.id).map { it.id }.toSet(), "the shared event keeps Ava's own entry")
+        assertEquals(Swimmer.Individual(ava.id, aq.id), session.entries.single { it.id == EntryId("c2") }.swimmer, "moved to the kept athlete's team")
+        assertEquals("Ava Adams and Zed Young have different genders, so they can't be the same swimmer",
+            editor.saveAthlete(Athlete(AthleteId("z"), "Zed", "Young", Gender.MALE, LocalDate(2014, 1, 1), aq.id)).let { editor.mergeAthletes(ava.id, AthleteId("z")) })
+        assertNull(file.verifyHistory())
+    }
+
     @Test fun swumEventsKeepTheirHeats() {
         editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
         file.repository.saveResult(dev.neomeet.core.results.Result(session.entries.single { it.id == avaFree.id }, SwimTime.of(1, 2)))
