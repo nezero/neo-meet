@@ -315,6 +315,22 @@ class Screenshots {
         }
     }
 
+    @Test fun historyDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            MeetFile.inMemory(SampleMeet.create()).use { file ->
+                file.repository.origin = "Neo Meet 1.0.0 on CLUB-LAPTOP"
+                val editor = MeetEditor(RepositoryStore(file.repository))
+                editor.saveTeam(dev.neomeet.core.model.Team(dev.neomeet.core.model.TeamId("nm"), "NM", "Neo Mariners"))
+                editor.deleteAthlete(editor.session.athletes.first().id)
+                editor.seedEvents(listOf(dev.neomeet.core.model.EventId("E1")), dev.neomeet.core.seeding.SeedingMethod.Standard)
+                setContent { NeoMeetTheme { dev.neomeet.app.HistoryDialog(file.repository, {}, {}) } }
+                shot(out, "history-dialog")
+            }
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

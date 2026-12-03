@@ -125,6 +125,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         var editingBackupSettings by remember { mutableStateOf(false) }
         var printing by remember { mutableStateOf(false) }
         var showingAbout by remember { mutableStateOf(false) }
+        var showingHistory by remember { mutableStateOf(false) }
         // On macOS the app menu's "About Neo Meet" item opens the same dialog.
         androidx.compose.runtime.DisposableEffect(Unit) {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_ABOUT)) {
@@ -164,6 +165,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             add(dev.neomeet.app.ui.Command("New meet…", "File", "$mod+N") { newMeetDialog() })
             add(dev.neomeet.app.ui.Command("New window", "Window", "$mod+Shift+N") { onNewWindow() })
             add(dev.neomeet.app.ui.Command("Restore from backup…", "File", keywords = "backups") { restoring = controller.backupsOfOpenMeet() })
+            add(dev.neomeet.app.ui.Command("Change history…", "File", keywords = "log audit undo restore earlier version who") { showingHistory = true })
             add(dev.neomeet.app.ui.Command("Backup settings…", "File", keywords = "backups usb folder") { editingBackupSettings = true })
             add(dev.neomeet.app.ui.Command("User guide", "Help", "F1", "help manual") { openUserGuide() })
             add(dev.neomeet.app.ui.Command("Keyboard shortcuts", "Help", keywords = "keys cheat sheet") { openShortcuts() })
@@ -190,6 +192,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 Item("Import Entries…", shortcut = shortcut(Key.I), enabled = controller.file != null, onClick = ::importDialog)
                 Item("Print or Save as PDF…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printing = true }
                 Separator()
+                Item("Change History…", enabled = controller.file != null) { showingHistory = true }
                 Item("Restore from Backup…", enabled = controller.file != null) { restoring = controller.backupsOfOpenMeet() }
                 Item("Open Backups Folder", enabled = controller.file != null, onClick = ::openBackupsFolder)
                 Item("Backup Settings…", enabled = controller.backups != null) { editingBackupSettings = true }
@@ -256,6 +259,24 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     onOpenFolder = ::openBackupsFolder,
                     onDismiss = { restoring = null },
                 )
+            }
+        }
+
+        if (showingHistory) {
+            controller.file?.let { file ->
+                NeoMeetTheme {
+                    HistoryDialog(
+                        file.repository,
+                        onRestore = { batch ->
+                            showingHistory = false
+                            val stem = file.path?.name?.removeSuffix(".${MeetFile.EXTENSION}") ?: "Meet"
+                            val stamp = historyTime(batch.at).replace(":", ".")
+                            chooseMeetFile(window, "Save Copy As It Was", save = true, suggestedName = "$stem as of $stamp.${MeetFile.EXTENSION}", folder = meetFolder)
+                                ?.let { controller.restoreFromHistory(batch.id, it) }
+                        },
+                        onClose = { showingHistory = false },
+                    )
+                }
             }
         }
 

@@ -16,6 +16,17 @@ import kotlin.io.path.deleteIfExists
 import kotlin.io.path.name
 import kotlin.io.path.readLines
 
+/** This computer's name, for lock files and the change history; `null` if it can't be found. */
+object ThisComputer {
+    val name: String? by lazy {
+        System.getenv("COMPUTERNAME") ?: System.getenv("HOSTNAME")
+            ?: runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull()
+    }
+
+    /** Recorded with every change made here, e.g. "Neo Meet 1.2.0 on LAPTOP-7". */
+    val origin: String get() = "Neo Meet ${BuildInfo.VERSION}" + (name?.let { " on $it" } ?: "")
+}
+
 /**
  * Marks a meet file as open in this copy of Neo Meet, so another copy (on this computer, or on another
  * one sharing the folder) can warn before opening it too: two copies writing one meet would lose changes.
@@ -101,9 +112,7 @@ class MeetLock private constructor(private val path: Path, private val channel: 
             return Holder(fields["computer"]?.ifEmpty { null }, fields["user"]?.ifEmpty { null }, fields["since"]?.ifEmpty { null })
         }
 
-        private fun computerName(): String? =
-            System.getenv("COMPUTERNAME") ?: System.getenv("HOSTNAME")
-                ?: runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull()
+        private fun computerName(): String? = ThisComputer.name
 
         private fun hideOnWindows(path: Path) {
             if (System.getProperty("os.name").lowercase().contains("win")) {

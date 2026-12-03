@@ -195,6 +195,23 @@ class MeetControllerTest {
         assertTrue(!meetPath("nothing").exists())
     }
 
+    @Test fun changesRecordTheirOriginAndHistoryCanBeRestoredToANewFile() {
+        val path = meetPath("history")
+        controller.createFromSample(path)
+        val athlete = controller.session!!.athletes.first()
+        controller.editor!!.deleteAthlete(athlete.id)
+        val batches = controller.file!!.repository.batches()
+        assertEquals(ThisComputer.origin, batches.last().origin)
+        assertTrue(ThisComputer.origin.startsWith("Neo Meet ${BuildInfo.VERSION}"))
+
+        val before = meetPath("before delete")
+        controller.restoreFromHistory(batches[batches.size - 2].id, before)
+        assertNull(controller.error)
+        assertEquals(before, controller.file!!.path!!.toAbsolutePath(), "the restored copy is opened")
+        assertNotNull(controller.session!!.athlete(athlete.id), "as it was before the delete")
+        MeetFile.open(path).use { assertNull(it.repository.athletes().firstOrNull { a -> a.id == athlete.id }, "the original is untouched") }
+    }
+
     @Test fun closeMeet() {
         controller.createFromSample(meetPath("x"))
         controller.closeMeet()

@@ -50,7 +50,15 @@ import dev.neomeet.data.db.Team as TeamRow
 class RecordInUseException(message: String) : IllegalStateException(message)
 
 /** One recorded action in the meet's history: a transaction that wrote something. */
-data class ChangeBatch(val id: Long, val at: Long, val description: String, val schemaVersion: Long, val changeCount: Long)
+data class ChangeBatch(
+    val id: Long,
+    val at: Long,
+    val description: String,
+    val schemaVersion: Long,
+    val changeCount: Long,
+    /** Where the action was made, e.g. "Neo Meet 1.2.0 on LAPTOP-7" (schema 12 on); `null` if unknown. */
+    val origin: String? = null,
+)
 
 /** One write within a [ChangeBatch]. [seq] orders all changes of the meet. */
 data class LoggedChange(val seq: Long, val batchId: Long, val change: Change)
@@ -71,7 +79,13 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     private val db = MeetDb(driver)
 
     /** The action being recorded by the outermost open transaction. Created in the database on its first write. */
-    private class OpenBatch(val description: String, val at: Long?) {
+    /**
+     * Recorded with every new action: which app and computer made it, e.g. "Neo Meet 1.2.0 on LAPTOP-7".
+     * The app sets it after opening a meet; tools leave it `null`.
+     */
+    var origin: String? = null
+
+    private class OpenBatch(val description: String, val at: Long?, val origin: String?) {
         var id: Long? = null
         /** Whether anything was written, including undo state (which isn't in the history). */
         var wrote = false
@@ -96,11 +110,11 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
      */
     fun <R> transaction(description: String = "Change", body: () -> R): R = inBatch(description, null, body)
 
-    private fun <R> inBatch(description: String, at: Long?, body: () -> R): R = db.transactionWithResult {
+    private fun <R> inBatch(description: String, at: Long?, body: () -> R, batchOrigin: String? = origin): R = db.transactionWithResult {
         if (openBatch != null) {
             body()
         } else {
-            val batch = OpenBatch(description, at)
+            val batch = OpenBatch(description, at, batchOrigin)
             openBatch = batch
             // Announced only once the data is on disk, so a listener that reloads sees the change.
             afterCommit { if (batch.wrote) _revision.update { it + 1 } }
@@ -122,7 +136,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
         val batch = checkNotNull(openBatch) { "writes must run inside a transaction" }
         batch.wrote = true
         val batchId = batch.id ?: run {
-            db.changeLogQueries.insertBatch(batch.at ?: clock(), batch.description, MeetDb.Schema.version)
+            db.changeLogQueries.insertBatch(batch.at ?: clock(), batch.description, MeetDb.Schema.version, batch.origin)
             db.changeLogQueries.lastInsertRowId().executeAsOne()
         }.also { batch.id = it }
         db.changeLogQueries.insertChange(batchId, change.op, change.recordId, Change.encode(change))
@@ -366,7 +380,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
 
     /** Every recorded action, oldest first. */
     fun batches(): List<ChangeBatch> = db.changeLogQueries.batches().executeAsList().map {
-        ChangeBatch(it.id, it.at, it.description, it.schema_version, it.changes)
+        ChangeBatch(it.id, it.at, it.description, it.schema_version, it.changes, it.origin)
     }
 
     /** Every change up to and including batch [lastBatch], in the order they were made. */
@@ -403,7 +417,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     }
 
     /** Replays an action from another meet's history here, keeping its time and description. */
-    fun replay(batch: ChangeBatch, changes: List<Change>) = inBatch(batch.description, batch.at) { changes.forEach(::apply) }
+    fun replay(batch: ChangeBatch, changes: List<Change>) = inBatch(batch.description, batch.at, { changes.forEach(::apply) }, batch.origin)
 
     // --- Undo / redo ------------------------------------------------------------------------
     // Kept in the file so undo survives closing and reopening the meet. This is working state, not

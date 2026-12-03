@@ -9,7 +9,9 @@ CREATE TABLE change_batch (
     at INTEGER NOT NULL,
     description TEXT NOT NULL,
     -- Meet-file schema version the batch was written with.
-    schema_version INTEGER NOT NULL
+    schema_version INTEGER NOT NULL,
+    -- Added in schema 12: where the action was made, e.g. "Neo Meet 1.2.0 on LAPTOP-7"; NULL if unknown.
+    origin TEXT
 );
 
 -- Every write of a batch, in order. payload is the JSON of a dev.neomeet.data.history.Change.
@@ -32,7 +34,7 @@ CREATE TRIGGER change_batch_no_update BEFORE UPDATE ON change_batch BEGIN SELECT
 CREATE TRIGGER change_batch_no_delete BEFORE DELETE ON change_batch BEGIN SELECT RAISE(ABORT, 'Change history is append-only'); END;
 
 insertBatch:
-INSERT INTO change_batch (at, description, schema_version) VALUES (?, ?, ?);
+INSERT INTO change_batch (at, description, schema_version, origin) VALUES (?, ?, ?, ?);
 
 insertChange:
 INSERT INTO change_log (batch_id, op, record_id, payload) VALUES (?, ?, ?, ?);
@@ -41,7 +43,7 @@ lastInsertRowId:
 SELECT last_insert_rowid();
 
 batches:
-SELECT b.id, b.at, b.description, b.schema_version, count(c.seq) AS changes
+SELECT b.id, b.at, b.description, b.schema_version, b.origin, count(c.seq) AS changes
 FROM change_batch b LEFT JOIN change_log c ON c.batch_id = b.id
 GROUP BY b.id ORDER BY b.id;
 

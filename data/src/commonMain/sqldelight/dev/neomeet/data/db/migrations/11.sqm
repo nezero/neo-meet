@@ -1,0 +1,3 @@
+-- Version 11 → 12: where each recorded action was made (app version and computer).
+
+ALTER TABLE change_batch ADD COLUMN origin TEXT;

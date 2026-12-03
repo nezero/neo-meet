@@ -112,7 +112,17 @@ class MeetFileTest {
         }
     }
 
-    @Test fun schemaVersionIsEleven() = assertEquals(11, MeetFile.SCHEMA_VERSION, "2 change history, 3 saved undo, 4 sessions, 5 relay alternates, 6 entry limits, 7 stored seeding, 8 team scoring, 9 final heats, 10 watch times, 11 entry fees")
+    @Test fun schemaVersionIsTwelve() = assertEquals(12, MeetFile.SCHEMA_VERSION, "2 change history, 3 saved undo, 4 sessions, 5 relay alternates, 6 entry limits, 7 stored seeding, 8 team scoring, 9 final heats, 10 watch times, 11 entry fees, 12 action origin")
+
+    @Test fun actionsRecordWhereTheyWereMadeAndReplaysKeepIt() = MeetFile.inMemory(TestData.snapshot).use { file ->
+        assertEquals(null, file.repository.batches().single().origin, "tools leave it unknown")
+        file.repository.origin = "Neo Meet 9.9 on TEST-PC"
+        file.repository.saveTeam(TestData.sharks.copy(name = "Renamed"))
+        assertEquals("Neo Meet 9.9 on TEST-PC", file.repository.batches().last().origin)
+        file.rebuildAt(file.repository.batches().last().id).use { copy ->
+            assertEquals(listOf(null, "Neo Meet 9.9 on TEST-PC"), copy.repository.batches().map { it.origin }, "a rebuilt copy keeps each action's origin")
+        }
+    }
 
     @Test fun unknownScoringMeansTheDefault() {
         assertEquals(dev.neomeet.core.scoring.ScoringPreset.DEFAULT, dev.neomeet.data.history.scoringPreset(null))

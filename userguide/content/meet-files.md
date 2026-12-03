@@ -79,14 +79,27 @@ Neo Meet also backs up the open meet automatically, on this computer. See [Undo 
 
 ## Change history
 
-Every meet file keeps a complete history of every change made to it: what was done, and when. For example, "Add team NM (Neo Mariners)" at 09:14:02, or "Remove Baker, Mia from event 7" at 09:20:45. The history is saved together with each change, so it's always complete, and it can't be edited.
+Every meet file keeps a complete history of every change made to it: what was done, when, and on which computer. For example, "Add team NM (Neo Mariners)" at 09:14:02, or "Remove Baker, Mia from event 7" at 09:20:45. The history is saved together with each change, so it's always complete, and it can't be edited.
 
 The history makes it possible to:
 
 - see exactly what happened to a meet, for example when a swimmer has gone missing from an event,
 - rebuild the meet as it was at any earlier moment, for example just before a mistake.
 
-> **Note:** There's no screen for the history in Neo Meet yet. If you need a meet rebuilt to an earlier point, keep the `.neomeet` file and ask whoever supports your Neo Meet installation. Looking at the history never changes the meet file.
+### Looking at the history
+
+Choose **File → Change History…**.
+
+![The change history](images/app/history-dialog.png)
+
+- The list on the left has every action, newest first, with its time and where it was made (for example "Neo Meet 1.0.0 on CLUB-LAPTOP"). Type in **Search actions** to find one, such as an athlete's name.
+- Click an action to see exactly what it changed on the right: each entry, result or record, with names, seed times, heats and lanes.
+
+### Going back to an earlier point
+
+Select the last action you want to keep and click **Save a copy as it was after this…**. Choose where to save it. Neo Meet writes the meet exactly as it was right after that action to a **new file** and opens it. The meet you had open isn't changed, so nothing is lost if you pick the wrong point.
+
+Looking at the history never changes the meet file.
 
 Things to know:
 

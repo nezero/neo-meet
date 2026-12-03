@@ -242,6 +242,21 @@ class MeetController(
         open(target)
     }
 
+    /**
+     * Writes the open meet as it was right after history action [batchId] to a new file at [target], and
+     * opens it. The open meet is left as it is.
+     */
+    fun restoreFromHistory(batchId: Long, target: Path) {
+        val current = file ?: return
+        try {
+            current.restoreTo(batchId, target)
+        } catch (e: Exception) {
+            error = e.userMessage()
+            return
+        }
+        open(target)
+    }
+
     /** Shows [message] in the error dialog. */
     fun reportError(message: String) {
         error = message
@@ -273,6 +288,8 @@ class MeetController(
             error = e.userMessage()
             return
         }
+        // Every change made from now on records which app and computer made it.
+        opened.repository.origin = ThisComputer.origin
         val loaded = try {
             MeetEditor(RepositoryStore(opened.repository))
         } catch (e: Exception) {
