@@ -111,7 +111,10 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         state = rememberWindowState(width = 1280.dp, height = 800.dp),
     ) {
         fun openDialog() = chooseMeetFile(window, "Open Meet", save = false, folder = controller.file?.path?.absolute()?.parent)?.let(controller::open)
-        fun openUserGuide() = UserGuide.open()?.let(controller::reportError)
+        // Kept outside App so Save As (a new editor on the new file) doesn't jump back to Events.
+        val navigator = remember { dev.neomeet.app.ui.Navigator() }
+        // F1 and Help → User Guide open the page about the screen being shown (the start page without a meet).
+        fun openUserGuide() = (if (controller.editor != null) UserGuide.openPage(navigator.screen.helpPage) else UserGuide.open())?.let(controller::reportError)
         fun openShortcuts() = UserGuide.open(UserGuide.indexPage()?.resolveSibling("keyboard-shortcuts.html"))?.let(controller::reportError)
         fun newSampleDialog() =
             chooseMeetFile(window, "New Meet from Sample Data", save = true, suggestedName = "Sample Meet.neomeet")?.let(controller::createFromSample)
@@ -128,8 +131,6 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         }
 
         var restoring by remember { mutableStateOf<List<Backup>?>(null) }
-        // Kept outside App so Save As (a new editor on the new file) doesn't jump back to Events.
-        val navigator = remember { dev.neomeet.app.ui.Navigator() }
         val meetFolder = controller.file?.path?.absolute()?.parent
         var editingBackupSettings by remember { mutableStateOf(false) }
         var printing by remember { mutableStateOf(false) }
@@ -250,6 +251,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     backupStatus = backupStatus(controller),
                     navigator = navigator,
                     windowCommands = windowCommands,
+                    openHelp = { page -> UserGuide.openPage(page)?.let(controller::reportError) },
                 )
             }
         }

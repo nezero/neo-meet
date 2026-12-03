@@ -30,7 +30,7 @@ The first preview of Neo Meet.
 - **Heat sheet preview.** Standard and circle seeding, centre-out lane assignment, at least three swimmers in the first heat, ties decided by lot, and conversion of times from other courses. See [Heat sheets and seeding](heat-sheets.md).
 - **Crash reports.** If Neo Meet ever closes because of an error, the details are kept in a log, and the next start says so and offers to copy them for support.
 - **About Neo Meet** (in the **Help** menu) shows the version, and **Copy details** copies what support needs to know.
-- **Built-in user guide.** Press <kbd>F1</kbd> to open this guide. It works offline.
+- **Built-in user guide.** Press <kbd>F1</kbd>, or click **Help** in the screen bar, to open this guide at the page about the screen you're on. It works offline.
 - **Windows, macOS and Linux.** Installers include everything needed to run, and on Windows no administrator rights are required.
 
 ### Coming next

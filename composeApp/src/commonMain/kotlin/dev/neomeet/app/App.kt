@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
@@ -54,14 +55,15 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.Key
 
-enum class Screen(val label: String, val icon: ImageVector) {
-    MEET("Meet", Icons.Filled.Home),
-    EVENTS("Events", Icons.AutoMirrored.Filled.List),
-    SESSIONS("Sessions", Icons.Filled.DateRange),
-    RUN("Run", Icons.Filled.PlayArrow),
-    SCORES("Scores", Icons.Filled.Star),
-    ATHLETES("Athletes", Icons.Filled.Person),
-    TEAMS("Teams", Icons.Filled.Face),
+/** The app's main screens, with the user-guide page (and section) that explains each one. */
+enum class Screen(val label: String, val icon: ImageVector, val helpPage: String) {
+    MEET("Meet", Icons.Filled.Home, "main-window.html#meet"),
+    EVENTS("Events", Icons.AutoMirrored.Filled.List, "main-window.html#events"),
+    SESSIONS("Sessions", Icons.Filled.DateRange, "meet-setup.html#sessions"),
+    RUN("Run", Icons.Filled.PlayArrow, "run.html"),
+    SCORES("Scores", Icons.Filled.Star, "scores.html"),
+    ATHLETES("Athletes", Icons.Filled.Person, "main-window.html#athletes"),
+    TEAMS("Teams", Icons.Filled.Face, "main-window.html#teams"),
 }
 
 /**
@@ -78,6 +80,8 @@ fun App(
     navigator: Navigator = remember { Navigator() },
     /** More commands for the palette, from the window (File, Edit and Help menu items). */
     windowCommands: List<Command> = emptyList(),
+    /** Opens a user-guide page, e.g. "run.html" or "main-window.html#events". */
+    openHelp: (String) -> Unit = {},
 ) {
     NeoMeetTheme {
         Surface(
@@ -122,6 +126,14 @@ fun App(
                                 modifier = Modifier.testTag("nav ${s.label}"),
                             )
                         }
+                        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                        NavigationRailItem(
+                            selected = false,
+                            onClick = { openHelp(screen.helpPage) },
+                            icon = { Icon(Icons.Filled.Info, contentDescription = "Help for this screen") },
+                            label = { Text("Help") },
+                            modifier = Modifier.testTag("screenHelp"),
+                        )
                     }
                     VerticalDivider()
                     when (screen) {

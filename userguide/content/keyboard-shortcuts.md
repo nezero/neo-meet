@@ -49,7 +49,7 @@ While you're typing in a text box, such as the athlete search, <kbd>Ctrl</kbd>+<
 
 | Action | Key |
 |---|---|
-| Open this user guide | <kbd>F1</kbd> |
+| Open this user guide, at the page about the screen you're on | <kbd>F1</kbd> |
 
 On many laptops you need to hold <kbd>Fn</kbd> while pressing <kbd>F1</kbd>.
 

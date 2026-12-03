@@ -82,7 +82,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Screenshots of the app in the guide, rendered headless by the `Screenshots` test
 - [x] Pages: setting up a meet, entries
 - [ ] **P1** Publish the guide online (e.g. GitHub Pages) as well as in the app
-- [ ] **P1** Context help: a "?" on each screen that opens the matching guide page
+- [x] **P1** Context help: a "?" on each screen that opens the matching guide page (Help in the screen bar and F1; `Screen.helpPage`)
 - [ ] **P2** Printable PDF version of the guide for meet officials
 
 ## 1. Meet setup

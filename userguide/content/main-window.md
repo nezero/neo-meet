@@ -1,6 +1,6 @@
 # The main window
 
-When a meet is open, the bar on the left switches between the main screens: **Meet**, **Events**, **Sessions**, **Run**, **Scores**, **Athletes** and **Teams**. The window title shows the name of the open meet file.
+When a meet is open, the bar on the left switches between the main screens: **Meet**, **Events**, **Sessions**, **Run**, **Scores**, **Athletes** and **Teams**. **Help** at the bottom of the bar (or <kbd>F1</kbd>) opens the part of this guide about the screen you're on. The window title shows the name of the open meet file.
 
 ## Command palette
 
