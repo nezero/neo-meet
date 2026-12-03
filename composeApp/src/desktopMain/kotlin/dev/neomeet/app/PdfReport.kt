@@ -78,6 +78,12 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
         val doc = PDDocument()
         regular = embed(doc, REGULAR)
         bold = embed(doc, BOLD)
+        (report.blocks.singleOrNull() as? Block.Labels)?.let { labels ->
+            drawLabels(doc, labels.labels)
+            doc.documentInformation.title = "${report.meetName} – ${report.title}"
+            doc.documentInformation.creator = "Neo Meet"
+            return doc
+        }
         val pages = paginate(report.blocks)
         try {
             pages.forEachIndexed { i, layout ->
@@ -95,6 +101,34 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
             throw e
         }
         return doc
+    }
+
+    // --- Labels ---------------------------------------------------------------------------------
+
+    /** A label sheet: where the first label is, label size, and the step to the next label. */
+    private data class LabelSheet(val left: Float, val top: Float, val width: Float, val height: Float, val stepX: Float, val stepY: Float, val columns: Int, val rows: Int)
+
+    /** Avery 5160 on Letter (3 × 10, 2⅝" × 1"); Avery L7160 on A4 (3 × 7, 63.5 × 38.1 mm). */
+    private val labelSheet: LabelSheet
+        get() = if (pageSize.width < 600f && pageSize.height > 800f) LabelSheet(20.5f, 43f, 180f, 108f, 187.2f, 108f, 3, 7)
+        else LabelSheet(13.5f, 36f, 189f, 72f, 198f, 72f, 3, 10)
+
+    private fun drawLabels(doc: PDDocument, labels: List<List<String>>) {
+        val sheet = labelSheet
+        labels.chunked(sheet.columns * sheet.rows).forEach { pageLabels ->
+            val page = PDPage(pageSize)
+            doc.addPage(page)
+            PDPageContentStream(doc, page).use { out ->
+                pageLabels.forEachIndexed { i, lines ->
+                    val x = sheet.left + (i % sheet.columns) * sheet.stepX + 8f
+                    val top = pageSize.height - sheet.top - (i / sheet.columns) * sheet.stepY
+                    val lineHeight = minOf(10.5f, (sheet.height - 10f) / lines.size.coerceAtLeast(1))
+                    lines.forEachIndexed { n, line ->
+                        text(out, if (n == 0) bold else regular, if (n == 0) 9f else 7.5f, line, x, top - 12f - n * lineHeight, sheet.width - 16f)
+                    }
+                }
+            }
+        }
     }
 
     // --- Layout ---------------------------------------------------------------------------------
@@ -174,6 +208,7 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
                     }
                     if (room() >= gap) place(Gap())
                 }
+                is Block.Labels -> {} // labels print on their own, as label sheets (see document)
                 is Block.Note -> {
                     if (room() < rowHeight + gap) newPage()
                     place(Note(block.text))
@@ -188,6 +223,7 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
         is Block.Heading -> if (block.level == 1) 0f else headingHeight
         is Block.Table -> tableStart(block, afterHeading = false)
         is Block.Note -> rowHeight
+        is Block.Labels -> 0f
     }
 
     /** How much of [table] must fit before the page ends: a whole heat if it fits a page, else the titles and 3 rows. */

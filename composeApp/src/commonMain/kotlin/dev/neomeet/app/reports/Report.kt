@@ -41,4 +41,7 @@ sealed interface Block {
 
     /** A line of text, e.g. "No entries". */
     data class Note(val text: String) : Block
+
+    /** Sticky labels (each a few lines; the first is printed bold). A report with labels prints only them, on label sheets. */
+    data class Labels(val labels: List<List<String>>) : Block
 }

@@ -33,6 +33,9 @@ enum class ReportKind(val title: String) {
 
     /** What each team owes under the meet's entry fees, a page per team. */
     INVOICES("Invoices"),
+
+    /** Award labels for placed swimmers, on 3 × 10 label sheets. */
+    AWARD_LABELS("Award Labels"),
 }
 
 /** What to print: which report, for the whole meet or one session, and how heats are seeded. */
@@ -42,6 +45,8 @@ data class ReportRequest(
     val sessionId: SessionId? = null,
     /** Heat sheets only: circle-seed the fastest three heats. */
     val circleSeed: Boolean = false,
+    /** Award labels only: places 1 to this get a label (`null` = every placed swimmer). */
+    val labelPlaces: Int? = 8,
 )
 
 /** Builds the meet's printable reports from a [MeetSession]. */
@@ -54,6 +59,10 @@ object Reports {
         if (request.kind == ReportKind.TEAM_SCORES) return Report(title, meet.name, dates, teamScores(session))
         if (request.kind == ReportKind.ENTRIES_BY_TEAM) return Report(title, meet.name, dates, entriesByTeam(session))
         if (request.kind == ReportKind.INVOICES) return Report(title, meet.name, dates, invoices(session))
+        if (request.kind == ReportKind.AWARD_LABELS) {
+            val labels = groups(session, request.sessionId).flatMap { it.second }.flatMap { awardLabels(session, it, request.labelPlaces) }
+            return Report(title, meet.name, dates, listOf(if (labels.isEmpty()) Block.Note("There are no placed results yet.") else Block.Labels(labels)))
+        }
         if (request.kind == ReportKind.LANE_TIMER_SHEETS) {
             return Report(title, meet.name, dates, laneTimerSheets(session, groups(session, request.sessionId).flatMap { it.second }))
         }
@@ -63,7 +72,7 @@ object Reports {
                     ReportKind.HEAT_SHEET -> heatSheet(session, event, method)
                     ReportKind.PSYCH_SHEET -> psychSheet(session, event)
                     ReportKind.RESULTS -> results(session, event)
-                    ReportKind.LANE_TIMER_SHEETS, ReportKind.TEAM_SCORES, ReportKind.ENTRIES_BY_TEAM, ReportKind.INVOICES -> emptyList()
+                    ReportKind.LANE_TIMER_SHEETS, ReportKind.TEAM_SCORES, ReportKind.ENTRIES_BY_TEAM, ReportKind.INVOICES, ReportKind.AWARD_LABELS -> emptyList()
                 }
             }
         }.dropHeadingsWithoutContent()
@@ -199,6 +208,27 @@ object Reports {
             val count = session.entries.count { it.teamId == team.id }
             listOf(Block.Heading("${team.code}  ${team.name}", "${swimmers.size} swimmers, $count entries", level = 1)) + swimmers + listOfNotNull(relayTable)
         }
+    }
+
+    /** One label per placed swimmer (up to [places]): place, swimmer, team, event, time, meet. */
+    private fun awardLabels(session: MeetSession, event: Event, places: Int?): List<List<String>> =
+        session.ranked(event.id).filter { r -> r.place != null && (places == null || r.place!! <= places) }.sortedBy { it.place }.map { r ->
+            val entry = r.result.entry
+            val team = session.team(entry.teamId)
+            listOf(
+                "${ordinal(r.place!!)} place",
+                session.swimmerName(entry.swimmer),
+                team?.let { "${it.name} (${it.code})" }.orEmpty(),
+                "Event ${event.number} · ${eventLabel(event, session.meet.course)}",
+                r.result.time?.format().orEmpty(),
+                "${session.meet.name} · ${session.meet.startDate}",
+            )
+        }
+
+    /** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th, 21st … */
+    fun ordinal(n: Int): String {
+        val suffix = if (n % 100 in 11..13) "th" else when (n % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
+        return "$n$suffix"
     }
 
     /** A page per team with entries: its invoice lines and total. */

@@ -94,6 +94,15 @@ class PdfReportTest {
         }
     }
 
+    @Test fun labelsFillSheetsOfThirty() {
+        val labels = (1..31).map { listOf("${it}th place", "Swimmer $it", "Team", "Event 1", "1:00.00", "Meet") }
+        val pages = pagesOf(Report("Award Labels", "Meet", "2026-12-12", listOf(Block.Labels(labels))))
+        assertEquals(2, pages.size, "3 × 10 labels a page on Letter")
+        assertTrue("Swimmer 30" in pages[0] && "Swimmer 31" in pages[1])
+        assertTrue("Page 1 of" !in pages[0], "label sheets have no page header or footer")
+        assertEquals(2, pagesOf(Report("Award Labels", "Meet", "2026-12-12", listOf(Block.Labels(labels.take(22)))), PDRectangle.A4).size, "3 × 7 on A4")
+    }
+
     @Test fun paperSizeFollowsTheCountry() {
         assertEquals(PDRectangle.LETTER, PdfReport.defaultPageSize(Locale.US))
         assertEquals(PDRectangle.A4, PdfReport.defaultPageSize(Locale.UK))

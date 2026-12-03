@@ -66,7 +66,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P2** HiDPI / small-screen QA: usable at 1366×768 and on 4K displays at 200 %
 
 ## 0c. Laptop / deck workflow
-- [ ] **P0** Printing: heat sheets, lane timer sheets, results and labels straight to any system printer, plus PDF export (heat sheets and psych sheets done: File → Print or Save as PDF)
+- [x] **P0** Printing: heat sheets, lane timer sheets, results and labels straight to any system printer, plus PDF export (File → Print or Save as PDF; labels on Avery 5160 / L7160 sheets)
 - [x] **P1** Embed a Unicode font in PDFs (Liberation Sans: Latin incl. Central European, Vietnamese, Greek, Cyrillic)
 - [ ] **P2** CJK names in PDFs (needs a large font, or using one installed on the computer)
 - [ ] **P1** Second window on another screen: announcer view, scoreboard or results display for a projector/TV

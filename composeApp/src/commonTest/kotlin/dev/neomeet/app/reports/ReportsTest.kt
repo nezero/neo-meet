@@ -166,6 +166,19 @@ class ReportsTest {
         assertEquals(sample.entries.size, byTeam.tables().sumOf { it.rows.size })
     }
 
+    @Test fun awardLabelsForPlacedSwimmers() {
+        val session = swum()
+        val labels = (Reports.build(session, ReportRequest(ReportKind.AWARD_LABELS, labelPlaces = 1)).blocks.single() as Block.Labels).labels
+        assertEquals(1, labels.size, "only 1st place")
+        assertEquals("1st place", labels[0][0])
+        assertTrue(labels[0][3].startsWith("Event 1 · Girls 10 & Under 100 Yard Freestyle"))
+        assertEquals("1:18.00", labels[0][4])
+        val all = (Reports.build(session, ReportRequest(ReportKind.AWARD_LABELS, labelPlaces = null)).blocks.single() as Block.Labels).labels
+        assertEquals(listOf("1st place", "2nd place", "2nd place"), all.map { it[0] }, "ties share; the DQ gets no label")
+        assertEquals(listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "101st"), listOf(1, 2, 3, 4, 11, 12, 13, 21, 22, 101).map(Reports::ordinal))
+        assertEquals(listOf<Block>(Block.Note("There are no placed results yet.")), Reports.build(sample, ReportRequest(ReportKind.AWARD_LABELS)).blocks)
+    }
+
     @Test fun aMeetWithoutEventsSaysSo() {
         val none = MeetSession(MeetSnapshot(small.meet))
         assertEquals(listOf<Block>(Block.Note("There are no events to print.")), Reports.build(none, ReportRequest(ReportKind.HEAT_SHEET)).blocks)

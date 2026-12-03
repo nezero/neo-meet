@@ -30,7 +30,8 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePd
     var kind by remember { mutableStateOf(ReportKind.HEAT_SHEET) }
     var only by remember { mutableStateOf<Session?>(null) }
     var circle by remember { mutableStateOf(false) }
-    fun request() = ReportRequest(kind, only?.id, circle && kind == ReportKind.HEAT_SHEET)
+    var places by remember { mutableStateOf<Int?>(8) }
+    fun request() = ReportRequest(kind, only?.id, circle && kind == ReportKind.HEAT_SHEET, places)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -40,6 +41,9 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePd
                 ChoiceChips("Report", ReportKind.entries, kind, { it.title }, { kind = it })
                 if (session.sessions.isNotEmpty()) {
                     ChoiceChips("Events", listOf<Session?>(null) + session.sessions, only, { it?.let { s -> "Session ${s.number}" } ?: "Whole meet" }, { only = it })
+                }
+                if (kind == ReportKind.AWARD_LABELS) {
+                    ChoiceChips("Labels for", listOf<Int?>(3, 6, 8, null), places, { it?.let { n -> "Places 1–$n" } ?: "Every place" }, { places = it })
                 }
                 if (kind == ReportKind.HEAT_SHEET) {
                     ChoiceChips("Seeding", listOf(false, true), circle, { if (it) "Circle seed fastest 3 heats" else "Standard" }, { circle = it })
@@ -53,6 +57,7 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePd
                         ReportKind.TEAM_SCORES -> "Team standings for all events, then by gender and by age group. Always the whole meet."
                         ReportKind.ENTRIES_BY_TEAM -> "A page per team: each swimmer's events with seed times (and heat and lane once seeded), then the relays. For coaches to check."
                         ReportKind.INVOICES -> "A page per team with its entry fees and total, using the fees in meet setup."
+                        ReportKind.AWARD_LABELS -> "A label for each placed swimmer: place, name, team, event, time and meet. Printed on sheets of 3 × 10 labels (Avery 5160) on Letter paper, or 3 × 7 (Avery L7160) on A4."
                     },
                 )
             }

@@ -331,6 +331,25 @@ class Screenshots {
         }
     }
 
+    /** The top of an award label sheet, with the first three events swum. */
+    @Test fun labelsPage() {
+        val out = dir ?: return
+        out.mkdirs()
+        MeetFile.inMemory(SampleMeet.create()).use { file ->
+            val editor = MeetEditor(RepositoryStore(file.repository))
+            val events = editor.session.events.take(3).map { it.id }
+            editor.seedEvents(events, dev.neomeet.core.seeding.SeedingMethod.Standard)
+            events.forEach { id ->
+                editor.session.entriesFor(id).forEachIndexed { i, e -> editor.saveResult(e.id, SwimTime.of(1, 10 + i, 17 * i % 100), dev.neomeet.core.results.ResultStatus.OK) }
+            }
+            val report = dev.neomeet.app.reports.Reports.build(editor.session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.AWARD_LABELS, labelPlaces = 3))
+            dev.neomeet.app.PdfReport(org.apache.pdfbox.pdmodel.common.PDRectangle.LETTER).document(report).use { doc ->
+                val image = org.apache.pdfbox.rendering.PDFRenderer(doc).renderImageWithDPI(0, 100f)
+                ImageIO.write(image.getSubimage(0, 0, image.width, image.height / 3), "png", File(out, "labels-page.png"))
+            }
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

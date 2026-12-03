@@ -1,6 +1,6 @@
 # Printing and PDFs
 
-Neo Meet prints heat sheets, psych sheets, results and lane timer sheets straight to any printer, or saves them as PDF files to email, post online or print later.
+Neo Meet prints heat sheets, psych sheets, results, lane timer sheets, team scores, entry lists, invoices and award labels straight to any printer, or saves them as PDF files to email, post online or print later.
 
 ## Print or save a report
 
@@ -13,6 +13,7 @@ Neo Meet prints heat sheets, psych sheets, results and lane timer sheets straigh
    - **Team Scores**: the team standings (see [Team scores](scores.md)).
    - **Entries by Team**: each team's swimmers and their events, for coaches to check.
    - **Invoices**: what each team owes in entry fees.
+   - **Award Labels**: a sticky label for each placed swimmer.
 3. If the meet has [sessions](meet-setup.md#sessions), choose **Whole meet** or one session.
 4. For a heat sheet, choose the **Seeding**: **Standard**, or **Circle seed fastest 3 heats** (see [Heat sheets and seeding](heat-sheets.md)).
 5. Click **Print…** to choose a printer in your computer's print window, or **Save as PDF…** to choose where to save the file. A saved PDF opens straight away so you can check it.
@@ -54,6 +55,19 @@ A page per team, listing each swimmer (with their age) and their events with see
 ![The top of an invoice page](images/app/invoice-page.png)
 
 A page per team with entries, using the **Entry fees** in meet setup (see [Meet setup](meet-setup.md#meet-setup)): individual entries, relay entries, the athlete surcharge and the team fee, each with its quantity, price and amount, and the total. Every entry counts, including scratches and exhibition swims, as entry fees are usually owed once entered.
+
+## Award labels
+
+![The top of a sheet of award labels](images/app/labels-page.png)
+
+One label for each placed swimmer, in swimming order, with the place, the swimmer (or relay), their team, the event, the time, and the meet. Choose **Places 1–3**, **1–6**, **1–8** or **Every place**. Ties get a label each, with the same place. DQs and exhibition swims get none.
+
+Labels are laid out for standard label sheets:
+
+- **US Letter**: 3 columns × 10 rows (Avery 5160 / 8160 and compatible, 2⅝″ × 1″).
+- **A4**: 3 columns × 7 rows (Avery L7160 and compatible, 63.5 × 38.1 mm).
+
+> **Tip:** Print one page on plain paper first and hold it against a label sheet to check it lines up. In the print window, set the scale to 100% ("actual size"), not "fit to page".
 
 > **Note:** Reports use the Liberation Sans font, which is built in and saved inside each PDF, so the PDF looks the same on any computer. It covers Latin letters, including Central European ones (é, ñ, ß, Ł, Ş, ő…), Vietnamese, Greek and Cyrillic. Characters it doesn't have, such as Chinese, Japanese or Korean, print as `?`.
 
