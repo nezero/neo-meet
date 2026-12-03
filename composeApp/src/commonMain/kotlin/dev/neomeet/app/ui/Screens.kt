@@ -87,6 +87,17 @@ private fun RowActions(name: String, onEdit: () -> Unit, onDelete: () -> Unit) {
     IconButton(onClick = onDelete, modifier = Modifier.testTag("delete $name")) { Icon(Icons.Filled.Delete, contentDescription = "Delete $name") }
 }
 
+/** Which record's history to show. */
+sealed interface HistoryRequest {
+    val title: String
+
+    data class OfAthlete(val id: dev.neomeet.core.model.AthleteId, override val title: String) : HistoryRequest
+    data class OfEntry(val id: dev.neomeet.core.model.EntryId, override val title: String) : HistoryRequest
+}
+
+/** Shows a record's change history (the desktop app reads it from the meet file); `null` hides History buttons. */
+val LocalRecordHistory = androidx.compose.runtime.staticCompositionLocalOf<((HistoryRequest) -> Unit)?> { null }
+
 /** What a list screen is doing: nothing, adding/editing a record, or confirming a delete. */
 private sealed interface Mode<out T> {
     data object Idle : Mode<Nothing>
@@ -429,6 +440,9 @@ private fun EntryList(editor: MeetEditor, event: Event) {
                         enabled = !swum,
                         modifier = Modifier.testTag("scratch $name"),
                     ) { Text(if (session.isScratched(entry.id)) "Unscratch" else "Scratch") }
+                    LocalRecordHistory.current?.let { show ->
+                        TextButton(onClick = { show(HistoryRequest.OfEntry(entry.id, "$name in event ${event.number}")) }, modifier = Modifier.testTag("history $name")) { Text("History") }
+                    }
                     RowActions(name, onEdit = { mode = Mode.Editing(entry) }, onDelete = { mode = Mode.Deleting(entry) })
                 }
             }
@@ -636,6 +650,9 @@ private fun AthleteDetail(session: MeetSession, athlete: Athlete, modifier: Modi
     Column(modifier.verticalScroll(rememberScrollState()).testTag("athleteDetail")) {
         ScreenTitle(session.nameOf(athlete), listOfNotNull(team?.let { "${it.code} ${it.name}" }, "${if (athlete.gender == dev.neomeet.core.model.Gender.FEMALE) "Female" else "Male"}, age ${session.ageOf(athlete)}", "born ${athlete.birthDate}").joinToString(" · ")) {
             OutlinedButton(onClick = onEdit, modifier = Modifier.testTag("Edit athlete")) { Text("Edit") }
+            LocalRecordHistory.current?.let { show ->
+                TextButton(onClick = { show(HistoryRequest.OfAthlete(athlete.id, session.nameOf(athlete))) }, modifier = Modifier.testTag("Athlete history")) { Text("History") }
+            }
             TextButton(onClick = onClose) { Text("Close") }
         }
         listOfNotNull(athlete.preferredName?.let { "Goes by $it" }, athlete.registrationId?.let { "Registration $it" }).takeIf { it.isNotEmpty() }?.let {

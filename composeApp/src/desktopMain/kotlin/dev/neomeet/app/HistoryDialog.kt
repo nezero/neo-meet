@@ -100,3 +100,41 @@ fun HistoryDialog(repository: MeetRepository, onRestore: (ChangeBatch) -> Unit, 
         confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
     )
 }
+
+/**
+ * The history of one record (an athlete with their entries, or one entry): every action that changed it,
+ * newest first, with what changed.
+ */
+@Composable
+fun RecordHistoryDialog(repository: MeetRepository, title: String, changes: List<dev.neomeet.data.LoggedChange>, onClose: () -> Unit) {
+    OpenDialogs.Track()
+    val batches = remember(repository.lastBatchId()) { repository.batches().associateBy { it.id } }
+    val describer = remember(repository.lastBatchId()) { dev.neomeet.data.history.ChangeDescriber(repository.changes().map { it.change }) }
+    val groups = changes.groupBy { it.batchId }.toList().sortedByDescending { it.first }
+    AlertDialog(
+        onDismissRequest = onClose,
+        modifier = Modifier.width(720.dp),
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        title = { Text("History of $title") },
+        text = {
+            if (groups.isEmpty()) {
+                Text("No changes recorded.")
+            } else {
+                LazyColumn(Modifier.height(460.dp).fillMaxWidth().testTag("recordHistory")) {
+                    items(groups, key = { it.first }) { (batchId, inBatch) ->
+                        val b = batches[batchId]
+                        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("recordBatch $batchId")) {
+                            Text(b?.description ?: "Action $batchId", style = MaterialTheme.typography.titleSmall)
+                            b?.let {
+                                Text(listOfNotNull(historyTime(it.at), it.origin).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            inBatch.forEach { c -> Text(describer.describe(c.change), style = MaterialTheme.typography.bodySmall) }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+    )
+}

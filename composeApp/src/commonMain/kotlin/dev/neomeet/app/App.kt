@@ -84,7 +84,9 @@ fun App(
     openHelp: (String) -> Unit = {},
     /** Reading and saving CSV files (records, standards; desktop file dialogs); `null` hides import/export. */
     csvFiles: dev.neomeet.app.ui.CsvFiles? = null,
-) {
+    /** Shows a record's change history; `null` hides the History buttons. */
+    recordHistory: ((dev.neomeet.app.ui.HistoryRequest) -> Unit)? = null,
+) = androidx.compose.runtime.CompositionLocalProvider(dev.neomeet.app.ui.LocalRecordHistory provides recordHistory) {
     NeoMeetTheme {
         Surface(
             Modifier.fillMaxSize().onPreviewKeyEvent { e ->

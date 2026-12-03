@@ -849,3 +849,26 @@ class PreferencesDialogTest {
         assertTrue(closed)
     }
 }
+
+@OptIn(ExperimentalTestApi::class)
+class RecordHistoryButtonsTest {
+    @Test fun athleteAndEntryHistoryButtonsAskForTheirRecord() = runComposeUiTest {
+        MeetFile.inMemory(SampleMeet.create()).use { file ->
+            val editor = MeetEditor(RepositoryStore(file.repository))
+            val asked = mutableListOf<HistoryRequest>()
+            setContent { App(editor, recordHistory = { asked += it }) }
+            val athlete = editor.session.athletes.sortedBy { it.sortName }.first()
+            onNodeWithTag("nav Athletes").performClick()
+            onNodeWithTag("athlete ${athlete.sortName}").performClick()
+            onNodeWithTag("Athlete history").performClick()
+            assertEquals(HistoryRequest.OfAthlete(athlete.id, athlete.sortName), asked.last())
+
+            onNodeWithTag("nav Events").performClick()
+            val e1 = editor.session.events.first { it.number == 1 }
+            val entry = editor.session.entriesFor(e1.id).first()
+            val name = editor.session.swimmerName(entry.swimmer)
+            onNodeWithTag("history $name").performClick()
+            assertEquals(HistoryRequest.OfEntry(entry.id, "$name in event 1"), asked.last())
+        }
+    }
+}

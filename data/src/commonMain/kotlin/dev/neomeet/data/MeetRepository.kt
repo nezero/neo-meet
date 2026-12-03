@@ -454,6 +454,18 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     fun changesFor(recordId: String): List<LoggedChange> =
         db.changeLogQueries.changesForRecord(recordId).executeAsList().map { LoggedChange(it.seq, it.batch_id, Change.decode(it.payload)) }
 
+    /**
+     * Every change to an athlete, and to every entry (with its result) they were ever in: individually, on a
+     * relay leg or as a relay alternate, including entries deleted since. In the order they were made.
+     */
+    fun changesForAthlete(athleteId: String): List<LoggedChange> {
+        val all = changes()
+        val entryIds = all.mapNotNull { (it.change as? Change.EntrySaved)?.entry }
+            .filter { it.athleteId == athleteId || athleteId in it.legs || athleteId in it.alternates }
+            .mapTo(mutableSetOf()) { it.id }
+        return all.filter { it.change.recordId == athleteId || it.change.recordId in entryIds }
+    }
+
     /** The last batch recorded at or before [millis] (Unix ms), or `null` if the meet didn't exist yet. */
     fun lastBatchAtOrBefore(millis: Long): Long? = db.changeLogQueries.lastBatchAtOrBefore(millis).executeAsOne().last_id
 

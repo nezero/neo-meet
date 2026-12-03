@@ -138,6 +138,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         val meetFolder = controller.file?.path?.absolute()?.parent
         var editingBackupSettings by remember { mutableStateOf(false) }
         var editingPreferences by remember { mutableStateOf(false) }
+        var historyOf by remember { mutableStateOf<dev.neomeet.app.ui.HistoryRequest?>(null) }
         var printing by remember { mutableStateOf(false) }
         var showingAbout by remember { mutableStateOf(false) }
         var showingHistory by remember { mutableStateOf(false) }
@@ -264,6 +265,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     navigator = navigator,
                     windowCommands = windowCommands,
                     openHelp = { page -> UserGuide.openPage(page)?.let(controller::reportError) },
+                    recordHistory = { historyOf = it },
                     csvFiles = object : dev.neomeet.app.ui.CsvFiles {
                         override fun pickCsv(extensions: List<String>): Pair<String, String>? {
                             val dialog = FileDialog(window, "Import", FileDialog.LOAD)
@@ -301,6 +303,20 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     onOpenFolder = ::openBackupsFolder,
                     onDismiss = { restoring = null },
                 )
+            }
+        }
+
+        historyOf?.let { request ->
+            controller.file?.let { file ->
+                NeoMeetTheme {
+                    val changes = remember(request, file.repository.lastBatchId()) {
+                        when (request) {
+                            is dev.neomeet.app.ui.HistoryRequest.OfAthlete -> file.repository.changesForAthlete(request.id.value)
+                            is dev.neomeet.app.ui.HistoryRequest.OfEntry -> file.repository.changesFor(request.id.value)
+                        }
+                    }
+                    RecordHistoryDialog(file.repository, request.title, changes) { historyOf = null }
+                }
             }
         }
 

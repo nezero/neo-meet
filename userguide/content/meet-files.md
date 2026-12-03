@@ -103,6 +103,12 @@ Choose **File → Change History…**.
 - The list on the left has every action, newest first, with its time and where it was made (for example "Neo Meet 1.0.0 on CLUB-LAPTOP"). Type in **Search actions** to find one, such as an athlete's name.
 - Click an action to see exactly what it changed on the right: each entry, result or record, with names, seed times, heats and lanes.
 
+### History of one athlete or entry
+
+To see only what happened to one swimmer, select them on the **Athletes** screen and click **History** in their details. It lists every action that changed the athlete, or any entry or result of theirs (individual, relay leg or alternate, including entries deleted since), newest first, with its time and computer, and what it changed.
+
+For one entry, click **History** on its row in an event's **Entries** tab. Use these to answer questions like "who scratched this swimmer, and when?"
+
 ### Going back to an earlier point
 
 Select the last action you want to keep and click **Save a copy as it was after this…**. Choose where to save it. Neo Meet writes the meet exactly as it was right after that action to a **new file** and opens it. The meet you had open isn't changed, so nothing is lost if you pick the wrong point.
