@@ -87,3 +87,16 @@ class SessionTest {
         assertEquals(before.sessions.toSet(), diff.reversed().applyTo(after).sessions.toSet())
     }
 }
+
+class MixedRelayTest {
+    private val mixed = Event(EventId("m"), 1, EventGender.MIXED, AgeGroup.OPEN, 200, Stroke.FREESTYLE, isRelay = true)
+
+    @Test fun twoWomenAndTwoMen() {
+        val f = Gender.FEMALE
+        val m = Gender.MALE
+        assertNull(mixed.mixedRelayProblem(listOf(f, m, m, f)))
+        assertEquals("A mixed relay has two women and two men; this one has 3 and 1", mixed.mixedRelayProblem(listOf(f, f, m, f)))
+        assertNull(mixed.mixedRelayProblem(listOf(f, f, f)), "not all legs named yet")
+        assertNull(mixed.copy(gender = EventGender.FEMALE).mixedRelayProblem(listOf(f, f, f, f)))
+    }
+}

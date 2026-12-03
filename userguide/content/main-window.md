@@ -61,7 +61,7 @@ An overview of the open meet. Click **Edit meet** to change its settings (see [M
 
 - athletes who appear twice (same name; it says whether the birth dates match too);
 - two swimmers in the same heat and lane, or heats using a lane the pool no longer uses;
-- swimmers entered outside an event's age group or gender, and athletes over the entry limit;
+- swimmers entered outside an event's age group or gender, mixed relays that aren't two women and two men, and athletes over the entry limit;
 - events without entries, events not in a session (once the meet has sessions), and sessions outside the meet dates.
 
 The list updates as you fix things. Nothing is changed for you, except when you merge duplicates.

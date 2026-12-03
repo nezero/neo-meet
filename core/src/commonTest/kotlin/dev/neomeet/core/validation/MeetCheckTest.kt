@@ -61,7 +61,17 @@ class MeetCheckTest {
         )
     }
 
-    @Test fun entryLimits() {
+    @Test fun mixedRelays() {
+        val relay = Event(EventId("r"), 3, EventGender.MIXED, AgeGroup.OPEN, 200, Stroke.FREESTYLE, isRelay = true)
+        val entry = Entry(EntryId("r1"), relay.id, Swimmer.Relay(team.id, 'A', listOf(ava.id, mia.id, mia2.id, tom.id)))
+        val withRelay = meet.copy(events = meet.events + relay, entries = meet.entries + entry)
+        assertEquals(
+            listOf("Event 3: T 'A': A mixed relay has two women and two men; this one has 3 and 1"),
+            MeetCheck.check(withRelay).filterIsInstance<MeetProblem.MixedRelay>().map { it.message },
+        )
+    }
+
+    @Test fun entryLimits() {    @Test fun entryLimits() {
         val limited = meet.copy(meet = meet.meet.copy(maxIndividualEntriesPerAthlete = 1), entries = meet.entries + entry("4", ava).copy(eventId = empty.id))
         assertEquals(listOf("Adams, Ava has 2 individual events (the limit is 1)"), MeetCheck.check(limited).filterIsInstance<MeetProblem.OverEntryLimit>().map { it.message })
     }

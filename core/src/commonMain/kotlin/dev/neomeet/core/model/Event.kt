@@ -37,6 +37,16 @@ data class Event(
 
     val legDistance: Int get() = if (isRelay) distance / 4 else distance
 
+    /**
+     * For a mixed relay, why its legs' genders aren't the usual two women and two men, or `null` if they
+     * are (or the event isn't a mixed relay, or not all four legs are named yet).
+     */
+    fun mixedRelayProblem(legGenders: List<Gender>): String? {
+        if (!isRelay || gender != EventGender.MIXED || legGenders.size != 4) return null
+        val women = legGenders.count { it == Gender.FEMALE }
+        return if (women == 2) null else "A mixed relay has two women and two men; this one has $women and ${4 - women}"
+    }
+
     val genderLabel: String
         get() = when (gender) {
             EventGender.MIXED -> "Mixed"

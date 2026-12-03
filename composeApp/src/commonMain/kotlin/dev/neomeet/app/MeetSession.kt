@@ -165,12 +165,13 @@ class MeetSession(
                 else -> null
             }
         }
-        val limit = meet.maxRelaysPerAthlete ?: return fit
+        val mixed = listOfNotNull(event.mixedRelayProblem(relay.legs.mapNotNull { athlete(it)?.gender }))
+        val limit = meet.maxRelaysPerAthlete ?: return fit + mixed
         val overLimit = relay.legs.mapNotNull(::athlete).mapNotNull { a ->
             val others = entries.count { it.id != editing && (it.swimmer as? Swimmer.Relay)?.legs?.contains(a.id) == true }
             if (others >= limit) "${a.displayName} already swims the maximum of $limit relays" else null
         }
-        return fit + overLimit
+        return fit + mixed + overLimit
     }
 
     /** "Adams, Chen, Diaz, Evans" with alternates in brackets, or `null` if none are named. */
