@@ -113,7 +113,8 @@ class MeetSession(
     fun ranked(eventId: EventId): List<dev.neomeet.core.results.RankedResult> {
         val event = event(eventId)
         if (event != null && event.isCombined) return rankedGroups(eventId).flatMap { it.ranked }
-        if (event != null && event.round == dev.neomeet.core.model.Round.FINAL && event.finalHeats > 1 && isSeeded(eventId)) {
+        // Several finals rank by final; a bonus heat (heat 1, exhibition swims) comes last, unplaced.
+        if (event != null && event.round == dev.neomeet.core.model.Round.FINAL && (event.finalHeats > 1 || event.bonusHeat) && isSeeded(eventId)) {
             val perHeat = entriesFor(eventId).filter { it.isSeeded }.groupingBy { it.heat!! }.eachCount()
             return dev.neomeet.core.results.Ranker.rankByFinal(resultsFor(eventId), { it.entry.heat }, { perHeat[it] ?: 0 })
         }
@@ -178,7 +179,17 @@ class MeetSession(
     }
 
     /** "A final", "B final"… for a finals event with several final heats, else "Heat 2 of 3". */
-    fun heatLabel(event: Event, heat: Int, heatCount: Int): String = when {
+    fun heatLabel(event: Event, heat: Int, heatCount: Int): String {
+        if (!hasBonusHeat(event)) return heatLabel(event, heat, heatCount, 0)
+        return if (heat == 1) "Bonus heat" else heatLabel(event, heat - 1, heatCount - 1, 1)
+    }
+
+    /** Whether [event]'s finals are seeded with a bonus heat (heat 1, of exhibition swims). */
+    fun hasBonusHeat(event: Event): Boolean =
+        event.round == dev.neomeet.core.model.Round.FINAL && event.bonusHeat && entriesFor(event.id).any { it.heat == 1 && it.exhibition }
+
+    private fun heatLabel(event: Event, heat: Int, heatCount: Int, bonus: Int): String = when {
+        event.round == dev.neomeet.core.model.Round.FINAL && heatCount == 1 && bonus > 0 -> "Final"
         event.round == dev.neomeet.core.model.Round.FINAL && event.finalHeats > 1 && heatCount <= event.finalHeats -> "${'A' + (heatCount - heat)} final"
         event.round == dev.neomeet.core.model.Round.SEMI_FINAL && heatCount > 1 -> "Semi-final $heat of $heatCount"
         else -> "Heat $heat of $heatCount"
@@ -446,6 +457,7 @@ class MeetSession(
         is EntryProblem.SessionEntryLimitExceeded -> "${athlete.displayName} already has the maximum of $limit individual events in $session"
         is EntryProblem.NoQualifyingTime -> "This event has a qualifying time of ${qualifyingTime.format()} and the entry has no time"
         is EntryProblem.SlowerThanQualifyingTime -> "The seed time (${seedTime.format()} in ${meet.course.name}) is slower than the qualifying time of ${qualifyingTime.format()}"
+        is EntryProblem.NotSlowerThanCutoff -> "The seed time (${seedTime.format()} in ${meet.course.name}) isn't slower than the event's cut-off of ${cutoffTime.format()}"
         is EntryProblem.AlreadyEntered -> "${athlete.displayName} is already entered in event $eventNumber"
         is EntryProblem.RelayEventForIndividual -> "Event $eventNumber is a relay"
     }

@@ -55,11 +55,11 @@ object TestData {
 
     val free100 = Event(EventId("e1"), 1, EventGender.FEMALE, AgeGroup.range(11, 12), 100, Stroke.FREESTYLE, qualifyingTime = SwimTime.parse("1:20.00"), checkInRequired = true, official = true, fastestHeatFirst = true, exhibitionsInSlowHeats = true, pointsFactor = 2,
         circleHeats = 2, excludedLanes = setOf(1, 8), alternateLanes = true, seedAgeGroups = listOf(AgeGroup.range(11, 11), AgeGroup.andOver(12)))
-    val back50 = Event(EventId("e2"), 2, EventGender.MALE, AgeGroup.andOver(13), 50, Stroke.BACKSTROKE, round = Round.PRELIM)
+    val back50 = Event(EventId("e2"), 2, EventGender.MALE, AgeGroup.andOver(13), 50, Stroke.BACKSTROKE, round = Round.PRELIM, cutoffTime = SwimTime.parse("28.50"))
     /** A combined event: girls and boys, 9-10 and 11-12, placed separately. */
     val combinedFly = Event(EventId("e4"), 4, EventGender.MIXED, AgeGroup.range(9, 12), 50, Stroke.BUTTERFLY, resultsByGender = true, resultAgeGroups = listOf(AgeGroup.range(9, 10), AgeGroup.range(11, 12)))
-    /** Finals of event 2, with A and B finals. */
-    val back50Final = Event(EventId("e2f"), 2, EventGender.MALE, AgeGroup.andOver(13), 50, Stroke.BACKSTROKE, round = Round.FINAL, finalHeats = 2)
+    /** Finals of event 2, with A and B finals and a bonus heat. */
+    val back50Final = Event(EventId("e2f"), 2, EventGender.MALE, AgeGroup.andOver(13), 50, Stroke.BACKSTROKE, round = Round.FINAL, finalHeats = 2, bonusHeat = true)
     val medleyRelay = Event(EventId("e3"), 3, EventGender.FEMALE, AgeGroup.andUnder(12), 200, Stroke.MEDLEY, isRelay = true)
 
     val avaFree = Entry(EntryId("n1"), free100.id, Swimmer.Individual(ava.id, sharks.id), SwimTime.parse("1:05.32"), checkedIn = true, late = true)

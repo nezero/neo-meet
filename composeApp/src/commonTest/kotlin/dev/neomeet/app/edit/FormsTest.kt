@@ -479,6 +479,21 @@ class EventSeedingRulesFormTest {
         assertEquals(listOf("Girls 9-10", "Girls 11-12"), girls.resultGroups.map { it.label })
     }
 
+    @Test fun cutoffAndBonusHeat() {
+        val id = dev.neomeet.core.model.EventId("e")
+        val form = EventForm(number = "5", distance = "100", qualifyingTime = "1:20.00", cutoffTime = "1:05.00")
+        val event = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.validate(id, Course.SCY)).value
+        assertEquals(SwimTime.parse("1:05.00"), event.cutoffTime)
+        assertEquals(FormResult.Valid(event), EventForm.of(event).validate(id, Course.SCY))
+        val errors = { f: EventForm -> assertIs<FormResult.Invalid>(f.validate(id, Course.SCY)).errors[EventForm.CUTOFF_FIELD] }
+        assertEquals("Not a valid time. Type it like 1:05.39, or leave blank", errors(form.copy(cutoffTime = "fast")))
+        assertEquals("The cut-off must be faster than the qualifying time (1:20.00)", errors(form.copy(cutoffTime = "1:25.00")))
+        // Bonus heats are for finals only; cut-offs for individual events.
+        assertEquals(false, assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(bonusHeat = true).validate(id, Course.SCY)).value.bonusHeat)
+        assertEquals(true, assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(bonusHeat = true, round = Round.FINAL).validate(id, Course.SCY)).value.bonusHeat)
+        assertEquals(null, assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(isRelay = true, distance = "200").validate(id, Course.SCY)).value.cutoffTime)
+    }
+
     @Test fun pointsFactorRoundTrips() {
         val event = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(EventForm(number = "5", distance = "200", pointsFactor = 2).validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY)).value
         assertEquals(2, event.pointsFactor)

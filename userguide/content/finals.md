@@ -25,6 +25,15 @@ When every prelims swim has a result (a time, or NS, DQ and so on), select the p
 
 Until the finals have results you can **Reseed finals**, for example after correcting a prelims time.
 
+### Bonus heat
+
+A bonus heat gives the next fastest swimmers after the finalists one more swim, for a time only. To have one, edit the finals event (select it on the **Events** screen and click **Edit**) and choose **Bonus heat for the next fastest**. Then **Seed finals** also:
+
+- takes the swimmers placed right after the finalists in the prelims (or semi-finals), as many as the pool has lanes;
+- seeds them in **heat 1**, called **Bonus heat**, before the finals.
+
+Bonus heat swims are exhibition swims: they get a time but no place and no team points, and they're listed after the finalists in the results. If nobody is left after the finalists, there's no bonus heat.
+
 ### Semi-finals
 
 With semi-finals, there are two steps instead of one:

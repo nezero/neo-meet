@@ -29,6 +29,9 @@ CREATE TABLE event (
     -- Added in schema 24: combined events, results by gender (1 / 0 / NULL) and by age group ("9-10;11-12").
     results_by_gender INTEGER,
     result_age_groups TEXT,
+    -- Added in schema 26: "slower than" cut-off in hundredths (NULL = none), and a bonus heat in finals (1, or 0 / NULL).
+    cutoff_time INTEGER,
+    bonus_heat INTEGER,
     -- Prelims and finals of the same event share a number.
     UNIQUE (number, round)
 );
@@ -37,8 +40,8 @@ selectAll:
 SELECT * FROM event ORDER BY number, round;
 
 upsert:
-INSERT INTO event (id, number, gender, min_age, max_age, distance, stroke, is_relay, round, qualifying_time, final_heats, check_in, official, fastest_first, exhibition_slow, points_factor, circle_heats, excluded_lanes, alternate_lanes, seed_age_groups, results_by_gender, result_age_groups)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO event (id, number, gender, min_age, max_age, distance, stroke, is_relay, round, qualifying_time, final_heats, check_in, official, fastest_first, exhibition_slow, points_factor, circle_heats, excluded_lanes, alternate_lanes, seed_age_groups, results_by_gender, result_age_groups, cutoff_time, bonus_heat)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     number = excluded.number,
     gender = excluded.gender,
@@ -60,7 +63,9 @@ ON CONFLICT (id) DO UPDATE SET
     alternate_lanes = excluded.alternate_lanes,
     seed_age_groups = excluded.seed_age_groups,
     results_by_gender = excluded.results_by_gender,
-    result_age_groups = excluded.result_age_groups;
+    result_age_groups = excluded.result_age_groups,
+    cutoff_time = excluded.cutoff_time,
+    bonus_heat = excluded.bonus_heat;
 
 delete:
 DELETE FROM event WHERE id = ?;

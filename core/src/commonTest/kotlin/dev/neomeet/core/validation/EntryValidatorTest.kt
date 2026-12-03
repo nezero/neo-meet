@@ -81,6 +81,13 @@ class EntryValidatorTest {
         assertEquals(emptyList(), validator.validate(twelveYearOldGirl, e, t("1:10.00")))
     }
 
+    @Test fun cutoffTimeMeansSlowerThan() {
+        val e = event(qualifyingTime = t("1:10.00")).copy(cutoffTime = t("1:00.00"))
+        assertEquals(listOf(EntryProblem.NotSlowerThanCutoff(t("1:00.00"), t("1:00.00"))), validator.validate(twelveYearOldGirl, e, t("1:00.00")))
+        assertEquals(emptyList(), validator.validate(twelveYearOldGirl, e, t("1:00.01")))
+        assertEquals(emptyList(), validator.validate(twelveYearOldGirl, e.copy(qualifyingTime = null), null), "NT is slower than any cut-off")
+    }
+
     @Test fun qualifyingTimeNotMet() {
         val e = event(qualifyingTime = t("1:10.00"))
         assertEquals(

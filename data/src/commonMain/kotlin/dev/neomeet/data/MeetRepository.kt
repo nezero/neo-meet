@@ -248,6 +248,8 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             seed_age_groups = event.seedAgeGroups.takeIf { it.isNotEmpty() }?.let(AgeGroup::listCode),
             results_by_gender = event.resultsByGender.toLong(),
             result_age_groups = event.resultAgeGroups.takeIf { it.isNotEmpty() }?.let(AgeGroup::listCode),
+            cutoff_time = event.cutoffTime?.hundredths?.toLong(),
+            bonus_heat = event.bonusHeat.toLong(),
         )
     }
 
@@ -599,6 +601,8 @@ private fun EventRow.toDomain() = Event(
     seedAgeGroups = AgeGroup.parseListCode(seed_age_groups),
     resultsByGender = results_by_gender == 1L,
     resultAgeGroups = AgeGroup.parseListCode(result_age_groups),
+    cutoffTime = cutoff_time?.let { SwimTime(it.toInt()) },
+    bonusHeat = bonus_heat == 1L,
 )
 
 private fun EntryRow.toDomain(legs: List<AthleteId>, alternates: List<AthleteId>) = Entry(

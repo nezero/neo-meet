@@ -417,8 +417,8 @@ class MeetEditor(
         if (prelims.round != dev.neomeet.core.model.Round.PRELIM) return "Only prelims events have finals"
         if (session.finalsOf(prelims) != null) return "Event ${prelims.number} already has finals"
         if (withSemis && session.semisOf(prelims) != null) return "Event ${prelims.number} already has semi-finals"
-        val finals = prelims.copy(id = newEventId(), round = dev.neomeet.core.model.Round.FINAL, finalHeats = finalHeats, qualifyingTime = null)
-        val semis = prelims.copy(id = newEventId(), round = dev.neomeet.core.model.Round.SEMI_FINAL, finalHeats = 1, qualifyingTime = null)
+        val finals = prelims.copy(id = newEventId(), round = dev.neomeet.core.model.Round.FINAL, finalHeats = finalHeats, qualifyingTime = null, cutoffTime = null)
+        val semis = prelims.copy(id = newEventId(), round = dev.neomeet.core.model.Round.SEMI_FINAL, finalHeats = 1, qualifyingTime = null, cutoffTime = null)
         return write(if (withSemis) "Create semi-finals and finals of event ${prelims.number}" else "Create finals of event ${prelims.number}") {
             if (withSemis) store.saveEvent(semis)
             store.saveEvent(finals)
@@ -496,11 +496,26 @@ class MeetEditor(
                 exhibition = false, heat = null, lane = null,
             )
         }
-        val heats = dev.neomeet.core.seeding.Seeder(session.poolFor(finals), minimumFirstHeatSize = 0, random = kotlin.random.Random(finals.id.hashCode()))
-            .seed(entries, dev.neomeet.core.seeding.SeedingMethod.Standard)
+        val seeder = dev.neomeet.core.seeding.Seeder(session.poolFor(finals), minimumFirstHeatSize = 0, random = kotlin.random.Random(finals.id.hashCode()))
+        var seeded = seeder.seed(entries, dev.neomeet.core.seeding.SeedingMethod.Standard).assigned()
+        if (finals.bonusHeat) {
+            // The next fastest swimmers after the finalists swim a bonus heat first (heat 1), for a time only.
+            val inFinals = finalists.map { it.result.entry.id }.toSet()
+            val bonus = session.ranked(source.id).filter { it.place != null && it.result.entry.id !in inFinals }.sortedBy { it.place }
+                .take(session.poolFor(finals).usableLanes.size)
+                .map { ranked ->
+                    ranked.result.entry.copy(
+                        id = newEntryId(), eventId = finals.id, seedTime = ranked.result.time, seedCourse = null,
+                        exhibition = true, heat = null, lane = null,
+                    )
+                }
+            if (bonus.isNotEmpty()) {
+                seeded = seeder.seed(bonus, dev.neomeet.core.seeding.SeedingMethod.Standard).assigned() + seeded.map { it.copy(heat = it.heat!! + 1) }
+            }
+        }
         return write("Seed finals of event ${prelims.number}") {
             session.entriesFor(finals.id).forEach { store.deleteEntry(it.id) }
-            heats.assigned().forEach(store::saveEntry)
+            seeded.forEach(store::saveEntry)
         }
     }
 
@@ -511,7 +526,7 @@ class MeetEditor(
         val tied = session.finalsBubbleTie(prelims)
         if (tied.isEmpty()) return "Nobody is tied for the last place in the finals of event ${prelims.number}"
         if (session.swimOffOf(prelims) != null) return "Event ${prelims.number} already has a swim-off"
-        val swimOff = prelims.copy(id = newEventId(), round = dev.neomeet.core.model.Round.SWIM_OFF, qualifyingTime = null, finalHeats = 1)
+        val swimOff = prelims.copy(id = newEventId(), round = dev.neomeet.core.model.Round.SWIM_OFF, qualifyingTime = null, cutoffTime = null, finalHeats = 1)
         val entries = tied.map { e ->
             e.copy(id = newEntryId(), eventId = swimOff.id, seedTime = session.resultOf(e.id)?.time, seedCourse = null, exhibition = false, heat = null, lane = null)
         }

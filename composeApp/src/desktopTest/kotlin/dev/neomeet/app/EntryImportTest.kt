@@ -282,6 +282,46 @@ class FinalsTest {
         assertNull(file.verifyHistory())
     }
 
+    @Test fun bonusHeatSwimsBeforeTheFinalsForATimeOnly() {
+        val prelims = swumPrelims()
+        assertNull(editor.createFinals(prelims.id, 1))
+        assertNull(editor.saveEvent(session.finalsOf(prelims)!!.copy(bonusHeat = true)))
+        val finals = session.finalsOf(prelims)!!
+        assertNull(editor.seedFinals(prelims.id))
+        val heats = session.heats(finals.id)
+        assertEquals(listOf(8, 8), heats.map { it.size }, "a bonus heat of the next 8, then the final")
+        assertTrue(heats[0].lanes.all { it.entry.exhibition } && heats[1].lanes.none { it.entry.exhibition })
+        assertTrue(heats[0].lanes.minOf { it.entry.seedTime!! } > heats[1].lanes.maxOf { it.entry.seedTime!! }, "places 9-16 of the prelims")
+        assertEquals("Bonus heat", session.heatLabel(finals, 1, 2))
+        assertEquals("Final", session.heatLabel(finals, 2, 2))
+        // A bonus swim faster than the final still takes no place or points.
+        heats[0].lanes.forEachIndexed { i, l -> editor.saveResult(l.entry.id, SwimTime.of(0, 40 + i), ok) }
+        heats[1].lanes.forEachIndexed { i, l -> editor.saveResult(l.entry.id, SwimTime.of(0, 50 + i), ok) }
+        val ranked = session.ranked(finals.id)
+        assertEquals((1..8).toList() + List(8) { null }, ranked.map { it.place })
+        assertTrue(session.pointsOf(finals.id).filterKeys { id -> heats[0].lanes.any { it.entry.id == id } }.values.all { it == 0.0 })
+        // With A and B finals, the bonus heat follows the B final.
+        val two = session.event(finals.id)!!.copy(finalHeats = 2)
+        assertEquals("Bonus heat", session.heatLabel(two, 1, 3))
+        assertEquals("B final", session.heatLabel(two, 2, 3))
+        assertEquals("A final", session.heatLabel(two, 3, 3))
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun cutoffTimeWarnsFastEntries() {
+        val e = session.events.first { !it.isRelay }
+        assertNull(editor.saveEvent(e.copy(cutoffTime = SwimTime.parse("40.00"))))
+        val athlete = session.athletes.first { session.isEligible(it, e) }
+        val warnings = { seed: String? -> session.entryWarnings(athlete.id, e.id, seed?.let(SwimTime::parse), null) }
+        assertTrue(warnings("39.99").any { "isn't slower than the event's cut-off of 40.00" in it })
+        assertTrue(warnings("40.00").any { "cut-off" in it }, "at the cut-off is too fast")
+        assertTrue(warnings("40.01").none { "cut-off" in it })
+        assertTrue(warnings(null).none { "cut-off" in it }, "NT is fine")
+        val heading = dev.neomeet.app.reports.Reports.build(session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.PSYCH_SHEET))
+            .blocks.filterIsInstance<dev.neomeet.app.reports.Block.Heading>().first { it.text.startsWith("Event ${e.number} ") }
+        assertTrue("Slower than 40.00" in heading.detail.orEmpty())
+    }
+
     @Test fun prelimsSemiFinalsAndFinals() {
         val prelims = swumPrelims()
         assertNull(editor.createFinals(prelims.id, 1, withSemis = true))

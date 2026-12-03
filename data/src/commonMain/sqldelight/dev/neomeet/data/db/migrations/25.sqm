@@ -1,0 +1,4 @@
+-- Version 25 → 26: "slower than" cut-off times and bonus heats.
+
+ALTER TABLE event ADD COLUMN cutoff_time INTEGER;
+ALTER TABLE event ADD COLUMN bonus_heat INTEGER;

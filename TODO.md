@@ -108,12 +108,12 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Event bulk create ("add 8&U, 9-10, 11-12, 13-14 for 50/100 of every stroke"): `EventSeries`, Events → Add several events at once
 - [x] **P0** Rounds: timed finals, prelims → finals, prelims → semis → finals, with automatic finals events (Create finals [with semi-finals], Seed semi-finals, Seed finals)
 - [x] **P0** Final formats: A final only; A/B; A/B/C (places by final; schema v9 `final_heats`)
-- [ ] **P2** Bonus heats (a separate heat for swimmers outside the finals)
+- [x] **P2** Bonus heats (a separate heat for swimmers outside the finals): `Event.bonusHeat` (schema v26), seeded by `seedFinals` as exhibition swims in heat 1
 - [x] **P1** Combined events: several age groups or genders swim together, scored separately (timed finals; `Event.resultsByGender`/`resultAgeGroups`, schema v24)
 - [x] **P2** Combined relays (Masters relays placed by summed-age group; oldest swimmer outside Masters; `Event.relayResultGroup`)
 - [ ] **P2** Combined prelims/finals (groups in finals)
 - [x] **P1** Per-event seeding rules: heats order (fast→slow vs slow→fast), circle-seeded heats count, lane exclusions (schema v18, v22)
-- [ ] **P1** Per-event qualifying and bonus time standards, cut-off ("slower than") times. Done: time standard sets (schema v16, Meet → Time standards, CSV) shown on the Run screen, results, heat and psych sheets; per-event qualifying time; to do: bonus standards and "slower than" cut-offs
+- [ ] **P1** Per-event qualifying and bonus time standards, cut-off ("slower than") times. Done: time standard sets (schema v16, Meet → Time standards, CSV) shown on the Run screen, results, heat and psych sheets; per-event qualifying time; "slower than" cut-offs (`Event.cutoffTime`, schema v26, an entry warning); to do: bonus standards
 - [x] **P1** Event-level scoring overrides (non-scoring events, double points) (`Event.pointsFactor`, schema v19)
 - [ ] **P2** Diving events: 1 m / 3 m, number of dives, judges count, DD tables, diving scoring sheets
 - [ ] **P2** Para classifications (S/SB/SM 1-14), multi-class events, points-based results

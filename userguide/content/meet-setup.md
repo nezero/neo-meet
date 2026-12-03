@@ -130,6 +130,7 @@ Go to the **Events** screen.
 | Minimum age, Maximum age | Leave **Minimum age** empty for "& Under" events, **Maximum age** empty for "& Over", and both empty for an open event. |
 | Round | Timed Finals, Preliminaries, Semi-Finals, Finals or Swim-off. For prelims and finals, see [Prelims and finals](finals.md). |
 | Finals | Finals only: **A final**, **A and B finals** or **A, B and C finals**. |
+| Bonus heat | Finals only: **No bonus heat**, or **Bonus heat for the next fastest** swimmers after the finalists, swum first for a time only (see [Bonus heat](finals.md#bonus-heat)). |
 | Heat order | Timed finals and prelims: **Slowest heat first** (usual) or **Fastest heat first** (heat 1 is the fastest, as often in distance events). See [Seeding rules](heat-sheets.md#seeding-rules). |
 | Exhibition swims | Timed finals and prelims: **Seeded by time**, or **In the slowest heats** whatever their seed time. |
 | Circle seeding | Timed finals and prelims: **As chosen when seeding**, **Never**, or always circle-seed the fastest 1 to 4 heats. |
@@ -141,6 +142,7 @@ Go to the **Events** screen.
 | Team points | **Normal points**, **Doesn't score** or **Double points** for this event (see [Team scores](scores.md#how-points-are-worked-out)). |
 | Check-in | **Swimmers must check in to be seeded** for positive check-in (see [Positive check-in](entries.md#positive-check-in)), or **No check-in**. |
 | Qualifying time | Optional. Entries slower than this time get a warning (see [Entries](entries.md#warnings)). Type it like `1:05.39`. |
+| Slower than | Individual events, optional: a cut-off for events meant for slower swimmers, such as a B-C meet. Entries at or under this time get a warning. It must be faster than the qualifying time. Heat sheets, psych sheets and results print it under the event's name. |
 
 As you fill in the window, the line **Shown as:** at the bottom shows the event's full name. When you save, the new event is selected in the list, which scrolls to show it.
 

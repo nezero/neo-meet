@@ -228,6 +228,7 @@ fun EventDialog(editor: MeetEditor, event: Event?, onClose: () -> Unit, onSaved:
         ChoiceChips("Round", Round.entries, form.round, { it.label }, { form = form.copy(round = it) })
         if (form.round == Round.FINAL) {
             ChoiceChips("Finals", (1..Event.MAX_FINAL_HEATS).toList(), form.finalHeats, Event::finalsLabel, { form = form.copy(finalHeats = it) })
+            ChoiceChips("Bonus heat", listOf(false, true), form.bonusHeat, { if (it) "Bonus heat for the next fastest" else "No bonus heat" }, { form = form.copy(bonusHeat = it) })
         }
         if (form.round == Round.TIMED_FINAL || form.round == Round.PRELIM) {
             ChoiceChips("Heat order", listOf(false, true), form.fastestHeatFirst, { if (it) "Fastest heat first" else "Slowest heat first" }, { form = form.copy(fastestHeatFirst = it) })
@@ -252,6 +253,10 @@ fun EventDialog(editor: MeetEditor, event: Event?, onClose: () -> Unit, onSaved:
         ChoiceChips("Team points", listOf(1, 0, 2), form.pointsFactor, Event::pointsFactorLabel, { form = form.copy(pointsFactor = it) })
         ChoiceChips("Check-in", listOf(false, true), form.checkInRequired, { if (it) "Swimmers must check in to be seeded" else "No check-in" }, { form = form.copy(checkInRequired = it) })
         FormField("Qualifying time", form.qualifyingTime, { form = form.copy(qualifyingTime = it) }, state[EventForm.QUALIFYING_FIELD], ::save, hint = "None")
+        if (!form.isRelay) {
+            FormField("Slower than", form.cutoffTime, { form = form.copy(cutoffTime = it) }, state[EventForm.CUTOFF_FIELD], ::save,
+                hint = "None. Entries at or under this time get a warning")
+        }
         (form.validate(id, course) as? FormResult.Valid)?.let { valid ->
             Hint("Shown as: ${valid.value.title(course)}", Modifier.testTag("eventPreview"))
             valid.value.resultGroups.takeIf { it.isNotEmpty() }?.let { groups ->

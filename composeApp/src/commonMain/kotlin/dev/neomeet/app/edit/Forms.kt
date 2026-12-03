@@ -420,6 +420,10 @@ data class EventForm(
     val resultsByGender: Boolean = false,
     /** Combined event: age groups placed separately, e.g. `9-10, 11-12`. */
     val resultAgeGroups: String = "",
+    /** "Slower than" cut-off, individual events; blank or NT = none. */
+    val cutoffTime: String = "",
+    /** Finals only: a bonus heat for the next fastest swimmers. */
+    val bonusHeat: Boolean = false,
 ) {
     /** @param course the meet's course; distances must be whole lengths of that pool. */
     fun validate(id: EventId, course: Course): FormResult<Event> {
@@ -434,6 +438,11 @@ data class EventForm(
             p.add(QUALIFYING_FIELD, "Not a valid time. Type it like 1:05.39, or leave blank")
             null
         }
+        val cutoff = SwimTime.parseSeed(cutoffTime).getOrElse {
+            p.add(CUTOFF_FIELD, "Not a valid time. Type it like 1:05.39, or leave blank")
+            null
+        }
+        if (cutoff != null && qt != null && !isRelay && cutoff >= qt) p.add(CUTOFF_FIELD, "The cut-off must be faster than the qualifying time (${qt.format()})")
         val lanes = excludedLanes.split(',', ' ', ';').filter { it.isNotBlank() }.map { it.toIntOrNull() }
         if (lanes.any { it == null || it !in 0..12 }) p.add(LANES_FIELD, "List lane numbers separated by commas, like 1, 8")
         val groupTexts = seedAgeGroups.split(',', ';').filter { it.isNotBlank() }
@@ -457,7 +466,8 @@ data class EventForm(
             fastestHeatFirst = fastestHeatFirst && firstRound, exhibitionsInSlowHeats = exhibitionsInSlowHeats && firstRound, pointsFactor = pointsFactor,
             circleHeats = circleHeats.takeIf { firstRound }, excludedLanes = lanes.filterNotNull().toSet(), alternateLanes = alternateLanes,
             seedAgeGroups = if (firstRound && !isRelay) groups.filterNotNull() else emptyList(),
-            resultsByGender = resultsByGender && combinable && gender == EventGender.MIXED, resultAgeGroups = resultGroups.filterNotNull()) }
+            resultsByGender = resultsByGender && combinable && gender == EventGender.MIXED, resultAgeGroups = resultGroups.filterNotNull(),
+            cutoffTime = cutoff.takeIf { !isRelay }, bonusHeat = bonusHeat && round == Round.FINAL) }
     }
 
     companion object {
@@ -469,6 +479,7 @@ data class EventForm(
         const val LANES_FIELD = "excludedLanes"
         const val AGE_GROUPS_FIELD = "seedAgeGroups"
         const val RESULT_GROUPS_FIELD = "resultAgeGroups"
+        const val CUTOFF_FIELD = "cutoffTime"
 
         fun of(event: Event) = EventForm(
             number = event.number.toString(),
@@ -491,6 +502,8 @@ data class EventForm(
             seedAgeGroups = event.seedAgeGroups.joinToString(", ") { it.label },
             resultsByGender = event.resultsByGender,
             resultAgeGroups = event.resultAgeGroups.joinToString(", ") { it.label },
+            cutoffTime = event.cutoffTime?.format() ?: "",
+            bonusHeat = event.bonusHeat,
         )
 
         /** A blank form for a new event, numbered after the last one. */

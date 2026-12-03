@@ -109,6 +109,7 @@ object Reports {
         val detail = listOfNotNull(
             event.round.takeIf { it != Round.TIMED_FINAL }?.label,
             event.qualifyingTime?.let { "Qualifying time ${it.format()}" },
+            event.cutoffTime?.let { "Slower than ${it.format()}" },
             "Not seeded yet".takeIf { preview },
         ).joinToString(" · ").ifEmpty { null }
         return Block.Heading("Event ${event.number}  ${event.title(session.meet.course)}", detail)

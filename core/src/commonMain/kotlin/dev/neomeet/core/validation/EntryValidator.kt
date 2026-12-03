@@ -22,6 +22,7 @@ sealed interface EntryProblem {
     data class SessionEntryLimitExceeded(val limit: Int, val session: String) : EntryProblem
     data class NoQualifyingTime(val qualifyingTime: SwimTime) : EntryProblem
     data class SlowerThanQualifyingTime(val seedTime: SwimTime, val qualifyingTime: SwimTime) : EntryProblem
+    data class NotSlowerThanCutoff(val seedTime: SwimTime, val cutoffTime: SwimTime) : EntryProblem
 }
 
 /** Checks whether an athlete may be entered in an individual event. */
@@ -74,6 +75,13 @@ class EntryValidator(
             } else {
                 val converted = converter.convert(seedTime, event.distanceIn(seedCourse), event.stroke, seedCourse, meet.course)
                 if (converted > standard) add(EntryProblem.SlowerThanQualifyingTime(converted, standard))
+            }
+        }
+        // A "slower than" event: the swimmer mustn't have made the cut-off already.
+        event.cutoffTime?.let { cutoff ->
+            if (seedTime != null) {
+                val converted = converter.convert(seedTime, event.distanceIn(seedCourse), event.stroke, seedCourse, meet.course)
+                if (converted <= cutoff) add(EntryProblem.NotSlowerThanCutoff(converted, cutoff))
             }
         }
     }

@@ -60,6 +60,16 @@ data class Event(
      * relay goes by its oldest swimmer, or in a Masters meet by the swimmers' summed age). See [resultGroups].
      */
     val resultAgeGroups: List<AgeGroup> = emptyList(),
+    /**
+     * "Slower than" cut-off: entries must be slower than this (in the meet's course), e.g. a B-C meet
+     * that A-time swimmers can't enter. A seed time at or under it gets a warning; NT is fine.
+     */
+    val cutoffTime: SwimTime? = null,
+    /**
+     * Finals only: a bonus heat for the next fastest swimmers after the finalists, swum before the finals.
+     * They swim for a time, not a place: they're seeded as exhibition swims.
+     */
+    val bonusHeat: Boolean = false,
 ) {
     init {
         require(circleHeats == null || circleHeats in 0..MAX_CIRCLE_HEATS) { "Circle-seeded heats must be 0 to $MAX_CIRCLE_HEATS" }
