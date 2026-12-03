@@ -14,6 +14,14 @@ CREATE TABLE split (
     PRIMARY KEY (entry_id, idx)
 );
 
+-- Backup watch times from the lane timers (added in schema 10).
+CREATE TABLE watch_time (
+    entry_id TEXT NOT NULL REFERENCES result (entry_id) ON DELETE CASCADE,
+    idx INTEGER NOT NULL CHECK (idx BETWEEN 0 AND 2),
+    time INTEGER NOT NULL CHECK (time >= 0),
+    PRIMARY KEY (entry_id, idx)
+);
+
 selectAll:
 SELECT * FROM result ORDER BY entry_id;
 
@@ -23,6 +31,15 @@ SELECT * FROM split ORDER BY entry_id, idx;
 upsert:
 INSERT INTO result (entry_id, time, status, dq_reason) VALUES (?, ?, ?, ?)
 ON CONFLICT (entry_id) DO UPDATE SET time = excluded.time, status = excluded.status, dq_reason = excluded.dq_reason;
+
+selectAllWatches:
+SELECT * FROM watch_time ORDER BY entry_id, idx;
+
+deleteWatches:
+DELETE FROM watch_time WHERE entry_id = ?;
+
+insertWatch:
+INSERT INTO watch_time (entry_id, idx, time) VALUES (?, ?, ?);
 
 deleteSplits:
 DELETE FROM split WHERE entry_id = ?;

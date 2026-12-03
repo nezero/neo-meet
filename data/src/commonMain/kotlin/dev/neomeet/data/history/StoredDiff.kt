@@ -71,6 +71,7 @@ data class StoredResult(val entry: EntryRecord, val result: ResultRecord) {
         status = ResultStatus.valueOf(result.status),
         splits = result.splits.map(::SwimTime),
         dqReason = result.dqReason,
+        watches = result.watches.map(::SwimTime),
     )
 
     companion object {

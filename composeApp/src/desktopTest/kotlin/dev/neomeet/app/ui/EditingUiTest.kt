@@ -314,6 +314,35 @@ class EditingUiTest {
         assertEquals(8, file.repository.entries().count { it.eventId == finals.id && it.isSeeded })
     }
 
+    @Test fun watchTimesGiveTheOfficialTime() = withApp { file, editor ->
+        val e1 = dev.neomeet.core.model.EventId("E1")
+        runOnIdle { editor.seedEvents(listOf(e1), dev.neomeet.core.seeding.SeedingMethod.Standard) }
+        onNodeWithTag("nav Run").performClick()
+        onNodeWithTag("watchMode").performClick()
+        val lanes = editor.session.heats(e1)[0].lanes.map { it.entry }
+        val first = editor.session.swimmerName(lanes[0].swimmer)
+        val second = editor.session.swimmerName(lanes[1].swimmer)
+        onNodeWithTag("watch 1 $first").performClick()
+        listOf("1:02.51", "1:02.40", "1:02.33").forEachIndexed { i, t ->
+            onNodeWithTag("watch ${i + 1} $first").performTextInput(t)
+            onNodeWithTag("watch ${i + 1} $first").performImeAction()
+        }
+        onNodeWithTag("watch 1 $second").assertIsFocused()
+        val saved = file.repository.results().single { it.entry.id == lanes[0].id }
+        assertEquals(dev.neomeet.core.time.SwimTime.parse("1:02.40"), saved.time, "the middle of three")
+        assertEquals(3, saved.watches.size)
+        runOnIdle { assertEquals("Result 1:02.40 for $first in event 1", editor.undoDescription) }
+        runOnIdle { assertNull(editor.undo()) }
+        assertTrue(file.repository.results().isEmpty(), "one lane, one change: " + file.repository.results().map { it.time to it.watches } + file.repository.batches().takeLast(4).map { it.description })
+        // Two watches: the average, thousandths dropped.
+        onNodeWithTag("watch 1 $second").performTextInput("1:02.34")
+        onNodeWithTag("watch 1 $second").performImeAction()
+        onNodeWithTag("watch 2 $second").performTextInput("1:02.37")
+        onNodeWithTag("watch 2 $second").performImeAction()
+        onNodeWithTag("watch 3 $second").performImeAction()
+        assertEquals(dev.neomeet.core.time.SwimTime.parse("1:02.35"), file.repository.results().single().time)
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

@@ -75,3 +75,21 @@ class RankByFinalTest {
         )
     }
 }
+
+class BackupTimesTest {
+    private fun t(s: String) = SwimTime.parse(s)
+
+    @Test fun officialTimeFromWatches() {
+        assertNull(BackupTimes.official(emptyList()))
+        assertEquals(t("1:02.34"), BackupTimes.official(listOf(t("1:02.34"))))
+        assertEquals(t("1:02.35"), BackupTimes.official(listOf(t("1:02.34"), t("1:02.37"))), "average 1:02.355 → .35 (thousandths dropped)")
+        assertEquals(t("1:02.40"), BackupTimes.official(listOf(t("1:02.51"), t("1:02.40"), t("1:02.33"))), "the middle of three")
+        assertEquals(t("1:02.40"), BackupTimes.official(listOf(t("1:02.40"), t("1:02.90"), t("1:02.40"))), "two agree")
+    }
+
+    @Test fun atMostThreeWatches() {
+        assertFailsWith<IllegalArgumentException> {
+            dev.neomeet.core.Fixtures.result("a", "1:00.00").copy(watches = List(4) { t("1:00.00") })
+        }
+    }
+}

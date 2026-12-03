@@ -31,6 +31,19 @@ After a `DQ`, <kbd>Enter</kbd> goes to the **DQ reason** box next to it. Type th
 
 Clicking away from a box also saves what you typed.
 
+## Watch times
+
+Without touchpads, lane timers time each swim on stopwatches, usually three per lane (the [lane timer sheets](printing.md#lane-timer-sheets) have room for them). Click **Watch times** above the lanes to type them in:
+
+1. Each lane gets three boxes, **Watch 1** to **Watch 3**, before the time box.
+2. Type each watch's time and press <kbd>Enter</kbd> to go to the next box. After the third (empty boxes are fine), <kbd>Enter</kbd> saves the lane and goes on to the next one.
+3. The official time is worked out for you and shown greyed in the time box:
+   - three watches: the **middle** time (which is also the time two watches agree on, when two agree);
+   - two watches: the **average**, with the thousandths dropped (1:02.34 and 1:02.37 give 1:02.35);
+   - one watch: that time.
+
+To use a different official time, type it in the time box; the watch times are kept with it. Codes such as `DQ` work as usual. The whole lane is one change, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it in one go.
+
 ## Places
 
 Places are worked out across all heats of the event and shown next to each lane and in the **Results** list below:

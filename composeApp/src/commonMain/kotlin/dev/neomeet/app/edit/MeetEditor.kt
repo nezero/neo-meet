@@ -282,13 +282,20 @@ class MeetEditor(
     // --- Results --------------------------------------------------------------------------------
 
     /** Saves the result of one swim (replacing any earlier one). A valid swim needs a time. */
-    fun saveResult(entryId: EntryId, time: dev.neomeet.core.time.SwimTime?, status: dev.neomeet.core.results.ResultStatus, dqReason: String? = null): String? {
+    fun saveResult(
+        entryId: EntryId,
+        time: dev.neomeet.core.time.SwimTime?,
+        status: dev.neomeet.core.results.ResultStatus,
+        dqReason: String? = null,
+        watches: List<dev.neomeet.core.time.SwimTime> = session.resultOf(entryId)?.watches.orEmpty(),
+    ): String? {
         refresh()
         val entry = session.entries.firstOrNull { it.id == entryId } ?: return "That entry no longer exists"
         if (status == dev.neomeet.core.results.ResultStatus.OK && time == null) return "Type a time, or a code such as NS or DQ"
         val result = dev.neomeet.core.results.Result(
             entry, time, status, splits = session.resultOf(entryId)?.splits.orEmpty().filter { time == null || it <= time },
             dqReason = dqReason?.trim()?.ifEmpty { null }.takeIf { status == dev.neomeet.core.results.ResultStatus.DISQUALIFIED },
+            watches = watches.take(dev.neomeet.core.results.BackupTimes.MAX_WATCHES),
         )
         if (result == session.resultOf(entryId)) return null
         val what = when (status) {

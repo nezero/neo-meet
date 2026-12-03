@@ -344,11 +344,13 @@ data class ResultRecord(
     val status: String,
     val splits: List<Int> = emptyList(),
     val dqReason: String?,
+    /** Backup watch times. Added in schema 10. */
+    val watches: List<Int> = emptyList(),
 ) {
     val resultStatus: ResultStatus get() = ResultStatus.valueOf(status)
 
     companion object {
         fun of(r: dev.neomeet.core.results.Result) =
-            ResultRecord(r.entry.id.value, r.time?.hundredths, r.status.name, r.splits.map { it.hundredths }, r.dqReason)
+            ResultRecord(r.entry.id.value, r.time?.hundredths, r.status.name, r.splits.map { it.hundredths }, r.dqReason, r.watches.map { it.hundredths })
     }
 }

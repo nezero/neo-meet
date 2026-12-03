@@ -266,6 +266,8 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     private fun results(entriesById: Map<String, Entry>): List<Result> {
         val splits = db.resultQueries.selectAllSplits().executeAsList()
             .groupBy({ it.entry_id }, { SwimTime(it.time.toInt()) })
+        val watches = db.resultQueries.selectAllWatches().executeAsList()
+            .groupBy({ it.entry_id }, { SwimTime(it.time.toInt()) })
         return db.resultQueries.selectAll().executeAsList().map { row ->
             Result(
                 entry = entriesById.getValue(row.entry_id),
@@ -273,6 +275,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
                 status = ResultStatus.valueOf(row.status),
                 splits = splits[row.entry_id].orEmpty(),
                 dqReason = row.dq_reason,
+                watches = watches[row.entry_id].orEmpty(),
             )
         }
     }
@@ -284,6 +287,8 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
         db.resultQueries.upsert(r.entryId, r.time?.toLong(), r.resultStatus.name, r.dqReason)
         db.resultQueries.deleteSplits(r.entryId)
         r.splits.forEachIndexed { i, split -> db.resultQueries.insertSplit(r.entryId, i.toLong(), split.toLong()) }
+        db.resultQueries.deleteWatches(r.entryId)
+        r.watches.forEachIndexed { i, watch -> db.resultQueries.insertWatch(r.entryId, i.toLong(), watch.toLong()) }
     }
 
     fun deleteResult(entryId: EntryId) = logged(Change.ResultDeleted(entryId.value)) {

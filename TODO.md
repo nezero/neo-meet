@@ -167,7 +167,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Run screen: current event/heat, lane grid, keyboard quick-entry of times (`5987` → 59.87), NS/DNF/DFS/SCR/DQ with reason, live places
 - [ ] **P0** DQ entry with rule-book codes (USA Swimming, NFHS, NCAA, World Aquatics) and descriptions
 - [ ] **P0** Advance heat / event, results publishing per event, "official" flag
-- [ ] **P0** Backup times: buttons and watches; choose the official time from pad/buttons/watch per rule book
+- [ ] **P0** Backup times: buttons and watches; choose the official time from pad/buttons/watch per rule book. Done: up to three watch times per swim (Run screen → Watch times), official = middle of three / average of two (schema v10); to do: buttons and pads (with a timing console)
 - [ ] **P0** Timing console interface: Colorado Time Systems (System 6 / Gen7), Daktronics OmniSport, Omega ARES/Quantum, Swiss Timing; serial and network
 - [ ] **P1** Splits and reaction times captured from the console
 - [ ] **P1** Relay take-off judging: pad exchange times, early take-off detection and auto-DQ suggestion

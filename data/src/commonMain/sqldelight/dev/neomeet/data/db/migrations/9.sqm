@@ -1,0 +1,9 @@
+-- Version 9 → 10: backup watch times.
+
+-- Backup watch times from the lane timers (added in schema 10).
+CREATE TABLE watch_time (
+    entry_id TEXT NOT NULL REFERENCES result (entry_id) ON DELETE CASCADE,
+    idx INTEGER NOT NULL CHECK (idx BETWEEN 0 AND 2),
+    time INTEGER NOT NULL CHECK (time >= 0),
+    PRIMARY KEY (entry_id, idx)
+);

@@ -61,7 +61,10 @@ object TestData {
     val relayA = Entry(EntryId("n4"), medleyRelay.id, Swimmer.Relay(sharks.id, 'A', listOf(zoe.id, ava.id, ivy.id), alternates = listOf(mia.id)), SwimTime.parse("2:20.00"))
     val relayBUndeclared = Entry(EntryId("n5"), medleyRelay.id, Swimmer.Relay(sharks.id, 'B'))
 
-    val avaResult = Result(avaFree, SwimTime.parse("1:04.10"), splits = listOf(SwimTime.parse("31.00"), SwimTime.parse("1:04.10")))
+    val avaResult = Result(
+        avaFree, SwimTime.parse("1:04.10"), splits = listOf(SwimTime.parse("31.00"), SwimTime.parse("1:04.10")),
+        watches = listOf(SwimTime.parse("1:04.10"), SwimTime.parse("1:04.22"), SwimTime.parse("1:04.05")),
+    )
     val miaDq = Result(miaFreeLcm, SwimTime.parse("1:10.00"), ResultStatus.DISQUALIFIED, dqReason = "Freestyle: no touch on turn")
     val leoNoShow = Result(leoBackNt, null, ResultStatus.NO_SHOW)
 

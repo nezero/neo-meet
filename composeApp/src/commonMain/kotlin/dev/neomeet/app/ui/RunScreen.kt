@@ -113,6 +113,7 @@ private fun RunEvent(editor: MeetEditor, event: Event, onNextEvent: () -> Unit) 
     val heats = session.heats(event.id)
     var heatNumber by remember { mutableStateOf(heats.firstOrNull { h -> h.lanes.any { session.resultOf(it.entry.id) == null } }?.number ?: heats.firstOrNull()?.number ?: 1) }
     var failure by remember { mutableStateOf<String?>(null) }
+    var withWatches by remember { mutableStateOf(heats.any { h -> h.lanes.any { session.resultOf(it.entry.id)?.watches?.isNotEmpty() == true } }) }
     // Where Enter moves to: index of a lane in the shown heat; set when changing heat.
     var focusLane by remember { mutableStateOf<Int?>(null) }
     val ranked = session.ranked(event.id)
@@ -139,10 +140,14 @@ private fun RunEvent(editor: MeetEditor, event: Event, onNextEvent: () -> Unit) 
                 )
             }
         }
-        Text(
-            "Type a time (5987 = 59.87) or NS, DNF, DFS, SCR, DQ, then press Enter. Leave a box empty for no result.",
-            Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (withWatches) "Type each lane's watch times; the official time is the middle of three, or the average of two. Or type a time or code yourself."
+                else "Type a time (5987 = 59.87) or NS, DNF, DFS, SCR, DQ, then press Enter. Leave a box empty for no result.",
+                Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FilterChip(selected = withWatches, onClick = { withWatches = !withWatches }, label = { Text("Watch times") }, modifier = Modifier.testTag("watchMode"))
+        }
         val heat = heats.firstOrNull { it.number == heatNumber }
         if (heat != null) {
             val requesters = remember(heat.number, heat.lanes.size) { List(heat.lanes.size) { FocusRequester() } }
@@ -152,7 +157,7 @@ private fun RunEvent(editor: MeetEditor, event: Event, onNextEvent: () -> Unit) 
             }
             HorizontalDivider(Modifier.padding(top = 8.dp))
             heat.lanes.forEachIndexed { i, (lane, entry) ->
-                LaneRow(editor, entry, lane, places[entry.id], requesters[i], onFailure = { failure = it }) {
+                LaneRow(editor, entry, lane, places[entry.id], requesters[i], withWatches, onFailure = { failure = it }) {
                     when {
                         i < heat.lanes.lastIndex -> requesters[i + 1].requestFocus()
                         heats.any { it.number > heat.number } -> {
@@ -186,30 +191,55 @@ private fun LaneRow(
     lane: Int,
     place: Int?,
     focus: FocusRequester,
+    withWatches: Boolean,
     onFailure: (String) -> Unit,
     onNext: () -> Unit,
 ) {
     val session = editor.session
     val saved = session.resultOf(entry.id)
-    val savedText = saved?.asInput().orEmpty()
+    // A time worked out from the watches isn't "typed": the box stays empty (showing it greyed) so it
+    // follows the watches if one is corrected.
+    val fromWatches = saved != null && saved.status == ResultStatus.OK && saved.watches.isNotEmpty() &&
+        saved.time == dev.neomeet.core.results.BackupTimes.official(saved.watches)
+    val savedText = if (fromWatches) "" else saved?.asInput().orEmpty()
     var text by remember(entry.id, savedText) { mutableStateOf(savedText) }
     var reason by remember(entry.id, saved?.dqReason) { mutableStateOf(saved?.dqReason.orEmpty()) }
-    val parsed = parseResultInput(text)
+    val savedWatches = saved?.watches.orEmpty()
+    val watchTexts = remember(entry.id, savedWatches) { androidx.compose.runtime.mutableStateListOf(*Array(3) { savedWatches.getOrNull(it)?.format().orEmpty() }) }
+    val watches = watchTexts.map { it.trim() }.filter { it.isNotEmpty() }.map { dev.neomeet.core.time.SwimTime.parseOrNull(it) }
+    val watchesValid = watches.all { it != null }
+    val official = dev.neomeet.core.results.BackupTimes.official(watches.filterNotNull())
+    // With watches and nothing typed in the time box, the watches give the time.
+    val parsed = if (text.isBlank() && official != null) ResultInput.Value(official, ResultStatus.OK) else parseResultInput(text)
     val name = session.swimmerName(entry.swimmer)
+    val watchFocus = remember { List(3) { FocusRequester() } }
     val reasonFocus = remember { FocusRequester() }
     val isDq = (parsed as? ResultInput.Value)?.status == ResultStatus.DISQUALIFIED
 
-    fun commit(): Boolean = when (parsed) {
-        ResultInput.Invalid -> false
-        ResultInput.Clear -> { editor.deleteResult(entry.id)?.let(onFailure); true }
-        is ResultInput.Value -> {
-            val keepReason = reason.takeIf { parsed.status == ResultStatus.DISQUALIFIED }
-            editor.saveResult(entry.id, parsed.time, parsed.status, keepReason)?.let(onFailure)
+    fun commit(): Boolean = when {
+        !watchesValid -> false
+        parsed == ResultInput.Invalid -> false
+        parsed == ResultInput.Clear -> { editor.deleteResult(entry.id)?.let(onFailure); true }
+        else -> {
+            val value = parsed as ResultInput.Value
+            val keepReason = reason.takeIf { value.status == ResultStatus.DISQUALIFIED }
+            editor.saveResult(entry.id, value.time, value.status, keepReason, watches.filterNotNull())?.let(onFailure)
             true
         }
     }
 
-    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    val watchesChanged = watchTexts.map { it.trim() } != List(3) { savedWatches.getOrNull(it)?.format().orEmpty() }
+    val changed = text != savedText || reason != saved?.dqReason.orEmpty() || watchesChanged
+    // Leaving the row saves what was typed in it, once, however many of its boxes were used. Focus moving
+    // between the row's own boxes passes through "nothing focused", so this waits for the next frame.
+    val focusedBoxes = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    val rowFocused = focusedBoxes.values.any { it }
+    LaunchedEffect(rowFocused) { if (!rowFocused && changed) commit() }
+    fun Modifier.box(id: String) = onFocusChanged { focusedBoxes[id] = it.isFocused }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text("$lane", Modifier.width(40.dp), fontWeight = FontWeight.SemiBold)
         Column(Modifier.weight(1f)) {
             Text(name + if (entry.exhibition) "  (exhibition)" else "")
@@ -218,18 +248,38 @@ private fun LaneRow(
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        if (withWatches) {
+            (0 until 3).forEach { w ->
+                val wText = watchTexts[w]
+                OutlinedTextField(
+                    value = wText,
+                    onValueChange = { watchTexts[w] = it },
+                    singleLine = true,
+                    isError = wText.isNotBlank() && dev.neomeet.core.time.SwimTime.parseOrNull(wText.trim()) == null,
+                    placeholder = { Text("Watch ${w + 1}") },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    // Enter moves along the watches; after the last one, saves and goes to the next lane.
+                    keyboardActions = KeyboardActions(onNext = { if (w < 2) watchFocus[w + 1].requestFocus() else if (commit()) onNext() }),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    modifier = Modifier.padding(end = 6.dp).width(110.dp)
+                        .let { if (w == 0) it.focusRequester(focus) else it }
+                        .focusRequester(watchFocus[w])
+                        .box("watch$w")
+                        .testTag("watch ${w + 1} $name"),
+                )
+            }
+        }
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
             singleLine = true,
             isError = parsed == ResultInput.Invalid,
-            placeholder = { Text("Time") },
+            placeholder = { Text(official?.format() ?: "Time") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             // After a DQ, Enter goes to its reason first.
             keyboardActions = KeyboardActions(onNext = { if (commit()) { if (isDq) reasonFocus.requestFocus() else onNext() } }),
             textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
-            modifier = Modifier.width(150.dp).focusRequester(focus)
-                .onFocusChanged { if (!it.isFocused && text != savedText) commit() }
+            modifier = Modifier.width(150.dp).let { if (withWatches) it else it.focusRequester(focus) }.box("time")
                 .testTag("time $name"),
         )
         if (isDq || saved?.status == ResultStatus.DISQUALIFIED) {
@@ -240,8 +290,7 @@ private fun LaneRow(
                 placeholder = { Text("DQ reason") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { if (commit()) onNext() }),
-                modifier = Modifier.padding(start = 8.dp).width(220.dp).focusRequester(reasonFocus)
-                    .onFocusChanged { if (!it.isFocused && reason != saved?.dqReason.orEmpty()) commit() }
+                modifier = Modifier.padding(start = 8.dp).width(220.dp).focusRequester(reasonFocus).box("reason")
                     .testTag("reason $name"),
             )
         } else {
