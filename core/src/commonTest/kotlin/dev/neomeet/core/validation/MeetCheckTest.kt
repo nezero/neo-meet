@@ -71,7 +71,7 @@ class MeetCheckTest {
         )
     }
 
-    @Test fun entryLimits() {    @Test fun entryLimits() {
+    @Test fun entryLimits() {
         val limited = meet.copy(meet = meet.meet.copy(maxIndividualEntriesPerAthlete = 1), entries = meet.entries + entry("4", ava).copy(eventId = empty.id))
         assertEquals(listOf("Adams, Ava has 2 individual events (the limit is 1)"), MeetCheck.check(limited).filterIsInstance<MeetProblem.OverEntryLimit>().map { it.message })
     }
