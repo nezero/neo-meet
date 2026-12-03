@@ -1,0 +1,3 @@
+-- Version 18 → 19: event scoring factor.
+
+ALTER TABLE event ADD COLUMN points_factor INTEGER;

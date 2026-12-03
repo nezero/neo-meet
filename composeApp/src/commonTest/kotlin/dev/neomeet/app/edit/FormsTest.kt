@@ -402,6 +402,13 @@ class EventSeedingRulesFormTest {
         val finals = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(round = dev.neomeet.core.model.Round.FINAL).validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY)).value
         assertTrue(!finals.fastestHeatFirst && !finals.exhibitionsInSlowHeats)
     }
+
+    @Test fun pointsFactorRoundTrips() {
+        val event = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(EventForm(number = "5", distance = "200", pointsFactor = 2).validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY)).value
+        assertEquals(2, event.pointsFactor)
+        assertEquals(2, EventForm.of(event).pointsFactor)
+        assertEquals("Doesn't score", dev.neomeet.core.model.Event.pointsFactorLabel(0))
+    }
 }
 
 class NextMeetFormTest {

@@ -91,6 +91,19 @@ class SessionTimelineTest {
     }
 }
 
+class EventPointsFactorTest {
+    @Test fun swimPointsFollowTheEventsFactor() {
+        val sample = SampleMeet.create()
+        val e1 = sample.events.first { it.number == 1 }
+        val swum = sample.entries.filter { it.eventId == e1.id }.mapIndexed { i, e -> dev.neomeet.core.results.Result(e, dev.neomeet.core.time.SwimTime(6000 + i)) }
+        val base = MeetSession(sample.copy(results = swum))
+        val double = MeetSession(sample.copy(results = swum, events = sample.events.map { if (it.id == e1.id) it.copy(pointsFactor = 2) else it }))
+        val first = swum.first().entry.id
+        assertEquals(base.pointsOf(e1.id).getValue(first) * 2, double.pointsOf(e1.id).getValue(first))
+        assertEquals(base.teamStandings().sumOf { it.points } * 2, double.teamStandings().sumOf { it.points })
+    }
+}
+
 class RelayHelpersTest {
     private val sample = SampleMeet.create()
     private val relay = dev.neomeet.core.model.Event(

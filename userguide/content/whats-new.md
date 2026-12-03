@@ -17,6 +17,7 @@ The first preview of Neo Meet.
 - **Import entries.** Read coaches' entry files from Hy-Tek Team Manager (`.hy3`, `.zip`) or SDIF (`.cl2`), with a summary of what will change first. Importing a corrected file again updates the entries. See [Importing entries](importing.md).
 - **Award labels.** Print a label for each placed swimmer on standard 3 × 10 (Letter) or 3 × 7 (A4) label sheets. See [Award labels](printing.md#award-labels).
 - **Entry fees and invoices.** Set fees per entry, relay, athlete and team, and print an invoice per team, and an entries-by-team list for coaches. See [Invoices](printing.md#invoices).
+- **Event scoring.** An event can score double points, or none. See [Team scores](scores.md#how-points-are-worked-out).
 - **Next year's meet.** File → New Meet from This One starts a new meet with this one's settings, events, sessions, records and standards. See [Next year's meet](meet-files.md#next-years-meet).
 - **Estimated session times.** The Sessions screen estimates each session's length and end time, and when each event starts. See [Estimated times](meet-setup.md#estimated-times).
 - **Athlete achievements.** The athlete details show the time dropped from each seed time, standards achieved and records broken. See [Athletes](main-window.md#athletes).

@@ -236,6 +236,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             official = event.official.toLong(),
             fastest_first = event.fastestHeatFirst.toLong(),
             exhibition_slow = event.exhibitionsInSlowHeats.toLong(),
+            points_factor = event.pointsFactor.toLong(),
         )
     }
 
@@ -563,6 +564,7 @@ private fun EventRow.toDomain() = Event(
     official = official == 1L,
     fastestHeatFirst = fastest_first == 1L,
     exhibitionsInSlowHeats = exhibition_slow == 1L,
+    pointsFactor = points_factor?.toInt()?.coerceIn(0, Event.MAX_POINTS_FACTOR) ?: 1,
 )
 
 private fun EntryRow.toDomain(legs: List<AthleteId>, alternates: List<AthleteId>) = Entry(

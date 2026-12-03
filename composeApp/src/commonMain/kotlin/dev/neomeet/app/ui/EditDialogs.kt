@@ -214,6 +214,7 @@ fun EventDialog(editor: MeetEditor, event: Event?, onClose: () -> Unit, onSaved:
             ChoiceChips("Heat order", listOf(false, true), form.fastestHeatFirst, { if (it) "Fastest heat first" else "Slowest heat first" }, { form = form.copy(fastestHeatFirst = it) })
             ChoiceChips("Exhibition swims", listOf(false, true), form.exhibitionsInSlowHeats, { if (it) "In the slowest heats" else "Seeded by time" }, { form = form.copy(exhibitionsInSlowHeats = it) })
         }
+        ChoiceChips("Team points", listOf(1, 0, 2), form.pointsFactor, Event::pointsFactorLabel, { form = form.copy(pointsFactor = it) })
         ChoiceChips("Check-in", listOf(false, true), form.checkInRequired, { if (it) "Swimmers must check in to be seeded" else "No check-in" }, { form = form.copy(checkInRequired = it) })
         FormField("Qualifying time", form.qualifyingTime, { form = form.copy(qualifyingTime = it) }, state[EventForm.QUALIFYING_FIELD], ::save, hint = "None")
         (form.validate(id, course) as? FormResult.Valid)?.let { Hint("Shown as: ${it.value.title(course)}", Modifier.testTag("eventPreview")) }

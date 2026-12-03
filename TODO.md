@@ -112,7 +112,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Combined events: several age groups or genders swim together, scored separately
 - [ ] **P1** Per-event seeding rules: heats order (fast→slow vs slow→fast), circle-seeded heats count, lane exclusions. Done: heat order and exhibitions in slow heats (schema v18); to do: circle-seeded heats count per event, lane exclusions per event
 - [ ] **P1** Per-event qualifying and bonus time standards, cut-off ("slower than") times. Done: time standard sets (schema v16, Meet → Time standards, CSV) shown on the Run screen, results, heat and psych sheets; per-event qualifying time; to do: bonus standards and "slower than" cut-offs
-- [ ] **P1** Event-level scoring overrides (non-scoring events, double points)
+- [x] **P1** Event-level scoring overrides (non-scoring events, double points) (`Event.pointsFactor`, schema v19)
 - [ ] **P2** Diving events: 1 m / 3 m, number of dives, judges count, DD tables, diving scoring sheets
 - [ ] **P2** Para classifications (S/SB/SM 1-14), multi-class events, points-based results
 

@@ -344,6 +344,7 @@ data class EventForm(
     val checkInRequired: Boolean = false,
     val fastestHeatFirst: Boolean = false,
     val exhibitionsInSlowHeats: Boolean = false,
+    val pointsFactor: Int = 1,
 ) {
     /** @param course the meet's course; distances must be whole lengths of that pool. */
     fun validate(id: EventId, course: Course): FormResult<Event> {
@@ -361,7 +362,7 @@ data class EventForm(
         // Seeding rules apply to the first round; finals, semis and swim-offs seed their own way.
         val firstRound = round == Round.TIMED_FINAL || round == Round.PRELIM
         return p.result { Event(id, num!!, gender, AgeGroup(min, max), dist!!, stroke, isRelay, round, qt, if (round == Round.FINAL) finalHeats else 1, checkInRequired,
-            fastestHeatFirst = fastestHeatFirst && firstRound, exhibitionsInSlowHeats = exhibitionsInSlowHeats && firstRound) }
+            fastestHeatFirst = fastestHeatFirst && firstRound, exhibitionsInSlowHeats = exhibitionsInSlowHeats && firstRound, pointsFactor = pointsFactor) }
     }
 
     companion object {
@@ -385,6 +386,7 @@ data class EventForm(
             checkInRequired = event.checkInRequired,
             fastestHeatFirst = event.fastestHeatFirst,
             exhibitionsInSlowHeats = event.exhibitionsInSlowHeats,
+            pointsFactor = event.pointsFactor,
         )
 
         /** A blank form for a new event, numbered after the last one. */

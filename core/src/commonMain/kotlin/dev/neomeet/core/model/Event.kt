@@ -34,8 +34,11 @@ data class Event(
     val fastestHeatFirst: Boolean = false,
     /** Seeding: exhibition swims fill the slowest heats. Timed finals and prelims only. */
     val exhibitionsInSlowHeats: Boolean = false,
+    /** Team points are multiplied by this: 0 = the event doesn't score, 1 = normal, 2 = double points. */
+    val pointsFactor: Int = 1,
 ) {
     init {
+        require(pointsFactor in 0..MAX_POINTS_FACTOR) { "Points factor must be 0 to $MAX_POINTS_FACTOR" }
         require(finalHeats in 1..MAX_FINAL_HEATS) { "An event has 1 to $MAX_FINAL_HEATS final heats" }
         require(number > 0) { "Event number must be positive" }
         require(distance > 0) { "Distance must be positive" }
@@ -93,6 +96,16 @@ data class Event(
 
     companion object {
         const val MAX_FINAL_HEATS = 3
+
+        /** The largest [pointsFactor]: triple points. */
+        const val MAX_POINTS_FACTOR = 3
+
+        fun pointsFactorLabel(factor: Int): String = when (factor) {
+            0 -> "Doesn't score"
+            1 -> "Normal points"
+            2 -> "Double points"
+            else -> "Points ×$factor"
+        }
 
         /** The youngest age for a Masters swimmer. */
         const val MASTERS_MIN_AGE = 18

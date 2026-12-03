@@ -287,16 +287,18 @@ data class EventRecord(
     /** Added in schema 18. */
     val fastestHeatFirst: Boolean = false,
     val exhibitionsInSlowHeats: Boolean = false,
+    /** Added in schema 19. */
+    val pointsFactor: Int = 1,
 ) {
     fun toDomain() = Event(
         EventId(id), number, EventGender.valueOf(gender), AgeGroup(minAge, maxAge), distance, Stroke.valueOf(stroke),
-        relay, Round.valueOf(round), qualifyingTime?.let(::SwimTime), finalHeats, checkIn, official, fastestHeatFirst, exhibitionsInSlowHeats,
+        relay, Round.valueOf(round), qualifyingTime?.let(::SwimTime), finalHeats, checkIn, official, fastestHeatFirst, exhibitionsInSlowHeats, pointsFactor,
     )
 
     companion object {
         fun of(e: Event) = EventRecord(
             e.id.value, e.number, e.gender.name, e.ageGroup.minAge, e.ageGroup.maxAge, e.distance, e.stroke.name,
-            e.isRelay, e.round.name, e.qualifyingTime?.hundredths, e.finalHeats, e.checkInRequired, e.official, e.fastestHeatFirst, e.exhibitionsInSlowHeats,
+            e.isRelay, e.round.name, e.qualifyingTime?.hundredths, e.finalHeats, e.checkInRequired, e.official, e.fastestHeatFirst, e.exhibitionsInSlowHeats, e.pointsFactor,
         )
     }
 }

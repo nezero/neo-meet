@@ -23,6 +23,7 @@ You can change the scoring at any time; the standings are worked out again strai
 - Swimmers with equal times share the points of the places they take: two swimmers tied for 3rd in 16-place scoring each get (16 + 15) ÷ 2 = 15.5.
 - Exhibition swims, DQs and other results without a place score nothing and don't take a scoring place.
 - A swimmer beyond their team's limit for the event scores nothing, and the next swimmer from another team moves up into the scoring places.
+- An event can score **Double points** (for example a final relay) or **Doesn't score** (for example a fun event); set **Team points** in the event's window (see [Events](meet-setup.md#events)). Places are unchanged; only the points are doubled or left out.
 
 ## The Scores screen
 

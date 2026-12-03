@@ -140,6 +140,17 @@ class TeamScoresTest {
         assertEquals(8.0, standings(ScoreFilter(ageGroup = dev.neomeet.core.model.AgeGroup.andUnder(10))).first().points)
     }
 
+    @Test fun eventsCanScoreDoubleOrNotAtAll() {
+        val score = { g: dev.neomeet.core.model.Event, b: dev.neomeet.core.model.Event ->
+            TeamScores.standings(listOf(g, b), { Ranker.rank(results.getValue(it.value)) }, rules, teams).associate { it.teamId.value to it.points }
+        }
+        // Girls: AQ 5 + 1, BS 3. Boys: BS 5 + 3.
+        assertEquals(mapOf("AQ" to 12.0, "BS" to 14.0, "RT" to 0.0), score(girls.copy(pointsFactor = 2), boys))
+        assertEquals(mapOf("BS" to 3.0, "AQ" to 6.0, "RT" to 0.0).toSortedMapByKey(), score(girls, boys.copy(pointsFactor = 0)).toSortedMapByKey())
+    }
+
+    private fun Map<String, Double>.toSortedMapByKey() = entries.sortedBy { it.key }.map { it.key to it.value }
+
     @Test fun tiedTeamsShareARank() {
         val tie = TeamScores.standings(listOf(girls), { listOf(res("a", "AQ", "30.00"), res("b", "BS", "30.00")).let(Ranker::rank) }, rules, teams)
         assertEquals(listOf(1, 1, 3), tie.map { it.rank })

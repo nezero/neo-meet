@@ -85,12 +85,14 @@ object TeamScores {
         teams: List<TeamId>,
         filter: ScoreFilter = ScoreFilter(),
     ): List<TeamStanding> {
-        val scored = events.filter(filter::includes).flatMap { Scorer.scoreEvent(rankedOf(it.id), it.isRelay, rules) }
+        // Each event's points are multiplied by its factor (0 = doesn't score, 2 = double points).
+        val scored = events.filter(filter::includes).filter { it.pointsFactor > 0 }
+            .flatMap { e -> Scorer.scoreEvent(rankedOf(e.id), e.isRelay, rules).map { it to e.pointsFactor } }
         val points = teams.associateWith { 0.0 }.toMutableMap()
         val swims = teams.associateWith { 0 }.toMutableMap()
-        scored.forEach {
+        scored.forEach { (it, factor) ->
             val team = it.ranked.result.entry.teamId
-            points[team] = (points[team] ?: 0.0) + it.points
+            points[team] = (points[team] ?: 0.0) + it.points * factor
             if (it.points > 0) swims[team] = (swims[team] ?: 0) + 1
         }
         val sorted = points.entries.sortedByDescending { it.value }

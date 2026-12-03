@@ -150,7 +150,7 @@ class MeetSession(
     fun pointsOf(eventId: EventId): Map<EntryId, Double> {
         val rules = meet.scoring.rules ?: return emptyMap()
         val event = event(eventId) ?: return emptyMap()
-        return dev.neomeet.core.scoring.Scorer.scoreEvent(ranked(eventId), event.isRelay, rules).associate { it.ranked.result.entry.id to it.points }
+        return dev.neomeet.core.scoring.Scorer.scoreEvent(ranked(eventId), event.isRelay, rules).associate { it.ranked.result.entry.id to it.points * event.pointsFactor }
     }
 
     /** One swim of an athlete in a meet: an individual entry or a relay they're named on. */
