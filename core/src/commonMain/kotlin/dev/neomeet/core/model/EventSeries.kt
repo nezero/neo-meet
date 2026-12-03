@@ -9,12 +9,25 @@ enum class SeriesOrder(val label: String) {
     BY_AGE_GROUP("Age group by age group"),
 }
 
-/** One swim of a series: distance and stroke. */
-data class Swim(val distance: Int, val stroke: Stroke)
+/** One swim of a series: distance and stroke, and whether it's a relay (whatever the series' own type). */
+data class Swim(val distance: Int, val stroke: Stroke, val isRelay: Boolean = false) {
+    /** How it's typed in "Add several events": `50 free`, `200 IM`, `200 medley relay`. */
+    val text: String
+        get() {
+            val word = when (stroke) {
+                Stroke.FREESTYLE -> "free"
+                Stroke.BACKSTROKE -> "back"
+                Stroke.BREASTSTROKE -> "breast"
+                Stroke.BUTTERFLY -> "fly"
+                Stroke.MEDLEY -> if (isRelay) "medley" else "IM"
+            }
+            return "$distance $word" + if (isRelay) " relay" else ""
+        }
+}
 
 /**
- * Many events at once: every combination of [swims], [ageGroups] and [genders], with the same type and
- * round, numbered from [firstNumber] in [order].
+ * Many events at once: every combination of [swims], [ageGroups] and [genders], in the same round, numbered
+ * from [firstNumber] in [order]. Every swim is a relay when [isRelay]; otherwise only swims marked as relays.
  */
 data class EventSeries(
     val genders: List<EventGender>,
@@ -47,7 +60,7 @@ data class EventSeries(
         val skipped = mutableListOf<Event>()
         var number = firstNumber
         for ((swim, age, gender) in combos) {
-            val event = Event(EventId("?"), number, gender, age, swim.distance, swim.stroke, isRelay, round)
+            val event = Event(EventId("?"), number, gender, age, swim.distance, swim.stroke, isRelay || swim.isRelay, round)
             if (existing.any { it.sameSwimAs(event) }) {
                 skipped += event
             } else {

@@ -467,7 +467,17 @@ fun EventSeriesDialog(editor: MeetEditor, onAdded: (List<Event>) -> Unit = {}, o
         onClose()
     }
 
+    val program = remember(session.meet.type, course) { dev.neomeet.core.model.EventPrograms.of(session.meet.type, course) }
+
     FormDialog("Add several events", onClose, ::save, state.message, saveLabel = "Add events") {
+        if (program.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Typical ${session.meet.type.label.lowercase()} program:", style = MaterialTheme.typography.bodyMedium)
+                program.forEach { part ->
+                    OutlinedButton(onClick = { form = form.withProgram(part) }, modifier = Modifier.testTag("program ${part.label}")) { Text(part.label) }
+                }
+            }
+        }
         MultiChoiceChips("Genders", EventGender.entries, form.genders, ::eventGenderLabel, { form = form.copy(genders = it) }, state[EventSeriesForm.GENDERS_FIELD])
         FormField("Age groups", form.ageGroups, { form = form.copy(ageGroups = it) }, state[EventSeriesForm.AGES_FIELD], ::save, hint = "e.g. 8&U, 9-10, 11-12, 13&O")
         ChoiceChips("Type", listOf(false, true), form.isRelay, { if (it) "Relay" else "Individual" }, { form = form.copy(isRelay = it) })

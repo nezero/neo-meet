@@ -163,6 +163,16 @@ class EditingUiTest {
         assertEquals("Add 8 events (25–32) to session 2", file.repository.batches().last().description)
     }
 
+    @Test fun fillInTheTypicalProgram() = withApp { file, editor ->
+        runOnIdle { assertNull(editor.saveMeet(editor.session.meet.copy(type = dev.neomeet.core.model.MeetType.HIGH_SCHOOL))) }
+        onNodeWithTag("nav Events").performClick()
+        onNodeWithTag("Add several events").performClick()
+        onNodeWithTag("program Varsity").performClick()
+        onNodeWithTag("seriesPreview").assertTextEquals("Creates 22 events, #25 Women 200 Yard Medley Relay to #46 Men 400 Yard Freestyle Relay.")
+        onNodeWithTag("save").performClick()
+        assertEquals(6, file.repository.events().count { it.isRelay && it.number >= 25 })
+    }
+
     @Test fun chooseRelaySwimmersAndTheirOrder() = withApp { file, editor ->
         // Prelims of event 1: listed second, so it's on screen.
         val relay = dev.neomeet.core.model.Event(dev.neomeet.core.model.EventId("R"), 1, dev.neomeet.core.model.EventGender.FEMALE, dev.neomeet.core.model.AgeGroup.range(11, 12), 200, dev.neomeet.core.model.Stroke.MEDLEY, isRelay = true, round = dev.neomeet.core.model.Round.PRELIM)

@@ -151,11 +151,25 @@ Most meets swim the same strokes for every age group. Instead of adding them one
 | Genders | Tick one or more. Girls and boys events alternate, girls first. |
 | Age groups | Separated by commas: `8&U` (8 & under), `9-10`, `13&O` or `15+` (& over), a single age like `10`, or `Open`. |
 | Type | **Individual** or **Relay**, for all of them. |
-| Swims | Separated by commas: a distance and a stroke, e.g. `50 free, 100 back, 100 breast, 100 fly, 200 IM`. For relays, `200 free` or `200 medley`. Each distance is checked against the pool, as for a single event. |
+| Swims | Separated by commas: a distance and a stroke, e.g. `50 free, 100 back, 100 breast, 100 fly, 200 IM`. For relays, `200 free` or `200 medley`. Add the word `relay` to mix relays into individual events, e.g. `200 medley relay, 200 free, 200 IM`. Each distance is checked against the pool, as for a single event. |
 | Round | The same round for all of them. |
 | First event number | The new events are numbered from here, one after another. It starts after the last event. |
 | Numbering | **Stroke by stroke** numbers every age group's 50 free, then every age group's 100 back, and so on. **Age group by age group** numbers all of 8 & under's events, then all of 9-10's, and so on. |
 | Add to session | Optional. The new events go at the end of that session. |
+
+#### Typical programs
+
+When the meet has a [meet type](#meet-types) other than **Other**, the top of the window offers that type's typical program. Click a part, such as **10 & under** and **11 & over** for an age-group meet, to fill in the genders, age groups and swims in their usual order, with relays where they usually go. Then change anything you like before clicking **Add events**.
+
+| Meet type | Parts | What they fill in |
+|---|---|---|
+| Age group | 10 & under; 11 & over | 8&U and 9-10: 50s of each stroke, the 100 IM, 100 free and two relays. 11-12, 13-14 and 15&O: 50 to 500 free, 100s of each stroke, 200 and 400 IM and two relays. |
+| Senior / open | Open | Every Olympic-style swim from the 50 free to the 1650 free, and three relays. |
+| High school | Varsity | The usual high-school order, from the 200 medley relay to the 400 free relay. Add diving yourself. |
+| College | Championship | A championship meet's swims and relays, in a common order. |
+| Masters | Individual; Relays | 18 & over in every stroke and distance; women's, men's and mixed 200 free and medley relays. |
+
+In metre pools the 500, 1000 and 1650 free become the 400, 800 and 1500, and in a 50 m pool the 100 IM becomes the 200 IM. These programs are common starting points, not any governing body's official order of events.
 
 The line at the bottom says how many events will be created and how they're numbered. Events the meet already has (same gender, ages, distance, stroke and round) are left out and don't use up a number. The whole set is one change, so a single <kbd>Ctrl</kbd>+<kbd>Z</kbd> removes it again.
 

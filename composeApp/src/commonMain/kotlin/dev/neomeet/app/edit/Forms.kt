@@ -668,7 +668,7 @@ fun parseAgeGroup(text: String): AgeGroup? {
 
 /** Reads one swim: `50 free`, `100back`, `200 IM`, `100 fly`, `400 free relay`, `200 medley`. `null` if it can't. */
 fun parseSwim(text: String): Swim? {
-    val m = Regex("""^(\d{1,5})\s*([a-z .]+?)(?:\s*relay)?$""").matchEntire(text.trim().lowercase()) ?: return null
+    val m = Regex("""^(\d{1,5})\s*([a-z .]+?)(\s*relay)?$""").matchEntire(text.trim().lowercase()) ?: return null
     val stroke = when (m.groupValues[2].trim().replace(".", "")) {
         "free", "fr", "freestyle" -> Stroke.FREESTYLE
         "back", "bk", "backstroke" -> Stroke.BACKSTROKE
@@ -677,7 +677,7 @@ fun parseSwim(text: String): Swim? {
         "im", "medley", "individual medley" -> Stroke.MEDLEY
         else -> return null
     }
-    return Swim(m.groupValues[1].toInt(), stroke)
+    return Swim(m.groupValues[1].toInt(), stroke, isRelay = m.groupValues[3].isNotEmpty())
 }
 
 private fun items(text: String) = text.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }
@@ -705,7 +705,7 @@ data class EventSeriesForm(
             swimList.isEmpty() -> p.add(SWIMS_FIELD, "Type at least one swim, e.g. 50 free, 100 back, 200 IM")
             swimList.any { it.second == null } -> p.add(SWIMS_FIELD, "Couldn't read \"${swimList.first { it.second == null }.first}\". Use forms like 50 free, 100 back, 100 breast, 100 fly, 200 IM")
             else -> swimList.firstNotNullOfOrNull { (text, swim) ->
-                Event.distanceProblem(swim!!.distance, swim.stroke, isRelay, course)?.let { "$text: $it" }
+                Event.distanceProblem(swim!!.distance, swim.stroke, isRelay || swim.isRelay, course)?.let { "$text: $it" }
             }?.let { p.add(SWIMS_FIELD, it) }
         }
         val first = p.int(FIRST_NUMBER_FIELD, firstNumber, "First event number", 1..9999)
@@ -721,6 +721,14 @@ data class EventSeriesForm(
         }
         return p.result { outcome }
     }
+
+    /** Fills in one part of a typical program, keeping the round, numbering and first number. */
+    fun withProgram(part: dev.neomeet.core.model.ProgramPart) = copy(
+        genders = part.genders.toSet(),
+        ageGroups = part.ageGroups.joinToString(", ") { it.label },
+        swims = part.swims.joinToString(", ") { it.text },
+        isRelay = false,
+    )
 
     companion object {
         const val GENDERS_FIELD = "genders"

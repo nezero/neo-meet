@@ -28,6 +28,7 @@ The first preview of Neo Meet.
 - **Seeding rules per event.** Swim an event fastest heat first, put exhibition swims in the slowest heats, choose how many heats are circle-seeded, leave lanes empty or use every other lane, and seed each age group in heats of its own. See [Seeding rules](heat-sheets.md#seeding-rules).
 - **Entry grid.** Enter a swimmer in all their events at once from the keyboard: type a seed time or NT next to each event, with warnings as you go. See [Entry grid](entries.md#entry-grid).
 - **Meet types.** Choose Age group, Senior / open, High school, College or Masters in meet setup, and the usual team scoring and entry limits are filled in. See [Meet types](meet-setup.md#meet-types).
+- **Typical event programs.** **Add several…** fills in the usual events for the meet type in one click, relays included; the swims box also takes relays mixed with individual events (`200 medley relay, 200 free`). See [Typical programs](meet-setup.md#typical-programs).
 - **Masters meets.** Relay age groups by the swimmers' summed age, with warnings, and ages on December 31. See [Masters meets](meet-setup.md#masters-meets).
 - **Spreadsheet entries.** Import individual and relay entries from a CSV file, matched to events by number. See [Spreadsheet entries](importing.md#spreadsheet-entries).
 - **Masters records files.** Import US Masters national and Masters world records from the files Hy-Tek uses (`INAT.scy`, `IWRL.lcm`…). See [Masters records files](records.md#masters-records-files).

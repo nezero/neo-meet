@@ -315,8 +315,9 @@ class EventSeriesFormTest {
         assertEquals(dev.neomeet.core.model.Swim(100, Stroke.BACKSTROKE), parseSwim("100back"))
         assertEquals(dev.neomeet.core.model.Swim(200, Stroke.MEDLEY), parseSwim("200 IM"))
         assertEquals(dev.neomeet.core.model.Swim(100, Stroke.BUTTERFLY), parseSwim("100 Fly"))
-        assertEquals(dev.neomeet.core.model.Swim(400, Stroke.FREESTYLE), parseSwim("400 free relay"))
-        assertEquals(dev.neomeet.core.model.Swim(200, Stroke.MEDLEY), parseSwim("200 medley relay"))
+        assertEquals(dev.neomeet.core.model.Swim(400, Stroke.FREESTYLE, isRelay = true), parseSwim("400 free relay"))
+        assertEquals(dev.neomeet.core.model.Swim(200, Stroke.MEDLEY, isRelay = true), parseSwim("200 medley relay"))
+        assertEquals(dev.neomeet.core.model.Swim(200, Stroke.MEDLEY), parseSwim("200 medley"))
         listOf("free", "50", "50 crawl", "fifty free").forEach { assertNull(parseSwim(it), it) }
     }
 
@@ -326,6 +327,25 @@ class EventSeriesFormTest {
         assertEquals(7, out.created.size, "2 genders × 2 ages × 2 swims, less the one already there")
         assertEquals((2..8).toList(), out.created.map { it.number })
         assertEquals(1, out.skipped.size)
+    }
+
+    @Test fun relaysAndIndividualEventsInOneSeries() {
+        val form = EventSeriesForm(genders = setOf(EventGender.FEMALE), ageGroups = "Open", swims = "200 medley relay, 200 free, 25 free relay", firstNumber = "1")
+        val errors = assertIs<FormResult.Invalid>(form.validate(Course.SCY, emptyList(), newId)).errors
+        assertEquals("25 free relay: A relay distance must split into four equal legs", errors[EventSeriesForm.SWIMS_FIELD])
+        val out = assertIs<FormResult.Valid<dev.neomeet.core.model.EventSeries.Outcome>>(form.copy(swims = "200 medley relay, 200 free").validate(Course.SCY, emptyList(), newId)).value
+        assertEquals(listOf(true, false), out.created.map { it.isRelay })
+    }
+
+    @Test fun typicalProgramFillsTheForm() {
+        val part = dev.neomeet.core.model.EventPrograms.of(dev.neomeet.core.model.MeetType.HIGH_SCHOOL, Course.SCY).single()
+        val form = EventSeriesForm(isRelay = true, firstNumber = "7", round = dev.neomeet.core.model.Round.PRELIM).withProgram(part)
+        assertEquals("Open", form.ageGroups)
+        assertTrue(form.swims.startsWith("200 medley relay, 200 free, 200 IM, 50 free"), form.swims)
+        assertEquals(false to "7", form.isRelay to form.firstNumber)
+        val out = assertIs<FormResult.Valid<dev.neomeet.core.model.EventSeries.Outcome>>(form.validate(Course.SCY, emptyList(), newId)).value
+        assertEquals(22, out.created.size, "11 swims for girls and boys")
+        assertEquals("200 medley relay", out.created.first().let { "${it.distance} medley${if (it.isRelay) " relay" else ""}" })
     }
 
     @Test fun problemsArePerField() {
