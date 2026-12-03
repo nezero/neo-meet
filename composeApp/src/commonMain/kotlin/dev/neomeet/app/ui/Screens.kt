@@ -249,22 +249,35 @@ fun EventsScreen(editor: MeetEditor, navigator: Navigator? = null) {
 private fun FinalsBar(editor: MeetEditor, event: Event) {
     val session = editor.session
     val finals = session.finalsOf(event)
+    val semis = session.semisOf(event)
+    val source = session.finalsSource(event)
     var creating by remember { mutableStateOf(false) }
     var heats by remember { mutableStateOf(1) }
+    var withSemis by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    val lanes = session.meet.pool.usableLanes.size
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             when {
                 finals == null -> "No finals yet."
-                session.entriesFor(finals.id).isEmpty() -> "Finals: ${Event.finalsLabel(finals.finalHeats)}, to be seeded once the prelims are swum."
-                else -> "Finals: ${Event.finalsLabel(finals.finalHeats)}, ${session.entriesFor(finals.id).size} swimmers seeded."
+                else -> listOfNotNull(
+                    semis?.let { s -> "Semi-finals: " + (session.entriesFor(s.id).size.takeIf { it > 0 }?.let { "$it swimmers seeded" } ?: "to be seeded once the prelims are swum") },
+                    "Finals: ${Event.finalsLabel(finals.finalHeats)}, " +
+                        (session.entriesFor(finals.id).size.takeIf { it > 0 }?.let { "$it swimmers seeded" } ?: "to be seeded once the ${if (semis != null) "semi-finals" else "prelims"} are swum"),
+                ).joinToString(". ") + "."
             },
             Modifier.weight(1f).testTag("finalsState"), color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (finals == null) {
             OutlinedButton(onClick = { creating = true }, modifier = Modifier.testTag("Create finals")) { Text("Create finals…") }
         } else {
-            if (session.swimOffOf(event) == null && session.finalsBubbleTie(event).isNotEmpty() && session.entriesFor(event.id).all { session.resultOf(it.id) != null }) {
+            if (semis != null) {
+                OutlinedButton(onClick = { message = editor.seedSemis(event.id) }, enabled = !session.hasSwum(semis.id), modifier = Modifier.padding(end = 8.dp).testTag("Seed semi-finals")) {
+                    Text(if (session.entriesFor(semis.id).isEmpty()) "Seed semi-finals" else "Reseed semi-finals")
+                }
+            }
+            val sourceSwum = session.entriesFor(source.id).isNotEmpty() && session.entriesFor(source.id).all { session.resultOf(it.id) != null }
+            if (session.swimOffOf(event) == null && sourceSwum && session.finalsBubbleTie(event).isNotEmpty()) {
                 OutlinedButton(onClick = { message = editor.createSwimOff(event.id) }, modifier = Modifier.padding(end = 8.dp).testTag("Create swim-off")) { Text("Create swim-off") }
             }
             OutlinedButton(onClick = { message = editor.seedFinals(event.id) }, enabled = !session.hasSwum(finals.id), modifier = Modifier.testTag("Seed finals")) {
@@ -274,12 +287,16 @@ private fun FinalsBar(editor: MeetEditor, event: Event) {
     }
     if (creating) {
         FormDialog("Finals of event ${event.number}", { creating = false }, {
-            message = editor.createFinals(event.id, heats)
+            message = editor.createFinals(event.id, heats, withSemis)
             creating = false
         }, saveLabel = "Create") {
             Text("A finals event ${event.number} is added, round Finals. Once every prelims swim has a result, Seed finals fills it with the fastest swimmers.")
             ChoiceChips("Finals", (1..Event.MAX_FINAL_HEATS).toList(), heats, Event::finalsLabel, { heats = it })
-            Hint("${session.meet.pool.usableLanes.size * heats} swimmers make the finals (${session.meet.pool.usableLanes.size} lanes × ${heats}). Places go by final: the A final takes the top places.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(withSemis, { withSemis = it }, Modifier.testTag("withSemis"))
+                Text("With semi-finals: two semi-finals of $lanes swimmers between the prelims and the finals")
+            }
+            Hint("${lanes * heats} swimmers make the finals ($lanes lanes × $heats)" + (if (withSemis) ", from the fastest in the semi-finals" else "") + ". Places go by final: the A final takes the top places.")
         }
     }
     message?.let { MessageDialog("Finals", it) { message = null } }

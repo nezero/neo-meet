@@ -10,7 +10,8 @@ Most events are **timed finals**: everyone swims once, and the times decide the 
    - **A final**: one final heat, as many swimmers as the pool has lanes.
    - **A and B finals**: two final heats (8 lanes: 16 swimmers).
    - **A, B and C finals**: three final heats.
-4. Click **Create**. A new event with the same number appears, with round **Finals**. Put it in a session like any other event (see [Sessions](meet-setup.md#sessions)).
+4. To have semi-finals between the prelims and the finals, tick **With semi-finals**.
+5. Click **Create**. A new event with the same number appears, with round **Finals** (and one with round **Semi-Finals**, if you ticked it). Put them in sessions like any other event (see [Sessions](meet-setup.md#sessions)).
 
 You can also add a finals event yourself with **Round** set to **Finals**; choose its **Finals** in the event window.
 
@@ -24,9 +25,16 @@ When every prelims swim has a result (a time, or NS, DQ and so on), select the p
 
 Until the finals have results you can **Reseed finals**, for example after correcting a prelims time.
 
+### Semi-finals
+
+With semi-finals, there are two steps instead of one:
+
+1. When every prelims swim has a result, click **Seed semi-finals**. The fastest swimmers from the prelims, two heats' worth (16 with 8 lanes), are **circle-seeded** into two semi-finals, so the fastest swimmers are spread over both. On screen and in printouts they're called **Semi-final 1** and **Semi-final 2**.
+2. When every semi-final swim has a result, click **Seed finals**. The fastest swimmers **by time across both semi-finals** make the finals.
+
 ### Swim-offs
 
-If swimmers tie for the last place in the finals, **Seed finals** says who, and a **Create swim-off** button appears:
+If swimmers tie for the last place in the finals (in the prelims, or in the semi-finals when there are some), **Seed finals** says who, and a **Create swim-off** button appears:
 
 1. Click **Create swim-off**. A swim-off event with the same number appears (round **Swim-off**), with just the tied swimmers, already seeded.
 2. Put it in a session if you like, and enter its results on the **Run** screen like any other event.
@@ -38,6 +46,5 @@ If the swim-off is tied as well, Neo Meet says so: hold another, or move swimmer
 
 In finals with several heats, places go **by final**, whatever the times: the A final takes places 1–8, the B final 9–16 and the C final 17–24 (with 8 lanes). A B-final swimmer who swims faster than the A-final winner still places 9th. On the **Run** screen and in printouts the heats are called **A final**, **B final** and **C final**.
 
-For team scores, the finals count and the prelims don't (see [Team scores](scores.md)).
+For team scores, the finals count and the prelims and semi-finals don't (see [Team scores](scores.md)).
 
-> **Note:** Semi-finals are planned.

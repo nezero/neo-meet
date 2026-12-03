@@ -217,6 +217,31 @@ class FinalsTest {
         assertNull(file.verifyHistory())
     }
 
+    @Test fun prelimsSemiFinalsAndFinals() {
+        val prelims = swumPrelims()
+        assertNull(editor.createFinals(prelims.id, 1, withSemis = true))
+        assertEquals("Create semi-finals and finals of event 5", editor.undoDescription)
+        val semis = session.semisOf(prelims)!!
+        val finals = session.finalsOf(prelims)!!
+        assertEquals("Seed and swim the semi-finals of event 5 first", editor.seedFinals(prelims.id))
+        assertNull(editor.seedSemis(prelims.id))
+        val semiHeats = session.heats(semis.id)
+        assertEquals(listOf(8, 8), semiHeats.map { it.size }, "two semi-finals of 8")
+        assertEquals("Semi-final 1 of 2", session.heatLabel(semis, 1, 2))
+        // Circle-seeded: the fastest two prelims swimmers are in different semis.
+        val byPrelimTime = semiHeats.flatMap { h -> h.lanes.map { it.entry.seedTime!! to h.number } }.sortedBy { it.first.hundredths }
+        assertTrue(byPrelimTime[0].second != byPrelimTime[1].second)
+        assertEquals("16 swimmers in the semi-finals of event 5 have no result yet", editor.seedFinals(prelims.id))
+        // The semis reverse the prelims order: the slowest qualifier swims fastest.
+        semiHeats.flatMap { it.lanes }.sortedByDescending { it.entry.seedTime!!.hundredths }.forEachIndexed { i, l ->
+            editor.saveResult(l.entry.id, SwimTime.of(0, 50 + i), ok)
+        }
+        assertNull(editor.seedFinals(prelims.id))
+        val fastestEightInSemis = session.ranked(semis.id).sortedBy { it.place }.take(8).map { it.result.entry.swimmer }.toSet()
+        assertEquals(fastestEightInSemis, session.entriesFor(finals.id).map { it.swimmer }.toSet(), "finalists come from the semis")
+        assertTrue(session.teamStandings().all { it.points == 0.0 }, "prelims and semis don't score when there are finals")
+    }
+
     @Test fun finalsWaitForEveryPrelimsResultAndForSwimOffs() {
         val prelims = swumPrelims()
         editor.createFinals(prelims.id, 1)

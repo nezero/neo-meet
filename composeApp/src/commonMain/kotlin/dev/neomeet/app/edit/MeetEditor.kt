@@ -391,12 +391,47 @@ class MeetEditor(
     // --- Prelims and finals ----------------------------------------------------------------------
 
     /** Creates the finals of a prelims event: same number and swim, round Finals, with [finalHeats] finals (A, B, C). */
-    fun createFinals(prelimsId: EventId, finalHeats: Int): String? {
+    fun createFinals(prelimsId: EventId, finalHeats: Int, withSemis: Boolean = false): String? {
         refresh()
         val prelims = session.event(prelimsId) ?: return "That event no longer exists"
         if (prelims.round != dev.neomeet.core.model.Round.PRELIM) return "Only prelims events have finals"
         if (session.finalsOf(prelims) != null) return "Event ${prelims.number} already has finals"
-        return saveEvent(prelims.copy(id = newEventId(), round = dev.neomeet.core.model.Round.FINAL, finalHeats = finalHeats, qualifyingTime = null))
+        if (withSemis && session.semisOf(prelims) != null) return "Event ${prelims.number} already has semi-finals"
+        val finals = prelims.copy(id = newEventId(), round = dev.neomeet.core.model.Round.FINAL, finalHeats = finalHeats, qualifyingTime = null)
+        val semis = prelims.copy(id = newEventId(), round = dev.neomeet.core.model.Round.SEMI_FINAL, finalHeats = 1, qualifyingTime = null)
+        return write(if (withSemis) "Create semi-finals and finals of event ${prelims.number}" else "Create finals of event ${prelims.number}") {
+            if (withSemis) store.saveEvent(semis)
+            store.saveEvent(finals)
+        }
+    }
+
+    /**
+     * Fills and seeds the semi-finals (two heats' worth) from the prelims, circle-seeded so the fastest
+     * swimmers are spread over both semis. Needs every prelims result; refused once the semis are swum.
+     */
+    fun seedSemis(prelimsId: EventId): String? {
+        refresh()
+        val prelims = session.event(prelimsId) ?: return "That event no longer exists"
+        val semis = session.semisOf(prelims) ?: return "Event ${prelims.number} has no semi-finals"
+        if (session.hasSwum(semis.id)) return "The semi-finals of event ${prelims.number} have been swum"
+        val waiting = session.entriesFor(prelims.id).count { session.resultOf(it.id) == null }
+        if (waiting > 0) return "${plural(waiting, "swimmer")} in the prelims of event ${prelims.number} ${if (waiting == 1) "has" else "have"} no result yet"
+        val spots = session.meet.pool.usableLanes.size * 2
+        val selection = dev.neomeet.core.seeding.FinalsSelector.select(session.ranked(prelims.id), spots)
+        if (selection.needsSwimOff) {
+            val names = selection.swimOffRequired.joinToString(" and ") { session.swimmerName(it.result.entry.swimmer) }
+            return "$names are tied for the last place in the semi-finals. Decide who swims (a swim-off), then enter them in the semi-finals by hand."
+        }
+        if (selection.finalists.isEmpty()) return "Nobody in the prelims of event ${prelims.number} has a place"
+        val entries = selection.finalists.map { ranked ->
+            ranked.result.entry.copy(id = newEntryId(), eventId = semis.id, seedTime = ranked.result.time, seedCourse = null, exhibition = false, heat = null, lane = null)
+        }
+        val heats = dev.neomeet.core.seeding.Seeder(session.meet.pool, minimumFirstHeatSize = 0, random = kotlin.random.Random(semis.id.hashCode()))
+            .seed(entries, dev.neomeet.core.seeding.SeedingMethod.Circle(2))
+        return write("Seed semi-finals of event ${prelims.number}") {
+            session.entriesFor(semis.id).forEach { store.deleteEntry(it.id) }
+            heats.assigned().forEach(store::saveEntry)
+        }
     }
 
     /**
@@ -409,10 +444,14 @@ class MeetEditor(
         val prelims = session.event(prelimsId) ?: return "That event no longer exists"
         val finals = session.finalsOf(prelims) ?: return "Create the finals of event ${prelims.number} first"
         if (session.hasSwum(finals.id)) return "The finals of event ${prelims.number} have been swum"
-        val waiting = session.entriesFor(prelims.id).count { session.resultOf(it.id) == null }
-        if (waiting > 0) return "${plural(waiting, "swimmer")} in the prelims of event ${prelims.number} ${if (waiting == 1) "has" else "have"} no result yet"
+        // With semi-finals, the finalists come from them; else from the prelims.
+        val source = session.finalsSource(prelims)
+        val round = if (source.id == prelims.id) "prelims" else "semi-finals"
+        if (source.id != prelims.id && session.entriesFor(source.id).isEmpty()) return "Seed and swim the semi-finals of event ${prelims.number} first"
+        val waiting = session.entriesFor(source.id).count { session.resultOf(it.id) == null }
+        if (waiting > 0) return "${plural(waiting, "swimmer")} in the $round of event ${prelims.number} ${if (waiting == 1) "has" else "have"} no result yet"
         val spots = session.meet.pool.usableLanes.size * finals.finalHeats
-        val selection = dev.neomeet.core.seeding.FinalsSelector.select(session.ranked(prelims.id), spots)
+        val selection = dev.neomeet.core.seeding.FinalsSelector.select(session.ranked(source.id), spots)
         var finalists = selection.finalists
         if (selection.needsSwimOff) {
             // A swim-off between the tied swimmers decides who takes the last places.

@@ -72,24 +72,38 @@ class MeetSession(
         if (prelims.round != dev.neomeet.core.model.Round.PRELIM) null
         else events.firstOrNull { it.number == prelims.number && it.round == dev.neomeet.core.model.Round.SWIM_OFF }
 
+    /** The semi-finals of a prelims event (same number, round Semi-Finals), if there are any. */
+    fun semisOf(prelims: Event): Event? =
+        if (prelims.round != dev.neomeet.core.model.Round.PRELIM) null
+        else events.firstOrNull { it.number == prelims.number && it.round == dev.neomeet.core.model.Round.SEMI_FINAL }
+
+    /** Where the finalists of [prelims] come from: its semi-finals if it has them, else the prelims. */
+    fun finalsSource(prelims: Event): Event = semisOf(prelims) ?: prelims
+
     /** Who's tied for the last place in the finals of [prelims] (empty if nobody, or no finals yet). */
     fun finalsBubbleTie(prelims: Event): List<Entry> {
         val finals = finalsOf(prelims) ?: return emptyList()
         val spots = meet.pool.usableLanes.size * finals.finalHeats
-        return dev.neomeet.core.seeding.FinalsSelector.select(ranked(prelims.id), spots).swimOffRequired.map { it.result.entry }
+        return dev.neomeet.core.seeding.FinalsSelector.select(ranked(finalsSource(prelims).id), spots).swimOffRequired.map { it.result.entry }
     }
 
     /** "A final", "B final"… for a finals event with several final heats, else "Heat 2 of 3". */
-    fun heatLabel(event: Event, heat: Int, heatCount: Int): String =
-        if (event.round == dev.neomeet.core.model.Round.FINAL && event.finalHeats > 1 && heatCount <= event.finalHeats) {
-            "${'A' + (heatCount - heat)} final"
-        } else "Heat $heat of $heatCount"
+    fun heatLabel(event: Event, heat: Int, heatCount: Int): String = when {
+        event.round == dev.neomeet.core.model.Round.FINAL && event.finalHeats > 1 && heatCount <= event.finalHeats -> "${'A' + (heatCount - heat)} final"
+        event.round == dev.neomeet.core.model.Round.SEMI_FINAL && heatCount > 1 -> "Semi-final $heat of $heatCount"
+        else -> "Heat $heat of $heatCount"
+    }
 
     /** Team standings under the meet's scoring (empty if it has none), for all events or those [filter] picks. */
     fun teamStandings(filter: dev.neomeet.core.scoring.ScoreFilter = dev.neomeet.core.scoring.ScoreFilter()): List<dev.neomeet.core.scoring.TeamStanding> {
         val rules = meet.scoring.rules ?: return emptyList()
         // Where an event has finals, the finals score, not the prelims.
-        val scoring = events.filter { finalsOf(it) == null && it.round != dev.neomeet.core.model.Round.SWIM_OFF }
+        // Only the last round scores: not prelims or semi-finals with finals, and never swim-offs.
+        val hasFinals = events.filter { it.round == dev.neomeet.core.model.Round.FINAL }.map { it.number }.toSet()
+        val scoring = events.filter { e ->
+            e.round != dev.neomeet.core.model.Round.SWIM_OFF &&
+                !((e.round == dev.neomeet.core.model.Round.PRELIM || e.round == dev.neomeet.core.model.Round.SEMI_FINAL) && e.number in hasFinals)
+        }
         return dev.neomeet.core.scoring.TeamScores.standings(scoring, ::ranked, rules, teams.map { it.id }, filter)
     }
 
