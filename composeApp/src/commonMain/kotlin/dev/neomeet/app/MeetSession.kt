@@ -320,8 +320,13 @@ class MeetSession(
     /** Seeds the event's entries (scratched ones are left out). Deterministic per event. */
     fun seed(eventId: EventId, method: SeedingMethod, random: Random = Random(eventId.hashCode())): List<Heat> {
         // Finals keep the A final full: no borrowing to top up the first heat.
-        val minimumFirstHeat = if (event(eventId)?.round == dev.neomeet.core.model.Round.FINAL) 0 else 3
-        return Seeder(meet.pool, minimumFirstHeat, random).seed(entriesFor(eventId).filter { !isScratched(it.id) && !missingCheckIn(it) }, method, ::effectiveSeed)
+        val event = event(eventId)
+        val minimumFirstHeat = if (event?.round == dev.neomeet.core.model.Round.FINAL) 0 else 3
+        // The event's own seeding rules apply to first rounds; finals, semis and swim-offs have theirs.
+        val firstRound = event?.round == dev.neomeet.core.model.Round.TIMED_FINAL || event?.round == dev.neomeet.core.model.Round.PRELIM
+        val options = if (event == null || !firstRound) dev.neomeet.core.seeding.SeedingOptions()
+            else dev.neomeet.core.seeding.SeedingOptions(event.fastestHeatFirst, event.exhibitionsInSlowHeats)
+        return Seeder(meet.pool, minimumFirstHeat, random).seed(entriesFor(eventId).filter { !isScratched(it.id) && !missingCheckIn(it) }, method, options, ::effectiveSeed)
     }
 
     /** An entry of an event with positive check-in that hasn't checked in (it isn't seeded). */

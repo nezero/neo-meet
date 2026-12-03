@@ -393,6 +393,17 @@ class FeesFormTest {
     }
 }
 
+class EventSeedingRulesFormTest {
+    @Test fun rulesRoundTripAndOnlyApplyToFirstRounds() {
+        val form = EventForm(number = "5", distance = "500", fastestHeatFirst = true, exhibitionsInSlowHeats = true)
+        val event = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY)).value
+        assertTrue(event.fastestHeatFirst && event.exhibitionsInSlowHeats)
+        assertEquals(true to true, EventForm.of(event).let { it.fastestHeatFirst to it.exhibitionsInSlowHeats })
+        val finals = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(round = dev.neomeet.core.model.Round.FINAL).validate(dev.neomeet.core.model.EventId("e"), dev.neomeet.core.model.Course.SCY)).value
+        assertTrue(!finals.fastestHeatFirst && !finals.exhibitionsInSlowHeats)
+    }
+}
+
 class MastersMeetFormTest {
     @Test fun mastersAgeUpDefaultsToDecember31() {
         val form = MeetForm(name = "Masters Champs", startDate = "2026-06-05", masters = true)

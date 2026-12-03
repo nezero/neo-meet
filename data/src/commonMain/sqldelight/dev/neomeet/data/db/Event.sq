@@ -15,6 +15,9 @@ CREATE TABLE event (
     check_in INTEGER,
     -- Added in schema 15: results official (1) or not (0 / NULL).
     official INTEGER,
+    -- Added in schema 18: seeding rules (1, or 0 / NULL): heat 1 fastest; exhibitions in the slowest heats.
+    fastest_first INTEGER,
+    exhibition_slow INTEGER,
     -- Prelims and finals of the same event share a number.
     UNIQUE (number, round)
 );
@@ -23,8 +26,8 @@ selectAll:
 SELECT * FROM event ORDER BY number, round;
 
 upsert:
-INSERT INTO event (id, number, gender, min_age, max_age, distance, stroke, is_relay, round, qualifying_time, final_heats, check_in, official)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO event (id, number, gender, min_age, max_age, distance, stroke, is_relay, round, qualifying_time, final_heats, check_in, official, fastest_first, exhibition_slow)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     number = excluded.number,
     gender = excluded.gender,
@@ -37,7 +40,9 @@ ON CONFLICT (id) DO UPDATE SET
     qualifying_time = excluded.qualifying_time,
     final_heats = excluded.final_heats,
     check_in = excluded.check_in,
-    official = excluded.official;
+    official = excluded.official,
+    fastest_first = excluded.fastest_first,
+    exhibition_slow = excluded.exhibition_slow;
 
 delete:
 DELETE FROM event WHERE id = ?;

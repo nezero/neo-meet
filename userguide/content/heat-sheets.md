@@ -62,6 +62,15 @@ Choose **Circle seed top 3** to circle-seed the three fastest heats. This is com
 
 If there are fewer than three heats, every heat is circle-seeded.
 
+## Seeding rules
+
+Each timed-final or prelim event has two seeding rules in its event window (see [Events](meet-setup.md#events)):
+
+- **Heat order:** normally heat 1 is the slowest heat and the last heat the fastest. With **Fastest heat first**, the same heats are swum the other way round: heat 1 is the fastest. The slowest heat, now swum last, still has at least three swimmers.
+- **Exhibition swims:** normally seeded by their time like everyone else. With **In the slowest heats**, they're seeded after every scoring swimmer, so they fill the slowest heats.
+
+Finals, semi-finals and swim-offs are always seeded their own way (see [Prelims and finals](finals.md)).
+
 ## Lane assignment
 
 Within each heat, the fastest swimmer gets the **centre lane** and the others spread outwards, alternating sides:

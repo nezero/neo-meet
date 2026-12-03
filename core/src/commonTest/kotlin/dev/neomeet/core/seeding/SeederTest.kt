@@ -166,6 +166,22 @@ class SeederTest {
         val input: List<Entry> = entries(7) + entry("x", "59.00", exhibition = true)
         assertEquals(4, seeder.seed(input).single().laneOf("x"))
     }
+
+    @Test fun exhibitionsCanFillTheSlowestHeats() {
+        val input: List<Entry> = entries(15) + entry("x", "1.00", exhibition = true)
+        val heats = seeder.seed(input, options = SeedingOptions(exhibitionsInSlowHeats = true))
+        assertTrue(heats.first().lanes.any { it.entry.id.value == "x" }, "the fastest seed, but an exhibition swim: heat 1")
+        assertTrue(seeder.seed(input).last().lanes.any { it.entry.id.value == "x" }, "normally in the fastest heat")
+    }
+
+    @Test fun fastestHeatFirst() {
+        val normal = seeder.seed(entries(19))
+        val reversed = Seeder(PoolConfig(8), random = Random(42)).seed(entries(19), options = SeedingOptions(fastestHeatFirst = true))
+        assertEquals(normal.ids().reversed(), reversed.ids())
+        assertEquals(listOf(1, 2, 3), reversed.map { it.number })
+        assertTrue("s1" in reversed.first().lanes.map { it.entry.id.value }, "the fastest swimmer is in heat 1")
+        assertEquals(3, reversed.last().size, "the slowest heat (now last) still has at least three swimmers")
+    }
 }
 
 class StoredHeatsTest {

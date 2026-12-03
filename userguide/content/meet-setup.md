@@ -112,6 +112,8 @@ Go to the **Events** screen.
 | Minimum age, Maximum age | Leave **Minimum age** empty for "& Under" events, **Maximum age** empty for "& Over", and both empty for an open event. |
 | Round | Timed Finals, Preliminaries, Semi-Finals, Finals or Swim-off. For prelims and finals, see [Prelims and finals](finals.md). |
 | Finals | Finals only: **A final**, **A and B finals** or **A, B and C finals**. |
+| Heat order | Timed finals and prelims: **Slowest heat first** (usual) or **Fastest heat first** (heat 1 is the fastest, as often in distance events). See [Seeding rules](heat-sheets.md#seeding-rules). |
+| Exhibition swims | Timed finals and prelims: **Seeded by time**, or **In the slowest heats** whatever their seed time. |
 | Check-in | **Swimmers must check in to be seeded** for positive check-in (see [Positive check-in](entries.md#positive-check-in)), or **No check-in**. |
 | Qualifying time | Optional. Entries slower than this time get a warning (see [Entries](entries.md#warnings)). Type it like `1:05.39`. |
 

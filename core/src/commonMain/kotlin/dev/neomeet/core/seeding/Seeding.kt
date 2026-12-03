@@ -20,9 +20,19 @@ sealed interface SeedingMethod {
     }
 }
 
+/**
+ * Per-event seeding rules.
+ *
+ * @property fastestHeatFirst heat 1 is the fastest heat (e.g. distance events swum fastest-first);
+ *   normally heat 1 is the slowest.
+ * @property exhibitionsInSlowHeats exhibition swims are seeded after every scoring swim, so they fill
+ *   the slowest heats whatever their seed time.
+ */
+data class SeedingOptions(val fastestHeatFirst: Boolean = false, val exhibitionsInSlowHeats: Boolean = false)
+
 data class LaneAssignment(val lane: Int, val entry: Entry)
 
-/** A seeded heat. Heat 1 is swum first and is the slowest heat. */
+/** A seeded heat. Heat 1 is swum first and is the slowest heat (unless seeded fastest heat first). */
 data class Heat(val number: Int, val lanes: List<LaneAssignment>) {
     val size: Int get() = lanes.size
 
@@ -58,10 +68,13 @@ class Seeder(
     fun seed(
         entries: List<Entry>,
         method: SeedingMethod = SeedingMethod.Standard,
+        options: SeedingOptions = SeedingOptions(),
         seedTimeOf: (Entry) -> SwimTime? = { it.seedTime },
     ): List<Heat> {
         if (entries.isEmpty()) return emptyList()
-        val ordered = orderBySeed(entries, seedTimeOf)
+        val ordered = orderBySeed(entries, seedTimeOf).let { byTime ->
+            if (options.exhibitionsInSlowHeats) byTime.filter { !it.exhibition } + byTime.filter { it.exhibition } else byTime
+        }
         val sizes = heatSizes(ordered.size)
         val heatCount = sizes.size
         val buckets = List(heatCount) { mutableListOf<Entry>() }
@@ -88,7 +101,9 @@ class Seeder(
         }
 
         val laneOrder = pool.centerOutLaneOrder
-        return buckets.mapIndexed { index, heatEntries ->
+        // Buckets run slowest to fastest; fastest heat first swims them the other way round.
+        val swimOrder = if (options.fastestHeatFirst) buckets.reversed() else buckets
+        return swimOrder.mapIndexed { index, heatEntries ->
             // Buckets are filled fastest-first, so position i takes the i-th lane in centre-out order.
             Heat(
                 number = index + 1,

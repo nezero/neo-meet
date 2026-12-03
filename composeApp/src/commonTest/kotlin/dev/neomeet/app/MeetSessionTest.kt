@@ -57,6 +57,24 @@ class MeetSessionTest {
     }
 }
 
+class SeedingRulesTest {
+    private val sample = SampleMeet.create()
+
+    @Test fun anEventsSeedingRulesApplyToItsFirstRound() {
+        // Sample event 1 has two heats; make its fastest swimmer an exhibition swim.
+        val e1 = sample.events.first { it.number == 1 }
+        val normal = MeetSession(sample).seed(e1.id, dev.neomeet.core.seeding.SeedingMethod.Standard)
+        val fastest = normal.last().lanes.minBy { MeetSession(sample).effectiveSeed(it.entry)?.hundredths ?: Int.MAX_VALUE }.entry
+        val rules = sample.copy(
+            events = sample.events.map { if (it.id == e1.id) it.copy(fastestHeatFirst = true, exhibitionsInSlowHeats = true) else it },
+            entries = sample.entries.map { if (it.id == fastest.id) it.copy(exhibition = true) else it },
+        )
+        val heats = MeetSession(rules).seed(e1.id, dev.neomeet.core.seeding.SeedingMethod.Standard)
+        assertTrue(fastest.id in heats.last().lanes.map { it.entry.id }, "fastest heat first: the slowest heat is last, and the exhibition swim is in it")
+        assertTrue(heats.first().size >= heats.last().size)
+    }
+}
+
 class RelayHelpersTest {
     private val sample = SampleMeet.create()
     private val relay = dev.neomeet.core.model.Event(

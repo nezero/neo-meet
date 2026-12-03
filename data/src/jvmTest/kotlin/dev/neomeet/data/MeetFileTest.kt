@@ -112,7 +112,7 @@ class MeetFileTest {
         }
     }
 
-    @Test fun schemaVersionIsSeventeen() = assertEquals(17, MeetFile.SCHEMA_VERSION, "2 change history, 3 saved undo, 4 sessions, 5 relay alternates, 6 entry limits, 7 stored seeding, 8 team scoring, 9 final heats, 10 watch times, 11 entry fees, 12 action origin, 13 check-in, 14 records, 15 official results, 16 time standards, 17 Masters")
+    @Test fun schemaVersionIsEighteen() = assertEquals(18, MeetFile.SCHEMA_VERSION, "2 change history, 3 saved undo, 4 sessions, 5 relay alternates, 6 entry limits, 7 stored seeding, 8 team scoring, 9 final heats, 10 watch times, 11 entry fees, 12 action origin, 13 check-in, 14 records, 15 official results, 16 time standards, 17 Masters, 18 seeding rules")
 
     @Test fun actionsRecordWhereTheyWereMadeAndReplaysKeepIt() = MeetFile.inMemory(TestData.snapshot).use { file ->
         assertEquals(null, file.repository.batches().single().origin, "tools leave it unknown")
