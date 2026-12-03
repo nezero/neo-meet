@@ -1,6 +1,7 @@
 package dev.neomeet.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -292,6 +293,25 @@ private fun LaneRow(
                 keyboardActions = KeyboardActions(onNext = { if (commit()) onNext() }),
                 modifier = Modifier.padding(start = 8.dp).width(220.dp).focusRequester(reasonFocus).box("reason")
                     .testTag("reason $name"),
+                trailingIcon = {
+                    var open by remember { mutableStateOf(false) }
+                    androidx.compose.material3.IconButton(onClick = { open = true }, modifier = Modifier.testTag("reasons $name")) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.ArrowDropDown, "Common DQ reasons")
+                    }
+                    androidx.compose.material3.DropdownMenu(open, { open = false }) {
+                        session.event(entry.eventId)?.let(dev.neomeet.core.results.DqReasons::forEvent).orEmpty().forEach { r ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(r) },
+                                onClick = {
+                                    open = false
+                                    reason = r
+                                    reasonFocus.requestFocus()
+                                },
+                                modifier = Modifier.testTag("reason option $r"),
+                            )
+                        }
+                    }
+                },
             )
         } else {
             // Keeps the time boxes in line whether or not a row has a DQ reason.

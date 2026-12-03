@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RankerTest {
     private fun List<RankedResult>.summary() = map { "${it.result.entry.id.value}:${it.place ?: "-"}" }
@@ -91,5 +92,25 @@ class BackupTimesTest {
         assertFailsWith<IllegalArgumentException> {
             dev.neomeet.core.Fixtures.result("a", "1:00.00").copy(watches = List(4) { t("1:00.00") })
         }
+    }
+}
+
+class DqReasonsTest {
+    private fun event(stroke: dev.neomeet.core.model.Stroke, relay: Boolean = false) = dev.neomeet.core.model.Event(
+        dev.neomeet.core.model.EventId("e"), 1, dev.neomeet.core.model.EventGender.FEMALE, dev.neomeet.core.model.AgeGroup.OPEN,
+        if (relay) 200 else 100, stroke, isRelay = relay,
+    )
+
+    @Test fun reasonsFitTheEvent() {
+        val breast = DqReasons.forEvent(event(dev.neomeet.core.model.Stroke.BREASTSTROKE))
+        assertEquals("Breaststroke: one-hand touch", breast.first())
+        assertTrue(breast.none { it.startsWith("Butterfly") || it.startsWith("Relay") })
+        assertTrue("False start" in breast)
+        val im = DqReasons.forEvent(event(dev.neomeet.core.model.Stroke.MEDLEY))
+        assertTrue(im.any { it.startsWith("Butterfly") } && im.first().startsWith("Individual medley"))
+        val medleyRelay = DqReasons.forEvent(event(dev.neomeet.core.model.Stroke.MEDLEY, relay = true))
+        assertEquals("Relay: early take-off", medleyRelay.first())
+        assertTrue(medleyRelay.none { it.startsWith("Individual medley") })
+        assertEquals(DqReasons.forEvent(event(dev.neomeet.core.model.Stroke.FREESTYLE)).size, DqReasons.forEvent(event(dev.neomeet.core.model.Stroke.FREESTYLE)).toSet().size)
     }
 }

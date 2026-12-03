@@ -373,6 +373,20 @@ class EditingUiTest {
         }
     }
 
+    @Test fun pickACommonDqReason() = withApp { file, editor ->
+        val e1 = dev.neomeet.core.model.EventId("E1")
+        runOnIdle { editor.seedEvents(listOf(e1), dev.neomeet.core.seeding.SeedingMethod.Standard) }
+        onNodeWithTag("nav Run").performClick()
+        val name = editor.session.swimmerName(editor.session.heats(e1)[0].lanes[0].entry.swimmer)
+        onNodeWithTag("time $name").performClick()
+        onNodeWithTag("time $name").performTextInput("dq")
+        onNodeWithTag("time $name").performImeAction()
+        onNodeWithTag("reasons $name").performClick()
+        onNodeWithTag("reason option Freestyle: did not touch the wall on the turn").performClick()
+        onNodeWithTag("reason $name").performImeAction()
+        assertEquals("Freestyle: did not touch the wall on the turn", file.repository.results().single().dqReason)
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

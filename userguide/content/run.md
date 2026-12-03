@@ -27,7 +27,9 @@ Seed the events first, so their heats and lanes are fixed (see [Seeding: fixing 
 
 Capital letters don't matter. If what you typed isn't a time or a code, the box turns red and nothing is saved.
 
-After a `DQ`, <kbd>Enter</kbd> goes to the **DQ reason** box next to it. Type the reason (for example, "One-hand touch") and press <kbd>Enter</kbd> again to go on.
+After a `DQ`, <kbd>Enter</kbd> goes to the **DQ reason** box next to it. Type the reason (for example, "One-hand touch") and press <kbd>Enter</kbd> again to go on. Or click the arrow in the box to pick a common reason for the event's stroke (relay and general reasons are listed too), then press <kbd>Enter</kbd>. You can edit a picked reason before saving.
+
+> **Note:** The list holds plain descriptions, not a governing body's numbered DQ codes.
 
 Clicking away from a box also saves what you typed.
 
