@@ -26,6 +26,7 @@ The first preview of Neo Meet.
 - **History of one athlete or entry.** **History** on an athlete or an entry lists every change made to it, when, and on which computer. See [History of one athlete or entry](meet-files.md#history-of-one-athlete-or-entry).
 - **Preferences.** **File → Preferences…** chooses names as "Last, First" or "First Last", light or dark colours, and the course and lanes for new meets. See [Preferences](main-window.md#preferences).
 - **Seeding rules per event.** Swim an event fastest heat first, put exhibition swims in the slowest heats, choose how many heats are circle-seeded, leave lanes empty or use every other lane, and seed each age group in heats of its own. See [Seeding rules](heat-sheets.md#seeding-rules).
+- **Meet types.** Choose Age group, Senior / open, High school, College or Masters in meet setup, and the usual team scoring and entry limits are filled in. See [Meet types](meet-setup.md#meet-types).
 - **Masters meets.** Relay age groups by the swimmers' summed age, with warnings, and ages on December 31. See [Masters meets](meet-setup.md#masters-meets).
 - **Spreadsheet entries.** Import individual and relay entries from a CSV file, matched to events by number. See [Spreadsheet entries](importing.md#spreadsheet-entries).
 - **Masters records files.** Import US Masters national and Masters world records from the files Hy-Tek uses (`INAT.scy`, `IWRL.lcm`…). See [Masters records files](records.md#masters-records-files).

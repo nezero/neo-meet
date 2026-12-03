@@ -147,4 +147,11 @@ class MeetTest {
         assertEquals("Adams, Avie", a.name(NameFormat.LAST_FIRST))
         assertEquals("Avie Adams", a.name(NameFormat.FIRST_LAST))
     }
+
+    @Test fun meetTypeFromStoredName() {
+        assertEquals(MeetType.COLLEGE, MeetType.of("COLLEGE", masters = false))
+        assertEquals(MeetType.MASTERS, MeetType.of(null, masters = true), "a Masters meet from before meet types")
+        assertEquals(MeetType.OTHER, MeetType.of("WATER_POLO", masters = false))
+        assertEquals(MeetType.MASTERS, Meet("M", LocalDate(2026, 1, 1), course = Course.SCM, pool = PoolConfig(8), masters = true).type)
+    }
 }

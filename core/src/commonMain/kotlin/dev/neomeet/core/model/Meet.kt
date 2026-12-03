@@ -28,6 +28,8 @@ data class Meet(
     val masters: Boolean = false,
     /** The last day entries are accepted at the normal fee; later ones are marked late. `null` = none. */
     val entryDeadline: kotlinx.datetime.LocalDate? = null,
+    /** The kind of meet, whose typical rules were offered when it was chosen. */
+    val type: MeetType = if (masters) MeetType.MASTERS else MeetType.OTHER,
 ) {
     /** Whether an entry made on [day] is late. */
     fun isLate(day: kotlinx.datetime.LocalDate): Boolean = entryDeadline != null && day > entryDeadline

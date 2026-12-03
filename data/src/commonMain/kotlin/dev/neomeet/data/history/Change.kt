@@ -212,6 +212,8 @@ data class MeetRecord(
     /** Added in schema 21. */
     val entryDeadline: String? = null,
     val feeLate: Int = 0,
+    /** Added in schema 23; `null` = OTHER (MASTERS for a Masters meet). */
+    val type: String? = null,
 ) {
     fun toDomain() = Meet(
         name = name,
@@ -227,6 +229,7 @@ data class MeetRecord(
         fees = dev.neomeet.core.model.Fees(feeIndividual, feeRelay, feeAthlete, feeTeam, currency, feeLate),
         masters = masters,
         entryDeadline = entryDeadline?.let(LocalDate::parse),
+        type = dev.neomeet.core.model.MeetType.of(type, masters),
     )
 
     companion object {
@@ -235,7 +238,7 @@ data class MeetRecord(
             m.pool.laneCount, m.pool.firstLaneNumber, m.pool.excludedLanes.sorted(), m.maxIndividualEntriesPerAthlete,
             m.maxIndividualEntriesPerDay, m.maxRelaysPerAthlete, m.scoring.name,
             m.fees.perIndividualEntry, m.fees.perRelayEntry, m.fees.perAthlete, m.fees.perTeam, m.fees.currency, m.masters,
-            m.entryDeadline?.toString(), m.fees.perLateEntry,
+            m.entryDeadline?.toString(), m.fees.perLateEntry, m.type.name,
         )
     }
 }

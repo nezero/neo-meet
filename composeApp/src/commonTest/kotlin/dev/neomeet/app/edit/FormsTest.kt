@@ -482,6 +482,37 @@ class MastersMeetFormTest {
     }
 }
 
+class MeetTypeFormTest {
+    private val base = MeetForm(name = "Champs", startDate = "2026-06-05", ageUpDate = "2026-06-01", maxEntriesPerDay = "5")
+
+    @Test fun aTypeFillsInItsTypicalRules() {
+        val hs = base.withType(dev.neomeet.core.model.MeetType.HIGH_SCHOOL)
+        assertEquals(dev.neomeet.core.scoring.ScoringPreset.DUAL_MEET, hs.scoring)
+        assertEquals("2" to "", hs.maxIndividualEntries to hs.maxEntriesPerDay)
+        assertEquals("2026-06-01", hs.ageUpDate, "not Masters either way: the typed age-up date stays")
+        val meet = assertIs<FormResult.Valid<dev.neomeet.core.model.Meet>>(hs.validate()).value
+        assertEquals(dev.neomeet.core.model.MeetType.HIGH_SCHOOL, meet.type)
+        assertEquals(dev.neomeet.core.model.MeetType.HIGH_SCHOOL, MeetForm.of(meet).type)
+        assertEquals("3", base.withType(dev.neomeet.core.model.MeetType.AGE_GROUP).maxEntriesPerDay)
+    }
+
+    @Test fun mastersSwitchesTheFlagAndTheAgeUpDate() {
+        val masters = base.withType(dev.neomeet.core.model.MeetType.MASTERS)
+        assertTrue(masters.masters)
+        val meet = assertIs<FormResult.Valid<dev.neomeet.core.model.Meet>>(masters.validate()).value
+        assertEquals(kotlinx.datetime.LocalDate(2026, 12, 31), meet.ageUpDate)
+        assertEquals(dev.neomeet.core.scoring.ScoringPreset.DEFAULT, meet.scoring, "Masters leaves scoring as it was")
+        val back = masters.withType(dev.neomeet.core.model.MeetType.SENIOR)
+        assertTrue(!back.masters && back.ageUpDate.isEmpty())
+    }
+
+    @Test fun otherChangesNothingButTheType() {
+        assertEquals(base, base.withType(dev.neomeet.core.model.MeetType.OTHER))
+        // An old Masters form without a type still makes a Masters meet.
+        assertEquals(dev.neomeet.core.model.MeetType.MASTERS, assertIs<FormResult.Valid<dev.neomeet.core.model.Meet>>(base.copy(masters = true).validate()).value.type)
+    }
+}
+
 class RecordFormTest {
     @Test fun aStandardIgnoresHolderAndNamesItsSet() {
         val id = dev.neomeet.core.model.StandardId("s")

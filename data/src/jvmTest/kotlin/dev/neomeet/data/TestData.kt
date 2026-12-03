@@ -33,6 +33,7 @@ object TestData {
         pool = PoolConfig(10, firstLaneNumber = 0, excludedLanes = setOf(0, 9)),
         ageUpDate = LocalDate(2026, 12, 1),
         masters = true,
+        type = dev.neomeet.core.model.MeetType.COLLEGE,
         entryDeadline = LocalDate(2026, 12, 5),
         maxIndividualEntriesPerAthlete = 5,
         maxIndividualEntriesPerDay = 3,

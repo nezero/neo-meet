@@ -164,7 +164,27 @@ data class MeetForm(
     /** Blank means no deadline. */
     val entryDeadline: String = "",
     val feeLate: String = "",
+    val type: dev.neomeet.core.model.MeetType = dev.neomeet.core.model.MeetType.OTHER,
 ) {
+    /**
+     * The form with [type] chosen and its typical rules filled in (Masters, team scoring, entry limits).
+     * [MeetType.OTHER] only changes the type. When Masters is switched on or off, the age-up date goes back
+     * to its default (December 31 for Masters, else the start date).
+     */
+    fun withType(type: dev.neomeet.core.model.MeetType): MeetForm {
+        if (type == dev.neomeet.core.model.MeetType.OTHER) return copy(type = type)
+        fun limit(n: Int?) = n?.toString() ?: ""
+        return copy(
+            type = type,
+            masters = type.masters,
+            ageUpDate = if (type.masters != masters) "" else ageUpDate,
+            scoring = type.scoring ?: scoring,
+            maxIndividualEntries = limit(type.maxIndividual),
+            maxEntriesPerDay = limit(type.maxPerDay),
+            maxRelays = limit(type.maxRelays),
+        )
+    }
+
     fun validate(): FormResult<Meet> {
         val p = Problems()
         if (name.isBlank()) p.add(NAME_FIELD, "Meet name is required")
@@ -211,6 +231,12 @@ data class MeetForm(
                 fees = fees,
                 masters = masters,
                 entryDeadline = deadline,
+                // The Masters flag and the Masters type go together.
+                type = when {
+                    masters -> dev.neomeet.core.model.MeetType.MASTERS
+                    type == dev.neomeet.core.model.MeetType.MASTERS -> dev.neomeet.core.model.MeetType.OTHER
+                    else -> type
+                },
             )
         }
     }
@@ -253,6 +279,7 @@ data class MeetForm(
             masters = meet.masters,
             entryDeadline = meet.entryDeadline?.toString().orEmpty(),
             feeLate = moneyText(meet.fees.perLateEntry),
+            type = meet.type,
         )
     }
 }

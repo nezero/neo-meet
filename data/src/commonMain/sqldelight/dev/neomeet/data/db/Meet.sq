@@ -26,7 +26,9 @@ CREATE TABLE meet (
     masters INTEGER,
     -- Added in schema 21: entry deadline (ISO date, NULL = none) and the late fee in cents.
     entry_deadline TEXT,
-    fee_late INTEGER
+    fee_late INTEGER,
+    -- Added in schema 23: the meet type's name (MeetType); NULL or unknown = OTHER (MASTERS when masters = 1).
+    meet_type TEXT
 );
 
 get:
@@ -34,8 +36,8 @@ SELECT * FROM meet WHERE id = 1;
 
 upsert:
 INSERT INTO meet (id, name, start_date, end_date, age_up_date, course, lane_count, first_lane, excluded_lanes, max_individual_entries, max_entries_per_day, max_relays, scoring,
-    fee_individual, fee_relay, fee_athlete, fee_team, currency, masters, entry_deadline, fee_late)
-VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    fee_individual, fee_relay, fee_athlete, fee_team, currency, masters, entry_deadline, fee_late, meet_type)
+VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     name = excluded.name,
     start_date = excluded.start_date,
@@ -56,4 +58,5 @@ ON CONFLICT (id) DO UPDATE SET
     currency = excluded.currency,
     masters = excluded.masters,
     entry_deadline = excluded.entry_deadline,
-    fee_late = excluded.fee_late;
+    fee_late = excluded.fee_late,
+    meet_type = excluded.meet_type;

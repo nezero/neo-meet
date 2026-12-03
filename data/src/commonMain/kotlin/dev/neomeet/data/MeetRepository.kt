@@ -170,6 +170,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             masters = meet.masters.toLong(),
             entry_deadline = meet.entryDeadline?.toString(),
             fee_late = meet.fees.perLateEntry.toLong(),
+            meet_type = meet.type.name,
         )
     }
 
@@ -554,6 +555,7 @@ private fun MeetRow.toDomain() = Meet(
     ),
     masters = masters == 1L,
     entryDeadline = entry_deadline?.let(LocalDate::parse),
+    type = dev.neomeet.core.model.MeetType.of(meet_type, masters == 1L),
 )
 
 private fun TeamRow.toDomain() = Team(TeamId(id), code, name, lsc, coach, email, phone)

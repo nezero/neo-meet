@@ -30,7 +30,7 @@ To change the meet's settings later, go to the **Meet** screen and click **Edit 
 |---|---|
 | Meet name | Printed at the top of heat sheets and results. |
 | Start date, End date | Type dates as `YYYY-MM-DD`, for example `2026-12-12`. Leave **End date** empty for a one-day meet. |
-| Meet type | **Age group / open**, or **Masters**. In a Masters meet, a relay's age group is for its four swimmers' ages added up (see [Masters meets](#masters-meets)). |
+| Meet type | **Other**, **Age group**, **Senior / open**, **High school**, **College** or **Masters**. Choosing one fills in its typical rules (see [Meet types](#meet-types)). In a Masters meet, a relay's age group is for its four swimmers' ages added up (see [Masters meets](#masters-meets)). |
 | Age-up date | The date used to work out each athlete's competition age. Leave it empty to use the start date (December 31 of the meet's year for Masters). See [Age-up date](main-window.md#age-up-date). |
 | Course | **SCY** short course yards (25 yd), **SCM** short course meters (25 m) or **LCM** long course meters (50 m). |
 | Lanes | Number of lanes in the pool, from 1 to 12. |
@@ -47,9 +47,24 @@ Leave a limit empty for no limit. Going over a limit gives a warning, not an err
 
 > **Note:** If you change the course after entries have been made, existing seed times keep the course they were swum in. For example, after changing a yards meet to long course, a seed time of 1:05.00 is still treated as a yards time and converted for seeding. Qualifying times are not converted, so check them after changing the course.
 
+## Meet types
+
+Choosing a meet type fills in the rules such meets usually have. They're a starting point: every rule stays editable, so check them against your meet's own rules before saving.
+
+| Meet type | Team scoring | Entry limits | Other |
+|---|---|---|---|
+| Other | Unchanged | Unchanged | Choosing it changes nothing |
+| Age group | 16 places | 3 individual events per day | |
+| Senior / open | 16 places | None | |
+| High school | Dual meet (6-4-3-2-1, relays 8-4-2) | 2 individual events | High-school rules allow four events in all, of which two individual; the four-event total isn't checked |
+| College | 16 places (20-17-16…) | None | |
+| Masters | Unchanged | None | Relay age groups by summed age, ages on December 31 (see [Masters meets](#masters-meets)) |
+
+Changing to or from Masters puts the age-up date back to its default. The meet type is shown on the **Meet** screen.
+
 ## Masters meets
 
-Choose **Masters** as the meet type for a Masters meet:
+Choose **Masters** as the [meet type](#meet-types) for a Masters meet:
 
 - Ages are taken on **December 31** of the meet's year, unless you type another age-up date.
 - Individual events use age groups as usual (for example 25-29 or 30-34).
