@@ -33,10 +33,21 @@ To see two screens at once, for example the **Events** screen on one monitor and
 | Preference | Choices |
 |---|---|
 | Names | **Last, First** (`Adams, Ava`) or **First Last** (`Ava Adams`): how swimmers are named on screen, heat sheets, results and labels. A preferred name is used instead of the first name. Lists stay sorted by last name. |
+| Dates | **2026-12-31** (year-month-day), **12/31/2026** (month/day/year) or **31/12/2026** (day/month/year): how dates are typed and shown on screen, heat sheets, results and labels. Until you choose, it's the usual one where the computer is set up (month first in the United States). See [Typing dates](#typing-dates). |
 | Colours | **Like this computer**, **Light** or **Dark** |
 | New meets: Course, Lanes | The course and number of lanes a new meet starts with (see [Create a new meet](meet-setup.md#create-a-new-meet)) |
 
 Changes apply straight away, in every window.
+
+### Typing dates
+
+Type dates in the style chosen in **Preferences**, for example `12/31/2026` with month first. One-digit days and months are fine (`3/7/2026`), and `-` or `.` work instead of `/`. A date written year first, like `2026-12-31`, always works whatever the style. Years need all four digits.
+
+Or click the calendar button at the end of any date box to pick the date from a calendar. Use the arrows to change month, or click the year to jump to another one, then click the day and **OK**.
+
+![Picking a birth date from the calendar](images/app/date-picker.png)
+
+Spreadsheet (CSV) files you import keep their own date forms (see [Importing entries](importing.md)).
 
 ## Welcome screen
 

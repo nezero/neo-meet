@@ -3,6 +3,8 @@ package dev.neomeet.app.ui
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -109,6 +111,10 @@ class Screenshots {
                 onNodeWithTag("First name").performTextInput("Ava")
                 onNodeWithTag("save").performClick()
                 shot(out, "athlete-dialog-errors")
+                onNodeWithTag("Birth date").performTextInput("2014-06-15")
+                onNodeWithTag("pick Birth date").performClick()
+                shot(out, "date-picker")
+                onAllNodesWithText("Cancel").onLast().performClick()
                 onNodeWithText("Cancel").performClick()
 
                 onNodeWithTag("nav Teams").performClick()

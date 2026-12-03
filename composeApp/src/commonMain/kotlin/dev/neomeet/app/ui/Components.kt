@@ -1,6 +1,7 @@
 package dev.neomeet.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -124,6 +125,62 @@ fun FormField(
         modifier = modifier.testTag(label),
     )
 }
+
+/**
+ * A date box: typed in this computer's date style ([dev.neomeet.app.DateSetting]), or chosen from a calendar
+ * with the button at its end. The placeholder shows the style (e.g. MM/DD/YYYY) unless [hint] says otherwise.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun DateField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    error: String?,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    hint: String? = null,
+) {
+    val style = dev.neomeet.app.DateSetting.style
+    var picking by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        placeholder = { Text(hint ?: style.pattern) },
+        isError = error != null,
+        supportingText = error?.let { { Text(it) } },
+        singleLine = true,
+        trailingIcon = {
+            androidx.compose.material3.IconButton(onClick = { picking = true }, modifier = Modifier.testTag("pick $label")) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.DateRange, contentDescription = "Choose a date")
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+        modifier = modifier.testTag(label),
+    )
+    if (picking) {
+        // The picker works in UTC milliseconds at midnight.
+        val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = style.parse(value)?.let { it.toEpochDays().toLong() * MILLIS_PER_DAY })
+        fun choose() {
+            state.selectedDateMillis?.let { onValueChange(style.format(kotlinx.datetime.LocalDate.fromEpochDays(it / MILLIS_PER_DAY))) }
+            picking = false
+        }
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = { TextButton(onClick = ::choose, modifier = Modifier.testTag("pickDate")) { Text("OK") } },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
+        ) {
+            androidx.compose.material3.DatePicker(
+                state,
+                Modifier.onPreviewKeyEvent { e -> (e.type == KeyEventType.KeyDown && e.key == Key.Escape).also { if (it) picking = false } }.testTag("datePicker"),
+            )
+        }
+    }
+}
+
+private const val MILLIS_PER_DAY = 86_400_000L
 
 /** A labelled row of chips; exactly one can be selected. */
 @OptIn(ExperimentalLayoutApi::class)

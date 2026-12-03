@@ -1,5 +1,6 @@
 package dev.neomeet.app.reports
 
+import dev.neomeet.app.shown
 import dev.neomeet.app.MeetSession
 import dev.neomeet.app.edit.display
 import dev.neomeet.core.model.Entry
@@ -56,7 +57,7 @@ data class ReportRequest(
 object Reports {
     fun build(session: MeetSession, request: ReportRequest): Report {
         val meet = session.meet
-        val dates = if (meet.endDate == meet.startDate) "${meet.startDate}" else "${meet.startDate} – ${meet.endDate}"
+        val dates = if (meet.endDate == meet.startDate) meet.startDate.shown() else "${meet.startDate.shown()} – ${meet.endDate.shown()}"
         val title = request.kind.title + (request.sessionId?.let { id -> session.session(id)?.let { " · Session ${it.number}" } } ?: "")
         val method = if (request.circleSeed) SeedingMethod.Circle(3) else SeedingMethod.Standard
         if (request.kind == ReportKind.TEAM_SCORES) return Report(title, meet.name, dates, teamScores(session))
@@ -236,7 +237,7 @@ object Reports {
                 team?.let { "${it.name} (${it.code})" }.orEmpty(),
                 "Event ${event.number} · ${eventLabel(event, session.meet.course)}",
                 r.result.time?.format().orEmpty(),
-                "${session.meet.name} · ${session.meet.startDate}",
+                "${session.meet.name} · ${session.meet.startDate.shown()}",
             )
         }
     }
@@ -335,7 +336,7 @@ object Reports {
 
 /** "Saturday 2026-12-12 · Warm-up 07:30–08:45 · Starts 09:00"; [short] leaves out the warm-up. */
 fun Session.whenText(short: Boolean = false): String = buildList {
-    add("${day.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }} $day")
+    add("${day.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }} ${day.shown()}")
     if (!short) {
         val from = warmUpStart?.display()
         val to = warmUpEnd?.display()

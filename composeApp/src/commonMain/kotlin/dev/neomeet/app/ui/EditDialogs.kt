@@ -1,5 +1,6 @@
 package dev.neomeet.app.ui
 
+import dev.neomeet.app.shown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -90,15 +91,15 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
     FormDialog("Meet setup", onClose, ::save, state.message) {
         FormField("Meet name", form.name, { form = form.copy(name = it) }, state[MeetForm.NAME_FIELD], ::save)
         FieldRow { m ->
-            FormField("Start date", form.startDate, { form = form.copy(startDate = it) }, state[MeetForm.START_FIELD], ::save, m, "YYYY-MM-DD")
-            FormField("End date", form.endDate, { form = form.copy(endDate = it) }, state[MeetForm.END_FIELD], ::save, m, "Same as start")
+            DateField("Start date", form.startDate, { form = form.copy(startDate = it) }, state[MeetForm.START_FIELD], ::save, m)
+            DateField("End date", form.endDate, { form = form.copy(endDate = it) }, state[MeetForm.END_FIELD], ::save, m, "Same as start")
         }
         ChoiceChips("Meet type", dev.neomeet.core.model.MeetType.entries, form.type, { it.label }, { form = form.withType(it) })
         if (form.type != dev.neomeet.core.model.MeetType.OTHER && form.type != meet.type) {
             Hint("Typical ${form.type.label.lowercase()} rules are filled in below (team scoring, entry limits). Check them against your meet's rules.")
         }
         if (form.masters) Hint("Relay age groups are for the four swimmers' ages added up (72-99, 100-119…); every relay swimmer must be at least ${dev.neomeet.core.model.Event.MASTERS_MIN_AGE}.")
-        FormField(
+        DateField(
             "Age-up date", form.ageUpDate, { form = form.copy(ageUpDate = it) }, state[MeetForm.AGE_UP_FIELD], ::save,
             hint = if (form.masters) "December 31" else "Same as start date",
         )
@@ -123,7 +124,7 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
             FormField("Currency", form.currency, { form = form.copy(currency = it) }, null, ::save, m, "$")
         }
         FieldRow { m ->
-            FormField("Entry deadline", form.entryDeadline, { form = form.copy(entryDeadline = it) }, state[MeetForm.DEADLINE_FIELD], ::save, m, "None (YYYY-MM-DD)")
+            DateField("Entry deadline", form.entryDeadline, { form = form.copy(entryDeadline = it) }, state[MeetForm.DEADLINE_FIELD], ::save, m, "None")
             FormField("Late fee per entry", form.feeLate, { form = form.copy(feeLate = it) }, state[MeetForm.FEE_LATE_FIELD], ::save, m, "0.00")
         }
         Text("Entry limits per athlete (individual events in total, individual events per day, relays). Leave empty for no limit.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -184,9 +185,9 @@ fun AthleteDialog(editor: MeetEditor, athlete: Athlete?, onClose: () -> Unit) {
             FormField("Registration ID", form.registrationId, { form = form.copy(registrationId = it) }, null, ::save, m, "Optional")
         }
         ChoiceChips("Gender", Gender.entries, form.gender, { it.code.toString() }, { form = form.copy(gender = it) }, state[AthleteForm.GENDER_FIELD])
-        FormField("Birth date", form.birthDate, { form = form.copy(birthDate = it) }, state[AthleteForm.BIRTH_FIELD], ::save, hint = "YYYY-MM-DD")
-        runCatching { LocalDate.parse(form.birthDate.trim()) }.getOrNull()?.takeIf { it <= session.meet.ageUpDate }?.let {
-            Hint("Age ${AgeCalculator.ageOn(it, session.meet.ageUpDate)} on the age-up date (${session.meet.ageUpDate})")
+        DateField("Birth date", form.birthDate, { form = form.copy(birthDate = it) }, state[AthleteForm.BIRTH_FIELD], ::save)
+        dev.neomeet.app.DateSetting.style.parse(form.birthDate)?.takeIf { it <= session.meet.ageUpDate }?.let {
+            Hint("Age ${AgeCalculator.ageOn(it, session.meet.ageUpDate)} on the age-up date (${session.meet.ageUpDate.shown()})")
         }
         SearchPicker(
             "Team", session.teams.sortedBy { it.code }, session.teams.firstOrNull { it.id == form.teamId },
@@ -323,7 +324,7 @@ fun EntryDialog(editor: MeetEditor, event: Event, entry: Entry?, onClose: () -> 
         if (form.late || session.meet.entryDeadline != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(form.late, { form = form.copy(late = it) }, modifier = Modifier.testTag("lateEntry"))
-                Text("Late entry (made after the ${session.meet.entryDeadline ?: "entry"} deadline)")
+                Text("Late entry (made after the ${session.meet.entryDeadline?.shown() ?: "entry"} deadline)")
             }
         }
         form.athleteId?.takeIf { !event.isRelay }?.let { athleteId ->
@@ -348,6 +349,8 @@ fun PreferencesDialog(preferences: dev.neomeet.app.AppPreferences, onSave: (dev.
     FormDialog("Preferences", onClose, ::save, null) {
         ChoiceChips("Names", dev.neomeet.core.model.NameFormat.entries, form.nameFormat, { it.label }, { form = form.copy(nameFormat = it) })
         Hint("How swimmers' names are shown on screen, heat sheets and results. Lists stay sorted by last name.")
+        ChoiceChips("Dates", dev.neomeet.core.time.DateStyle.entries, form.dateStyle, { it.label }, { form = form.copy(dateStyle = it) })
+        Hint("How dates are typed and shown. Dates written year first, like 2026-12-31, always work too.")
         ChoiceChips("Colours", dev.neomeet.app.ThemeChoice.entries, form.theme, { it.label }, { form = form.copy(theme = it) })
         Text("New meets", style = MaterialTheme.typography.titleSmall)
         ChoiceChips("Course", dev.neomeet.core.model.Course.entries, form.defaultCourse, { it.name }, { form = form.copy(defaultCourse = it) })
@@ -578,7 +581,7 @@ fun SessionDialog(editor: MeetEditor, session: Session?, onClose: () -> Unit, on
     FormDialog(if (session == null) "Add session" else "Edit session ${session.number}", onClose, ::save, state.message) {
         FieldRow { m ->
             FormField("Session number", form.number, { form = form.copy(number = it) }, state[SessionForm.NUMBER_FIELD], ::save, m)
-            FormField("Day", form.day, { form = form.copy(day = it) }, state[SessionForm.DAY_FIELD], ::save, m, "YYYY-MM-DD")
+            DateField("Day", form.day, { form = form.copy(day = it) }, state[SessionForm.DAY_FIELD], ::save, m)
         }
         FormField("Session name", form.name, { form = form.copy(name = it) }, null, ::save, hint = "Optional, e.g. Saturday Morning")
         FieldRow { m ->
@@ -591,8 +594,8 @@ fun SessionDialog(editor: MeetEditor, session: Session?, onClose: () -> Unit, on
             state[SessionForm.MAX_ENTRIES_FIELD], ::save, hint = "No limit",
         )
         Hint(
-            if (meet.startDate == meet.endDate) "The meet is on ${meet.startDate}. Times are optional; type 24-hour (17:45) or AM/PM (5:45 PM)."
-            else "The meet runs from ${meet.startDate} to ${meet.endDate}. Times are optional; type 24-hour (17:45) or AM/PM (5:45 PM).",
+            if (meet.startDate == meet.endDate) "The meet is on ${meet.startDate.shown()}. Times are optional; type 24-hour (17:45) or AM/PM (5:45 PM)."
+            else "The meet runs from ${meet.startDate.shown()} to ${meet.endDate.shown()}. Times are optional; type 24-hour (17:45) or AM/PM (5:45 PM).",
         )
     }
 }

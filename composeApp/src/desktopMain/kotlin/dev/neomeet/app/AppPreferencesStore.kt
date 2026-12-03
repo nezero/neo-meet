@@ -2,6 +2,7 @@ package dev.neomeet.app
 
 import dev.neomeet.core.model.Course
 import dev.neomeet.core.model.NameFormat
+import dev.neomeet.core.time.DateStyle
 import java.util.prefs.Preferences
 
 /** Where [AppPreferences] are kept between runs. */
@@ -10,9 +11,13 @@ interface AppPreferencesStore {
     fun save(preferences: AppPreferences)
 }
 
-/** Stores the preferences in the per-user OS preferences. Unknown or broken values fall back to the defaults. */
+/**
+ * Stores the preferences in the per-user OS preferences. Unknown or broken values fall back to the
+ * defaults; until a date style is chosen, it's the usual one in [country] (the computer's).
+ */
 class OsAppPreferences(
     private val node: Preferences = Preferences.userRoot().node("dev/neomeet/preferences"),
+    private val country: String = java.util.Locale.getDefault().country,
 ) : AppPreferencesStore {
     override fun load(): AppPreferences {
         val d = AppPreferences()
@@ -21,6 +26,7 @@ class OsAppPreferences(
             theme = ThemeChoice.entries.firstOrNull { it.name == node.get(THEME, "") } ?: d.theme,
             defaultCourse = Course.entries.firstOrNull { it.name == node.get(COURSE, "") } ?: d.defaultCourse,
             defaultLanes = node.getInt(LANES, d.defaultLanes).takeIf { it in AppPreferences.LANE_RANGE } ?: d.defaultLanes,
+            dateStyle = DateStyle.entries.firstOrNull { it.name == node.get(DATES, "") } ?: DateStyle.forCountry(country),
         )
     }
 
@@ -29,6 +35,7 @@ class OsAppPreferences(
         node.put(THEME, preferences.theme.name)
         node.put(COURSE, preferences.defaultCourse.name)
         node.putInt(LANES, preferences.defaultLanes)
+        node.put(DATES, preferences.dateStyle.name)
         node.flush()
     }
 
@@ -37,6 +44,7 @@ class OsAppPreferences(
         const val THEME = "theme"
         const val COURSE = "defaultCourse"
         const val LANES = "defaultLanes"
+        const val DATES = "dateStyle"
     }
 }
 

@@ -472,6 +472,30 @@ class EventSeedingRulesFormTest {
     }
 }
 
+class DateStyleFormTest {
+    private fun <T> inStyle(style: dev.neomeet.core.time.DateStyle, block: () -> T): T {
+        val before = dev.neomeet.app.DateSetting.style
+        dev.neomeet.app.DateSetting.style = style
+        try { return block() } finally { dev.neomeet.app.DateSetting.style = before }
+    }
+
+    @Test fun formsTypeAndShowDatesInThisComputersStyle() = inStyle(dev.neomeet.core.time.DateStyle.MONTH_FIRST) {
+        val meet = assertIs<FormResult.Valid<dev.neomeet.core.model.Meet>>(MeetForm(name = "M", startDate = "12/12/2026", endDate = "2026-12-13").validate()).value
+        assertEquals(kotlinx.datetime.LocalDate(2026, 12, 12) to kotlinx.datetime.LocalDate(2026, 12, 13), meet.startDate to meet.endDate, "year first always works")
+        val form = MeetForm.of(meet)
+        assertEquals("12/12/2026" to "12/13/2026", form.startDate to form.endDate)
+        val errors = assertIs<FormResult.Invalid>(MeetForm(name = "M", startDate = "31/12/2026").validate()).errors
+        assertEquals("Use the form MM/DD/YYYY, e.g. 12/31/2026", errors[MeetForm.START_FIELD])
+        assertEquals("12/14/2026", NextMeetForm("Next", "12/14/2026").let { assertIs<FormResult.Valid<Pair<String, kotlinx.datetime.LocalDate>>>(it.validate()).value.second.let(dev.neomeet.core.time.DateStyle.MONTH_FIRST::format) })
+    }
+
+    @Test fun dayFirst() = inStyle(dev.neomeet.core.time.DateStyle.DAY_FIRST) {
+        val meet = assertIs<FormResult.Valid<dev.neomeet.core.model.Meet>>(MeetForm(name = "M", startDate = "5/1/2026").validate()).value
+        assertEquals(kotlinx.datetime.LocalDate(2026, 1, 5), meet.startDate)
+        assertEquals("05/01/2026", SessionForm.next(emptyList(), meet).day)
+    }
+}
+
 class EntryDeadlineFormTest {
     @Test fun deadlineAndLateFee() {
         val base = MeetForm(name = "M", startDate = "2026-12-12", entryDeadline = "2026-12-05", feeLate = "10")

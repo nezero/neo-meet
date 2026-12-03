@@ -29,7 +29,7 @@ To change the meet's settings later, go to the **Meet** screen and click **Edit 
 | Setting | What it means |
 |---|---|
 | Meet name | Printed at the top of heat sheets and results. |
-| Start date, End date | Type dates as `YYYY-MM-DD`, for example `2026-12-12`. Leave **End date** empty for a one-day meet. |
+| Start date, End date | Type dates in your [date style](main-window.md#typing-dates), or pick them with the calendar button. Leave **End date** empty for a one-day meet. |
 | Meet type | **Other**, **Age group**, **Senior / open**, **High school**, **College** or **Masters**. Choosing one fills in its typical rules (see [Meet types](#meet-types)). In a Masters meet, a relay's age group is for its four swimmers' ages added up (see [Masters meets](#masters-meets)). |
 | Age-up date | The date used to work out each athlete's competition age. Leave it empty to use the start date (December 31 of the meet's year for Masters). See [Age-up date](main-window.md#age-up-date). |
 | Course | **SCY** short course yards (25 yd), **SCM** short course meters (25 m) or **LCM** long course meters (50 m). |
@@ -99,7 +99,7 @@ Go to the **Athletes** screen.
 | Preferred name | Optional. Used instead of the first name on heat sheets, for example `Liz` for Elizabeth. |
 | Registration ID | Optional. The athlete's membership number with the governing body. |
 | Gender | **F** or **M**. |
-| Birth date | `YYYY-MM-DD`. Once you've typed it, the window shows the athlete's age on the age-up date. |
+| Birth date | In your [date style](main-window.md#typing-dates), or picked from the calendar. Once you've typed it, the window shows the athlete's age on the age-up date. |
 | Team | Type part of the code or name to narrow the list, then click the team. |
 
 The list on the Athletes screen shows how many individual events each athlete is entered in.
@@ -209,7 +209,7 @@ A session is a block of the meet with its own warm-up and start time, such as **
 | Field | Notes |
 |---|---|
 | Session number | Sessions are numbered in the order they're swum. Each number can be used once. |
-| Day | One of the meet's days, typed as `YYYY-MM-DD`. |
+| Day | One of the meet's days, typed in your [date style](main-window.md#typing-dates) or picked from the calendar. |
 | Session name | Optional, e.g. **Saturday Morning**. The session is called **Session 1: Saturday Morning**, or just **Session 1** without a name. |
 | Individual events per athlete in this session | Optional. The most individual events one athlete may swim in this session. |
 | Warm-up starts, Warm-up ends, Session starts | Optional. Type 24-hour times like `07:30` or `17:45`, or `5:45 PM`. Warm-up must end after it starts, and the session can't start before warm-up ends. |

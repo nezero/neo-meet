@@ -163,6 +163,23 @@ class EditingUiTest {
         assertEquals("Add 8 events (25–32) to session 2", file.repository.batches().last().description)
     }
 
+    @Test fun pickADateFromTheCalendar() = withApp { _, editor ->
+        val before = dev.neomeet.app.DateSetting.style
+        dev.neomeet.app.DateSetting.style = dev.neomeet.core.time.DateStyle.MONTH_FIRST
+        try {
+            onNodeWithTag("nav Athletes").performClick()
+            onNodeWithTag("Add athlete").performClick()
+            type("Birth date", "2014-06-15")
+            onNodeWithTag("pick Birth date").performClick()
+            onNodeWithTag("datePicker").assertExists()
+            onNodeWithTag("pickDate").performClick()
+            onNodeWithTag("Birth date").assertTextContains("06/15/2014")
+            onNodeWithText("on the age-up date (${editor.session.meet.ageUpDate.let(dev.neomeet.core.time.DateStyle.MONTH_FIRST::format)})", substring = true).assertExists()
+        } finally {
+            dev.neomeet.app.DateSetting.style = before
+        }
+    }
+
     @Test fun highPointSwimmersOnTheScoresScreen() = withApp { _, editor ->
         val event = editor.session.events.first { it.number == 1 }
         runOnIdle {
@@ -886,9 +903,10 @@ class PreferencesDialogTest {
         onNodeWithTag("Colours=Dark").performClick()
         onNodeWithTag("Course=LCM").performClick()
         onNodeWithTag("Lanes=10").performClick()
+        onNodeWithTag("Dates=12/31/2026").performClick()
         onNodeWithTag("save").performClick()
         assertEquals(
-            dev.neomeet.app.AppPreferences(dev.neomeet.core.model.NameFormat.FIRST_LAST, dev.neomeet.app.ThemeChoice.DARK, dev.neomeet.core.model.Course.LCM, 10),
+            dev.neomeet.app.AppPreferences(dev.neomeet.core.model.NameFormat.FIRST_LAST, dev.neomeet.app.ThemeChoice.DARK, dev.neomeet.core.model.Course.LCM, 10, dev.neomeet.core.time.DateStyle.MONTH_FIRST),
             saved,
         )
         assertTrue(closed)

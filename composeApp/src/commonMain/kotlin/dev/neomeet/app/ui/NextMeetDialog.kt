@@ -28,6 +28,6 @@ fun NextMeetDialog(meet: Meet, onCreate: (String, LocalDate) -> String?, onClose
     FormDialog("New meet from ${meet.name}", onClose, ::save, message, saveLabel = "Choose file…") {
         Hint("The new meet gets this meet's settings, events, sessions, records and time standards, with the dates moved. Teams, athletes, entries and results aren't copied.")
         FormField("Meet name", form.name, { form = form.copy(name = it) }, errors[NextMeetForm.NAME_FIELD], ::save)
-        FormField("Start date", form.startDate, { form = form.copy(startDate = it) }, errors[NextMeetForm.START_FIELD], ::save, hint = "YYYY-MM-DD")
+        DateField("Start date", form.startDate, { form = form.copy(startDate = it) }, errors[NextMeetForm.START_FIELD], ::save)
     }
 }

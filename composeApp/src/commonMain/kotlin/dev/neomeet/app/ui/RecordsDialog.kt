@@ -1,5 +1,6 @@
 package dev.neomeet.app.ui
 
+import dev.neomeet.app.shown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,7 +114,7 @@ fun RecordsDialog(editor: MeetEditor, files: CsvFiles?, onClose: () -> Unit) {
                         Row(Modifier.fillMaxWidth().testTag("record ${r.id.value}"), verticalAlignment = Alignment.CenterVertically) {
                             Text(recordSwim(r), Modifier.weight(1f))
                             Text(r.time.format(), Modifier.width(90.dp))
-                            Text(listOfNotNull(r.holder.ifBlank { null }, r.team.ifBlank { null }, r.date?.toString()).joinToString(", "), Modifier.width(300.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(listOfNotNull(r.holder.ifBlank { null }, r.team.ifBlank { null }, r.date?.shown()).joinToString(", "), Modifier.width(300.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             TextButton(onClick = { editing = r }) { Text("Edit") }
                             TextButton(onClick = { message = editor.deleteRecord(r.id) }, modifier = Modifier.testTag("delete record ${r.id.value}")) { Text("Delete") }
                         }
@@ -179,7 +180,7 @@ internal fun SwimTimeDialog(
         if (withHolder) {
             FieldRow { m ->
                 FormField("Time", form.time, { form = form.copy(time = it) }, errors[RecordForm.TIME_FIELD], ::save, m, "1:02.34")
-                FormField("Date", form.date, { form = form.copy(date = it) }, errors[RecordForm.DATE_FIELD], ::save, m, "YYYY-MM-DD")
+                DateField("Date", form.date, { form = form.copy(date = it) }, errors[RecordForm.DATE_FIELD], ::save, m)
             }
             FieldRow { m ->
                 FormField("Holder", form.holder, { form = form.copy(holder = it) }, null, ::save, m, "Swimmer or relay")

@@ -1,5 +1,6 @@
 package dev.neomeet.app.edit
 
+import dev.neomeet.app.shown
 import dev.neomeet.core.model.AgeGroup
 import dev.neomeet.core.model.Athlete
 import dev.neomeet.core.model.AthleteId
@@ -73,8 +74,9 @@ private fun Problems.date(field: String, text: String, label: String): LocalDate
         add(field, "$label is required")
         return null
     }
-    return runCatching { LocalDate.parse(t) }.getOrNull() ?: run {
-        add(field, "Use the form YYYY-MM-DD, e.g. 2026-12-12")
+    // In this computer's date style; year-first (2026-12-31) always works too.
+    return dev.neomeet.app.DateSetting.style.parse(t) ?: run {
+        add(field, dev.neomeet.app.DateSetting.style.hint)
         null
     }
 }
@@ -260,9 +262,9 @@ data class MeetForm(
 
         fun of(meet: Meet) = MeetForm(
             name = meet.name,
-            startDate = meet.startDate.toString(),
-            endDate = meet.endDate.toString(),
-            ageUpDate = meet.ageUpDate.toString(),
+            startDate = meet.startDate.shown(),
+            endDate = meet.endDate.shown(),
+            ageUpDate = meet.ageUpDate.shown(),
             course = meet.course,
             laneCount = meet.pool.laneCount.toString(),
             firstLane = meet.pool.firstLaneNumber,
@@ -277,7 +279,7 @@ data class MeetForm(
             feeTeam = moneyText(meet.fees.perTeam),
             currency = meet.fees.currency,
             masters = meet.masters,
-            entryDeadline = meet.entryDeadline?.toString().orEmpty(),
+            entryDeadline = meet.entryDeadline?.shown().orEmpty(),
             feeLate = moneyText(meet.fees.perLateEntry),
             type = meet.type,
         )
@@ -364,7 +366,7 @@ data class AthleteForm(
             lastName = athlete.lastName,
             preferredName = athlete.preferredName ?: "",
             gender = athlete.gender,
-            birthDate = athlete.birthDate.toString(),
+            birthDate = athlete.birthDate.shown(),
             teamId = athlete.teamId,
             registrationId = athlete.registrationId ?: "",
         )
@@ -638,7 +640,7 @@ data class SessionForm(
         val n = p.int(NUMBER_FIELD, number, "Session number", 1..999)
         val d = p.date(DAY_FIELD, day, "Day")
         if (d != null && (d < meet.startDate || d > meet.endDate)) {
-            p.add(DAY_FIELD, if (meet.startDate == meet.endDate) "The meet is on ${meet.startDate}" else "Choose a day from ${meet.startDate} to ${meet.endDate}")
+            p.add(DAY_FIELD, if (meet.startDate == meet.endDate) "The meet is on ${meet.startDate.shown()}" else "Choose a day from ${meet.startDate.shown()} to ${meet.endDate.shown()}")
         }
         val ws = p.time(WARM_UP_START_FIELD, warmUpStart)
         val we = p.time(WARM_UP_END_FIELD, warmUpEnd)
@@ -657,7 +659,7 @@ data class SessionForm(
         const val MAX_ENTRIES_FIELD = "maxEntries"
 
         fun of(s: Session) = SessionForm(
-            s.number.toString(), s.name, s.day.toString(),
+            s.number.toString(), s.name, s.day.shown(),
             s.warmUpStart?.display().orEmpty(), s.warmUpEnd?.display().orEmpty(), s.startTime?.display().orEmpty(),
             s.maxIndividualEntries?.toString().orEmpty(),
         )
@@ -665,7 +667,7 @@ data class SessionForm(
         /** A new session: the next number, on the same day as the last session (or the meet's first day). */
         fun next(sessions: List<Session>, meet: Meet) = SessionForm(
             number = ((sessions.maxOfOrNull { it.number } ?: 0) + 1).toString(),
-            day = (sessions.maxByOrNull { it.number }?.day ?: meet.startDate).toString(),
+            day = (sessions.maxByOrNull { it.number }?.day ?: meet.startDate).shown(),
         )
     }
 }
@@ -860,7 +862,7 @@ data class RecordForm(
 
         fun of(r: dev.neomeet.core.model.SwimRecord) = RecordForm(
             r.set, r.gender, r.ageGroup.minAge?.toString().orEmpty(), r.ageGroup.maxAge?.toString().orEmpty(), r.distance.toString(),
-            r.stroke, r.isRelay, r.course, r.time.format(), r.holder, r.team, r.date?.toString().orEmpty(),
+            r.stroke, r.isRelay, r.course, r.time.format(), r.holder, r.team, r.date?.shown().orEmpty(),
         )
     }
 }
@@ -882,7 +884,7 @@ data class NextMeetForm(val name: String, val startDate: String) {
 
         fun after(meet: Meet): NextMeetForm {
             val start = dev.neomeet.core.model.MeetTemplate.nextStart(meet)
-            return NextMeetForm(dev.neomeet.core.model.MeetTemplate.nextName(meet, start), start.toString())
+            return NextMeetForm(dev.neomeet.core.model.MeetTemplate.nextName(meet, start), start.shown())
         }
     }
 }

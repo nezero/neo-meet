@@ -117,9 +117,10 @@ class MeetControllerTest {
     @Test fun osPreferencesStoreKeepsPreferences() {
         val node = Preferences.userRoot().node("dev/neomeet/test-${UUID.randomUUID()}")
         try {
-            val store = OsAppPreferences(node)
+            val store = OsAppPreferences(node, country = "")
             assertEquals(AppPreferences(), store.load())
-            val prefs = AppPreferences(dev.neomeet.core.model.NameFormat.FIRST_LAST, ThemeChoice.DARK, dev.neomeet.core.model.Course.SCM, 6)
+            assertEquals(dev.neomeet.core.time.DateStyle.MONTH_FIRST, OsAppPreferences(node, country = "US").load().dateStyle, "until chosen, the country's style")
+            val prefs = AppPreferences(dev.neomeet.core.model.NameFormat.FIRST_LAST, ThemeChoice.DARK, dev.neomeet.core.model.Course.SCM, 6, dev.neomeet.core.time.DateStyle.DAY_FIRST)
             store.save(prefs)
             assertEquals(prefs, OsAppPreferences(node).load())
             node.put("theme", "PURPLE")

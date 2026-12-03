@@ -1,5 +1,6 @@
 package dev.neomeet.app.ui
 
+import dev.neomeet.app.shown
 import dev.neomeet.app.edit.display
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -117,7 +118,7 @@ fun MeetScreen(editor: MeetEditor, editing: Boolean, backupStatus: String? = nul
     val session = editor.session
     val meet = session.meet
     Column(Modifier.fillMaxSize()) {
-        val dates = if (meet.endDate == meet.startDate) "${meet.startDate}" else "${meet.startDate} – ${meet.endDate}"
+        val dates = if (meet.endDate == meet.startDate) meet.startDate.shown() else "${meet.startDate.shown()} – ${meet.endDate.shown()}"
         ScreenTitle(meet.name, dates) {
             OutlinedButton(onClick = onRecords, modifier = Modifier.testTag("Records")) { Text("Records") }
             OutlinedButton(onClick = onStandards, modifier = Modifier.testTag("Time standards")) { Text("Time standards") }
@@ -139,7 +140,7 @@ fun MeetScreen(editor: MeetEditor, editing: Boolean, backupStatus: String? = nul
         }
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Detail("Meet type", meet.type.label + if (meet.masters) " (relay age groups by summed age)" else "")
-            Detail("Age-up date", meet.ageUpDate.toString())
+            Detail("Age-up date", meet.ageUpDate.shown())
             Detail("Lanes used", meet.pool.usableLanes.joinToString(", "))
             Detail("Individual events per athlete", meet.maxIndividualEntriesPerAthlete?.toString() ?: "No limit")
             Detail("Individual events per day", meet.maxIndividualEntriesPerDay?.toString() ?: "No limit")

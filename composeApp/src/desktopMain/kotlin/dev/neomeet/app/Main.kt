@@ -69,6 +69,8 @@ private fun app(args: Array<String>, crashLog: CrashLog, lastCrash: String?) = a
 
     val theme = controller.preferences.theme
     SideEffect { dev.neomeet.app.ui.ThemeSetting.choice = theme }
+    val dateStyle = controller.preferences.dateStyle
+    SideEffect { DateSetting.style = dateStyle }
 
     // Back up every few minutes while the meet is changing (and on open/close, in the controller).
     val interval = controller.backupSettings.intervalMillis

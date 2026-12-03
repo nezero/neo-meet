@@ -36,7 +36,7 @@ The meet has been moved, renamed or deleted since you last opened it, or it's on
 
 Something in that box is missing or not in the expected form. The message underneath says what's wrong, and nothing has been saved yet. Common ones:
 
-- **"Use the form YYYY-MM-DD"**: type dates as year-month-day, for example `2026-12-12`.
+- **"Use the form MM/DD/YYYY"** (or another form): type the date in the style the message shows, or year first like `2026-12-12`, or pick it with the calendar button. The style is set in **File → Preferences** (see [Typing dates](main-window.md#typing-dates)).
 - **"… must be a whole number of … lengths"**: an event's distance must fit the pool. See [Events](meet-setup.md#events).
 - **"Not a valid time"**: type times like `1:05.39`, `65.39` or `10539`. See [Typing seed times](entries.md#typing-seed-times).
 

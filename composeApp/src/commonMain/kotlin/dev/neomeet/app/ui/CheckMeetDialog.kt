@@ -1,5 +1,6 @@
 package dev.neomeet.app.ui
 
+import dev.neomeet.app.shown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,7 +59,7 @@ fun CheckMeetDialog(editor: MeetEditor, onClose: () -> Unit) {
         var keepFirst by remember(dup) { mutableStateOf(true) }
         val (a, b) = dup.first to dup.second
         fun describe(x: dev.neomeet.core.model.Athlete) =
-            "${session.nameOf(x)}, ${session.team(x.teamId)?.code}, born ${x.birthDate}, ${session.individualEntriesOf(x.id).size} events"
+            "${session.nameOf(x)}, ${session.team(x.teamId)?.code}, born ${x.birthDate.shown()}, ${session.individualEntriesOf(x.id).size} events"
         FormDialog("Merge duplicate athletes", { merging = null }, {
             val keep = if (keepFirst) a else b
             val drop = if (keepFirst) b else a
