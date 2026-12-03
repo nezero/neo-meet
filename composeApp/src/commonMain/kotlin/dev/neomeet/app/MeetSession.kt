@@ -215,8 +215,11 @@ class MeetSession(
         return athletesOf(teamId).filter { it.id !in taken }.sortedBy { it.sortName }
     }
 
-    /** Whether the athlete's gender and age fit a relay event (the event's age group applies to each swimmer). */
-    fun fitsRelay(athlete: Athlete, event: Event): Boolean = event.gender.accepts(athlete.gender) && ageOf(athlete) in event.ageGroup
+    /**
+     * Whether the athlete's gender and age fit a relay event (the event's age group applies to each
+     * swimmer, except in Masters meets, where it's for the summed age).
+     */
+    fun fitsRelay(athlete: Athlete, event: Event): Boolean = event.gender.accepts(athlete.gender) && event.ageFits(ageOf(athlete), meet.masters)
 
     /**
      * Warnings about a relay's swimmers: age or gender outside the event, or a leg swimmer over the meet's
@@ -226,11 +229,15 @@ class MeetSession(
         val fit = relay.swimmers.mapNotNull(::athlete).mapNotNull { a ->
             when {
                 !event.gender.accepts(a.gender) -> "${a.displayName} doesn't match this event's gender"
-                ageOf(a) !in event.ageGroup -> "${a.displayName} is ${ageOf(a)}, outside the ${event.ageGroup.label} age group"
+                !event.ageFits(ageOf(a), meet.masters) -> if (meet.masters) "${a.displayName} is ${ageOf(a)}, under the Masters minimum of ${Event.MASTERS_MIN_AGE}"
+                    else "${a.displayName} is ${ageOf(a)}, outside the ${event.ageGroup.label} age group"
                 else -> null
             }
         }
-        val mixed = listOfNotNull(event.mixedRelayProblem(relay.legs.mapNotNull { athlete(it)?.gender }))
+        val summed = if (!meet.masters) emptyList() else listOfNotNull(
+            event.summedAgeProblem(relay.legs.mapNotNull(::athlete).map(::ageOf))?.replaceFirstChar { it.uppercase() },
+        )
+        val mixed = listOfNotNull(event.mixedRelayProblem(relay.legs.mapNotNull { athlete(it)?.gender })) + summed
         val limit = meet.maxRelaysPerAthlete ?: return fit + mixed
         val overLimit = relay.legs.mapNotNull(::athlete).mapNotNull { a ->
             val others = entries.count { it.id != editing && (it.swimmer as? Swimmer.Relay)?.legs?.contains(a.id) == true }

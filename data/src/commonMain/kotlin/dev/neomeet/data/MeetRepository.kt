@@ -167,6 +167,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             fee_athlete = meet.fees.perAthlete.toLong(),
             fee_team = meet.fees.perTeam.toLong(),
             currency = meet.fees.currency,
+            masters = meet.masters.toLong(),
         )
     }
 
@@ -529,6 +530,7 @@ private fun MeetRow.toDomain() = Meet(
     fees = dev.neomeet.core.model.Fees(
         fee_individual?.toInt() ?: 0, fee_relay?.toInt() ?: 0, fee_athlete?.toInt() ?: 0, fee_team?.toInt() ?: 0, currency ?: "$",
     ),
+    masters = masters == 1L,
 )
 
 private fun TeamRow.toDomain() = Team(TeamId(id), code, name, lsc)

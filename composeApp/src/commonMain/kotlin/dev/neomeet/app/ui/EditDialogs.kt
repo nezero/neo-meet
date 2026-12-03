@@ -93,7 +93,12 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
             FormField("Start date", form.startDate, { form = form.copy(startDate = it) }, state[MeetForm.START_FIELD], ::save, m, "YYYY-MM-DD")
             FormField("End date", form.endDate, { form = form.copy(endDate = it) }, state[MeetForm.END_FIELD], ::save, m, "Same as start")
         }
-        FormField("Age-up date", form.ageUpDate, { form = form.copy(ageUpDate = it) }, state[MeetForm.AGE_UP_FIELD], ::save, hint = "Same as start date")
+        ChoiceChips("Meet type", listOf(false, true), form.masters, { if (it) "Masters" else "Age group / open" }, { form = form.copy(masters = it) })
+        if (form.masters) Hint("Relay age groups are for the four swimmers' ages added up (72-99, 100-119…); every relay swimmer must be at least ${dev.neomeet.core.model.Event.MASTERS_MIN_AGE}.")
+        FormField(
+            "Age-up date", form.ageUpDate, { form = form.copy(ageUpDate = it) }, state[MeetForm.AGE_UP_FIELD], ::save,
+            hint = if (form.masters) "December 31" else "Same as start date",
+        )
         ChoiceChips("Course", Course.entries, form.course, ::courseLabel, { form = form.copy(course = it) })
         if (form.course != meet.course && editor.session.entries.isNotEmpty()) {
             Hint("Existing seed times stay in the course they were swum in (${meet.course.name}) and are converted for seeding.")

@@ -51,6 +51,22 @@ data class Event(
         return if (women == 2) null else "A mixed relay has two women and two men; this one has $women and ${4 - women}"
     }
 
+    /**
+     * Whether a swimmer of [age] fits this event's age group. In a Masters meet ([masters]) a relay's age
+     * group is for the swimmers' summed age, so each swimmer only needs to be [MASTERS_MIN_AGE] or older.
+     */
+    fun ageFits(age: Int, masters: Boolean): Boolean = if (masters && isRelay) age >= MASTERS_MIN_AGE else age in ageGroup
+
+    /**
+     * For a Masters relay, why its swimmers' summed age is outside the event's age group, or `null` if it
+     * isn't (or this isn't a relay, or not all four legs are named yet).
+     */
+    fun summedAgeProblem(legAges: List<Int>): String? {
+        if (!isRelay || legAges.size != Swimmer.Relay.LEGS) return null
+        val sum = legAges.sum()
+        return if (sum in ageGroup) null else "the swimmers' ages add up to $sum, outside the ${ageGroup.label} age group"
+    }
+
     val genderLabel: String
         get() = when (gender) {
             EventGender.MIXED -> "Mixed"
@@ -73,6 +89,15 @@ data class Event(
 
     companion object {
         const val MAX_FINAL_HEATS = 3
+
+        /** The youngest age for a Masters swimmer. */
+        const val MASTERS_MIN_AGE = 18
+
+        /** The usual Masters relay age groups, by summed age. */
+        val MASTERS_RELAY_AGE_GROUPS: List<AgeGroup> = listOf(
+            AgeGroup(72, 99), AgeGroup(100, 119), AgeGroup(120, 159), AgeGroup(160, 199), AgeGroup(200, 239),
+            AgeGroup(240, 279), AgeGroup(280, 319), AgeGroup(320, 359), AgeGroup(360, null),
+        )
 
         /** "A", "A and B", "A, B and C". */
         fun finalsLabel(finalHeats: Int): String = when (finalHeats) {

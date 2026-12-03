@@ -124,6 +124,7 @@ fun MeetScreen(editor: MeetEditor, editing: Boolean, backupStatus: String? = nul
             StatCard("Entries", session.entries.size.toString())
         }
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (meet.masters) Detail("Meet type", "Masters (relay age groups by summed age)")
             Detail("Age-up date", meet.ageUpDate.toString())
             Detail("Lanes used", meet.pool.usableLanes.joinToString(", "))
             Detail("Individual events per athlete", meet.maxIndividualEntriesPerAthlete?.toString() ?: "No limit")

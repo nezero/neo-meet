@@ -97,7 +97,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P2** Drag and drop to reorder events in a session, and to move them between sessions
 - [x] **P1** Entry limits per session and per day, plus relay-only limits (warnings; schema v6)
 - [ ] **P1** Entry fees (per individual event, relay, athlete surcharge, team fee) and entry deadlines. Done: fees and invoices (schema v11); to do: deadlines
-- [ ] **P1** Masters settings: age-up on Dec 31, relay age groups by summed age (72-99, 100-119…)
+- [x] **P1** Masters settings: age-up on Dec 31, relay age groups by summed age (72-99, 100-119…) (meet type Masters, schema v17)
 - [ ] **P1** Multiple meet locations or pools (e.g. separate diving well)
 - [ ] **P2** Meet templates: clone an earlier meet's events and settings into a new meet
 
@@ -124,7 +124,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Athlete and team editors: add / edit / delete (unique team codes; moving an athlete moves their entries; deleting removes their entries)
 - [x] **P1** Merge duplicate athletes (from Check meet; `MeetEditor.mergeAthletes`)
 - [x] **P0** Relay editor: create relays, assign legs and alternates, change leg order after check-in (entry dialog; schema v5 `relay_alternate`)
-- [ ] **P1** Relay eligibility checks (age group of every leg, Masters summed age, mixed relay 2F+2M). Done: every leg's age group and gender, mixed 2F+2M (entry dialog and Check meet); to do: Masters summed age (with Masters settings)
+- [x] **P1** Relay eligibility checks (age group of every leg, Masters summed age, mixed relay 2F+2M) (entry dialog and Check meet)
 - [ ] **P1** Athlete detail page: entries, results, best times, achieved standards. Done: details panel with every swim (seed, heat/lane, result, place, points); to do: best times and standards (need a times database)
 - [ ] **P1** Registration verification (registration id format, membership status from an imported registration file)
 - [ ] **P2** Team contacts (coach name, email, phone) for invoices and reports

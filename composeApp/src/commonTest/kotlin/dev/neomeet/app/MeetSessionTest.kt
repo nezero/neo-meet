@@ -85,6 +85,19 @@ class RelayHelpersTest {
         assertEquals("1) ${girl.sortName}  2) ${boy.sortName}", base.relaySwimmers(r))
         assertEquals(null, base.relaySwimmers(dev.neomeet.core.model.Swimmer.Relay(team, 'A')))
     }
+
+    @Test fun mastersRelaysWarnAboutTheSummedAge() {
+        // In a Masters meet the 11-12 relay's age group is for the four ages added up: 11-12 can't be met.
+        val masters = MeetSession(sample.copy(meet = sample.meet.copy(masters = true), events = sample.events + relay))
+        val girls = masters.athletesOf(team).filter { it.gender == dev.neomeet.core.model.Gender.FEMALE }.take(4)
+        val ages = girls.sumOf { masters.ageOf(it) }
+        assertEquals(
+            girls.map { "${it.displayName} is ${masters.ageOf(it)}, under the Masters minimum of 18" } +
+                "The swimmers' ages add up to $ages, outside the 11-12 age group",
+            masters.relayWarnings(relay, dev.neomeet.core.model.Swimmer.Relay(team, 'A', girls.map { it.id })),
+        )
+        assertTrue(!masters.fitsRelay(girls.first(), relay))
+    }
 }
 
 class EntryLimitWarningsTest {

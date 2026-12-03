@@ -21,7 +21,9 @@ CREATE TABLE meet (
     fee_relay INTEGER,
     fee_athlete INTEGER,
     fee_team INTEGER,
-    currency TEXT
+    currency TEXT,
+    -- Added in schema 17: Masters meet (relay age groups by summed age); 1, or 0 / NULL.
+    masters INTEGER
 );
 
 get:
@@ -29,8 +31,8 @@ SELECT * FROM meet WHERE id = 1;
 
 upsert:
 INSERT INTO meet (id, name, start_date, end_date, age_up_date, course, lane_count, first_lane, excluded_lanes, max_individual_entries, max_entries_per_day, max_relays, scoring,
-    fee_individual, fee_relay, fee_athlete, fee_team, currency)
-VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    fee_individual, fee_relay, fee_athlete, fee_team, currency, masters)
+VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET
     name = excluded.name,
     start_date = excluded.start_date,
@@ -48,4 +50,5 @@ ON CONFLICT (id) DO UPDATE SET
     fee_relay = excluded.fee_relay,
     fee_athlete = excluded.fee_athlete,
     fee_team = excluded.fee_team,
-    currency = excluded.currency;
+    currency = excluded.currency,
+    masters = excluded.masters;

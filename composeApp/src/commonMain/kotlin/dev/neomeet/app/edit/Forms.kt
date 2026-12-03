@@ -160,6 +160,7 @@ data class MeetForm(
     val feeAthlete: String = "",
     val feeTeam: String = "",
     val currency: String = "$",
+    val masters: Boolean = false,
 ) {
     fun validate(): FormResult<Meet> {
         val p = Problems()
@@ -167,7 +168,9 @@ data class MeetForm(
         val start = p.date(START_FIELD, startDate, "Start date")
         val end = if (endDate.isBlank()) start else p.date(END_FIELD, endDate, "End date")
         if (start != null && end != null && end < start) p.add(END_FIELD, "The meet can't end before it starts")
-        val ageUp = if (ageUpDate.isBlank()) start else p.date(AGE_UP_FIELD, ageUpDate, "Age-up date")
+        // Blank: the start date, or December 31 of the meet's year for Masters.
+        val ageUp = if (ageUpDate.isNotBlank()) p.date(AGE_UP_FIELD, ageUpDate, "Age-up date")
+            else if (masters) start?.let { kotlinx.datetime.LocalDate(it.year, 12, 31) } else start
         val lanes = p.int(LANES_FIELD, laneCount, "Lanes", 1..12)
         val excluded = excludedLanes.split(',', ' ', ';').filter { it.isNotBlank() }.mapNotNull { token ->
             token.trim().toIntOrNull().also { if (it == null) p.add(EXCLUDED_FIELD, "'${token.trim()}' isn't a lane number") }
@@ -201,6 +204,7 @@ data class MeetForm(
                 maxRelaysPerAthlete = relays,
                 scoring = scoring,
                 fees = fees,
+                masters = masters,
             )
         }
     }
@@ -238,6 +242,7 @@ data class MeetForm(
             feeAthlete = moneyText(meet.fees.perAthlete),
             feeTeam = moneyText(meet.fees.perTeam),
             currency = meet.fees.currency,
+            masters = meet.masters,
         )
     }
 }

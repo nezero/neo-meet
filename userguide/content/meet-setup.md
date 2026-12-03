@@ -30,7 +30,8 @@ To change the meet's settings later, go to the **Meet** screen and click **Edit 
 |---|---|
 | Meet name | Printed at the top of heat sheets and results. |
 | Start date, End date | Type dates as `YYYY-MM-DD`, for example `2026-12-12`. Leave **End date** empty for a one-day meet. |
-| Age-up date | The date used to work out each athlete's competition age. Leave it empty to use the start date. See [Age-up date](main-window.md#age-up-date). |
+| Meet type | **Age group / open**, or **Masters**. In a Masters meet, a relay's age group is for its four swimmers' ages added up (see [Masters meets](#masters-meets)). |
+| Age-up date | The date used to work out each athlete's competition age. Leave it empty to use the start date (December 31 of the meet's year for Masters). See [Age-up date](main-window.md#age-up-date). |
 | Course | **SCY** short course yards (25 yd), **SCM** short course meters (25 m) or **LCM** long course meters (50 m). |
 | Lanes | Number of lanes in the pool, from 1 to 12. |
 | Lanes not used | Lanes to leave empty when seeding, separated by commas, for example `1, 8`. |
@@ -44,6 +45,15 @@ To change the meet's settings later, go to the **Meet** screen and click **Edit 
 Leave a limit empty for no limit. Going over a limit gives a warning, not an error (see [Warnings](entries.md#warnings)).
 
 > **Note:** If you change the course after entries have been made, existing seed times keep the course they were swum in. For example, after changing a yards meet to long course, a seed time of 1:05.00 is still treated as a yards time and converted for seeding. Qualifying times are not converted, so check them after changing the course.
+
+## Masters meets
+
+Choose **Masters** as the meet type for a Masters meet:
+
+- Ages are taken on **December 31** of the meet's year, unless you type another age-up date.
+- Individual events use age groups as usual (for example 25-29 or 30-34).
+- **Relay** age groups are for the four swimmers' ages added up: give relay events age groups such as 72-99, 100-119, 120-159, 160-199, 200-239 and so on, or 18 and over. Every relay swimmer must be at least 18.
+- A relay whose four swimmers' ages add up to a number outside its age group gets a warning in the entry window, and **Check meet** lists it.
 
 ## Teams
 

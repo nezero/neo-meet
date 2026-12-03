@@ -33,6 +33,10 @@ sealed interface MeetProblem {
         override val message = "Event ${event.number}: $relay: $problem"
     }
 
+    data class RelayAge(val event: Event, val relay: String, val problem: String) : MeetProblem {
+        override val message = "Event ${event.number}: $relay: $problem"
+    }
+
     data class OverEntryLimit(val athlete: Athlete, val count: Int, val limit: Int) : MeetProblem {
         override val message = "${athlete.lastName}, ${athlete.firstName} has $count individual events (the limit is $limit)"
     }
@@ -77,7 +81,8 @@ object MeetCheck {
                 val age = AgeCalculator.ageOn(a.birthDate, meet.meet.ageUpDate)
                 when {
                     !event.gender.accepts(a.gender) -> add(MeetProblem.NotEligible(event, a, "doesn't match the event's gender"))
-                    age !in event.ageGroup -> add(MeetProblem.NotEligible(event, a, "is $age, outside ${event.ageGroup.label}"))
+                    !event.ageFits(age, meet.meet.masters) ->
+                        add(MeetProblem.NotEligible(event, a, if (meet.meet.masters && event.isRelay) "is $age, under the Masters minimum of ${Event.MASTERS_MIN_AGE}" else "is $age, outside ${event.ageGroup.label}"))
                 }
             }
         }
@@ -86,7 +91,12 @@ object MeetCheck {
             val event = eventsById[entry.eventId] ?: return@forEach
             val relay = entry.swimmer as? Swimmer.Relay ?: return@forEach
             val genders = relay.legs.mapNotNull { athletes[it]?.gender }
-            event.mixedRelayProblem(genders)?.let { add(MeetProblem.MixedRelay(event, "${meet.teams.firstOrNull { it.id == relay.teamId }?.code ?: relay.teamId.value} '${relay.letter}'", it)) }
+            val name = "${meet.teams.firstOrNull { it.id == relay.teamId }?.code ?: relay.teamId.value} '${relay.letter}'"
+            event.mixedRelayProblem(genders)?.let { add(MeetProblem.MixedRelay(event, name, it)) }
+            if (meet.meet.masters) {
+                val ages = relay.legs.mapNotNull { athletes[it] }.map { AgeCalculator.ageOn(it.birthDate, meet.meet.ageUpDate) }
+                event.summedAgeProblem(ages)?.let { add(MeetProblem.RelayAge(event, name, it.replaceFirstChar { c -> c.uppercase() })) }
+            }
         }
 
         meet.meet.maxIndividualEntriesPerAthlete?.let { limit ->

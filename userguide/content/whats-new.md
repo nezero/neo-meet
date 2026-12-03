@@ -17,6 +17,7 @@ The first preview of Neo Meet.
 - **Import entries.** Read coaches' entry files from Hy-Tek Team Manager (`.hy3`, `.zip`) or SDIF (`.cl2`), with a summary of what will change first. Importing a corrected file again updates the entries. See [Importing entries](importing.md).
 - **Award labels.** Print a label for each placed swimmer on standard 3 × 10 (Letter) or 3 × 7 (A4) label sheets. See [Award labels](printing.md#award-labels).
 - **Entry fees and invoices.** Set fees per entry, relay, athlete and team, and print an invoice per team, and an entries-by-team list for coaches. See [Invoices](printing.md#invoices).
+- **Masters meets.** Relay age groups by the swimmers' summed age, with warnings, and ages on December 31. See [Masters meets](meet-setup.md#masters-meets).
 - **Spreadsheet entries.** Import individual entries from a CSV file, matched to events by number. See [Spreadsheet entries](importing.md#spreadsheet-entries).
 - **Time standards.** Keep cuts such as BB, A or Sectionals (or import them from a CSV file); the Run screen, results, heat sheets and psych sheets show the standard each swim or seed time achieves. See [Time standards](standards.md).
 - **Official results.** When every lane has a result, **Results official, next event** locks the event's results and moves on; printed results mark the others unofficial. See [Official results](run.md#official-results).

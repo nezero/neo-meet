@@ -102,7 +102,7 @@ A relay entry can name who swims each leg, in order, and up to four alternates. 
    - The cross takes a swimmer off the relay.
 4. Click **Save**.
 
-Medley relays name the legs by stroke, in the order they're swum: backstroke, breaststroke, butterfly, freestyle. A swimmer outside the event's age group or gender gets a warning, as for individual entries, but can still be named. A mixed relay gets a warning unless its four legs are two women and two men.
+Medley relays name the legs by stroke, in the order they're swum: backstroke, breaststroke, butterfly, freestyle. A swimmer outside the event's age group or gender gets a warning, as for individual entries, but can still be named. A mixed relay gets a warning unless its four legs are two women and two men. In a [Masters meet](meet-setup.md#masters-meets), the relay's age group is checked against the four swimmers' ages added up instead.
 
 Choosing a different team clears the swimmers, because they must all swim for the relay's team. The **Entries** list shows each relay's swimmers under its name, and heat sheets and psych sheets print them under the relay.
 

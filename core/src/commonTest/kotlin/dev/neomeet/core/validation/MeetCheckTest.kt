@@ -22,6 +22,9 @@ import dev.neomeet.core.model.TeamId
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MeetCheckTest {
     private val day = LocalDate(2026, 12, 12)
@@ -68,6 +71,27 @@ class MeetCheckTest {
         assertEquals(
             listOf("Event 3: T 'A': A mixed relay has two women and two men; this one has 3 and 1"),
             MeetCheck.check(withRelay).filterIsInstance<MeetProblem.MixedRelay>().map { it.message },
+        )
+    }
+
+    @Test fun mastersRelaysUseTheSummedAge() {
+        val relay = Event(EventId("r"), 3, EventGender.FEMALE, AgeGroup(100, 119), 200, Stroke.FREESTYLE, isRelay = true)
+        assertTrue(relay.ageFits(36, masters = true), "each swimmer only needs to be 18 or older")
+        assertFalse(relay.ageFits(17, masters = true))
+        assertFalse(relay.ageFits(36, masters = false), "outside Masters, the age group is for each swimmer")
+        assertNull(relay.summedAgeProblem(listOf(25, 25, 25)), "not all legs named yet")
+        assertNull(relay.summedAgeProblem(listOf(25, 25, 25, 30)))
+        assertEquals("the swimmers' ages add up to 144, outside the 100-119 age group", relay.summedAgeProblem(listOf(36, 36, 36, 36)))
+
+        val adults = (1..4).map { athlete("ad$it", "Adult$it", "Older", LocalDate(1990, 1, 1)) }
+        val entry = Entry(EntryId("r1"), relay.id, Swimmer.Relay(team.id, 'A', adults.map { it.id }))
+        val young = Entry(EntryId("r2"), relay.id, Swimmer.Relay(team.id, 'B', listOf(ava.id)))
+        val masters = meet.copy(meet = meet.meet.copy(masters = true), athletes = meet.athletes + adults, events = meet.events + relay, entries = meet.entries + entry + young)
+        val problems = MeetCheck.check(masters)
+        assertEquals(listOf("Event 3: T 'A': The swimmers' ages add up to 144, outside the 100-119 age group"), problems.filterIsInstance<MeetProblem.RelayAge>().map { it.message })
+        assertEquals(
+            listOf("Event 3: Adams, Ava is 12, under the Masters minimum of 18"),
+            problems.filterIsInstance<MeetProblem.NotEligible>().filter { it.event == relay }.map { it.message },
         )
     }
 

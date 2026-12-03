@@ -20,6 +20,12 @@ data class Meet(
     val scoring: dev.neomeet.core.scoring.ScoringPreset = dev.neomeet.core.scoring.ScoringPreset.DEFAULT,
     /** Entry fees, for team invoices. */
     val fees: Fees = Fees(),
+    /**
+     * A Masters meet: a relay event's age group is the sum of its four swimmers' ages (72-99, 100-119…),
+     * and each relay swimmer must be at least [Event.MASTERS_MIN_AGE]. Masters ages are usually taken on
+     * December 31 ([ageUpDate]).
+     */
+    val masters: Boolean = false,
 ) {
     init {
         require(maxIndividualEntriesPerDay == null || maxIndividualEntriesPerDay > 0)

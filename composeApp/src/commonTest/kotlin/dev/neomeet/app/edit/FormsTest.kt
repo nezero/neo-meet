@@ -393,6 +393,17 @@ class FeesFormTest {
     }
 }
 
+class MastersMeetFormTest {
+    @Test fun mastersAgeUpDefaultsToDecember31() {
+        val form = MeetForm(name = "Masters Champs", startDate = "2026-06-05", masters = true)
+        val meet = assertIs<FormResult.Valid<dev.neomeet.core.model.Meet>>(form.validate()).value
+        assertTrue(meet.masters)
+        assertEquals(kotlinx.datetime.LocalDate(2026, 12, 31), meet.ageUpDate)
+        assertEquals(kotlinx.datetime.LocalDate(2026, 6, 5), assertIs<FormResult.Valid<dev.neomeet.core.model.Meet>>(form.copy(masters = false).validate()).value.ageUpDate)
+        assertEquals(true, MeetForm.of(meet).masters)
+    }
+}
+
 class RecordFormTest {
     @Test fun aStandardIgnoresHolderAndNamesItsSet() {
         val id = dev.neomeet.core.model.StandardId("s")
