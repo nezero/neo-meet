@@ -725,3 +725,25 @@ data class RecordForm(
         )
     }
 }
+
+// --- Next meet ---------------------------------------------------------------------------------
+
+/** The name and start date of a meet started from this one (File → New Meet from This One). */
+data class NextMeetForm(val name: String, val startDate: String) {
+    fun validate(): FormResult<Pair<String, kotlinx.datetime.LocalDate>> {
+        val p = Problems()
+        if (name.isBlank()) p.add(NAME_FIELD, "Meet name is required")
+        val start = p.date(START_FIELD, startDate, "Start date")
+        return p.result { name.trim() to start!! }
+    }
+
+    companion object {
+        const val NAME_FIELD = "name"
+        const val START_FIELD = "startDate"
+
+        fun after(meet: Meet): NextMeetForm {
+            val start = dev.neomeet.core.model.MeetTemplate.nextStart(meet)
+            return NextMeetForm(dev.neomeet.core.model.MeetTemplate.nextName(meet, start), start.toString())
+        }
+    }
+}

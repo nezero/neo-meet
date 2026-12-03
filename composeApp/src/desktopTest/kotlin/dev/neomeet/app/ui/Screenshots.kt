@@ -392,6 +392,15 @@ class Screenshots {
         }
     }
 
+    @Test fun nextMeetDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            setContent { NeoMeetTheme { NextMeetDialog(SampleMeet.create().meet, onCreate = { _, _ -> null }, onClose = {}) } }
+            shot(out, "next-meet-dialog")
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

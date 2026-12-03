@@ -12,6 +12,14 @@ Choose **File → New Meet…**, then pick a folder and a file name. Neo Meet ad
 
 To practise, choose **File → New Meet from Sample Data…** instead. It creates a meet with made-up teams, athletes, events and entries.
 
+### Next year's meet
+
+To run the same meet again, open this year's meet and choose **File → New Meet from This One…**. Type the new meet's name and start date (Neo Meet suggests the same weekday a year later, with the year in the name moved on), click **Choose file…** and pick where to save it.
+
+![Starting next year's meet](images/app/next-meet-dialog.png)
+
+The new meet gets this meet's settings, events (in the same order, with the same numbers), sessions, [records](records.md) and [time standards](standards.md). The meet's end date, age-up date and session days move with the start date; an age-up date of December 31 stays December 31. Teams, athletes, entries and results aren't copied, so it's ready for new entries. This year's meet isn't changed.
+
 Neo Meet won't overwrite an existing file. If you pick a name that's already taken, you'll see a message. Choose a different name.
 
 ## Opening a meet

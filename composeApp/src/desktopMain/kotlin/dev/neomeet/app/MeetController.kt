@@ -104,6 +104,21 @@ class MeetController(
     fun createEmpty(path: Path, today: LocalDate = LocalDate.parse(java.time.LocalDate.now().toString())) =
         load(path, isNew = true) { MeetFile.create(path, emptyMeet(path, today)) }
 
+    /**
+     * Creates the next meet from the open one at [path] (see `MeetTemplate`: settings, events, sessions,
+     * records and standards, dates moved to [startDate]) and opens it. The open meet is left as it is.
+     */
+    fun createFromTemplate(path: Path, name: String, startDate: LocalDate) {
+        val current = file ?: return
+        val next = try {
+            dev.neomeet.core.model.MeetTemplate.from(current.repository.snapshot(), name, startDate)
+        } catch (e: Exception) {
+            error = e.userMessage()
+            return
+        }
+        load(path) { MeetFile.create(path, next) }
+    }
+
     /** Reopens the most recent meet, if it still exists. Used at start-up. */
     fun reopenLast() {
         recent.firstOrNull()?.takeIf { it.exists() }?.let(::open)

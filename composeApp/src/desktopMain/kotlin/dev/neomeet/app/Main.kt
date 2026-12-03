@@ -136,6 +136,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         var printing by remember { mutableStateOf(false) }
         var showingAbout by remember { mutableStateOf(false) }
         var showingHistory by remember { mutableStateOf(false) }
+        var startingNext by remember { mutableStateOf(false) }
         // On macOS the app menu's "About Neo Meet" item opens the same dialog.
         androidx.compose.runtime.DisposableEffect(Unit) {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_ABOUT)) {
@@ -177,6 +178,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             add(dev.neomeet.app.ui.Command("Restore from backup…", "File", keywords = "backups") { restoring = controller.backupsOfOpenMeet() })
             add(dev.neomeet.app.ui.Command("Change history…", "File", keywords = "log audit undo restore earlier version who") { showingHistory = true })
             add(dev.neomeet.app.ui.Command("Backup settings…", "File", keywords = "backups usb folder") { editingBackupSettings = true })
+            if (controller.file != null) add(dev.neomeet.app.ui.Command("New meet from this one…", "File", keywords = "template next year copy events clone") { startingNext = true })
             add(dev.neomeet.app.ui.Command("User guide", "Help", "F1", "help manual") { openUserGuide() })
             add(dev.neomeet.app.ui.Command("Keyboard shortcuts", "Help", keywords = "keys cheat sheet") { openShortcuts() })
             add(dev.neomeet.app.ui.Command("About Neo Meet", "Help", keywords = "version") { showingAbout = true })
@@ -186,6 +188,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             Menu("File", mnemonic = 'F') {
                 Item("New Meet…", shortcut = shortcut(Key.N), onClick = ::newMeetDialog)
                 Item("New Meet from Sample Data…", onClick = ::newSampleDialog)
+                Item("New Meet from This One…", enabled = controller.file != null) { startingNext = true }
                 Item("Open…", shortcut = shortcut(Key.O), onClick = ::openDialog)
                 Menu("Open Recent", enabled = controller.recent.isNotEmpty()) {
                     controller.recent.forEach { path -> Item(path.name, onClick = { controller.open(path) }) }
@@ -349,6 +352,16 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     },
                     onDismiss = { printing = false },
                 )
+            }
+        }
+
+        if (startingNext) controller.editor?.session?.meet?.let { meet ->
+            NeoMeetTheme {
+                dev.neomeet.app.ui.NextMeetDialog(meet, onCreate = { name, start ->
+                    val path = chooseMeetFile(window, "New Meet from This One", save = true, suggestedName = "$name.${MeetFile.EXTENSION}", folder = meetFolder)
+                    if (path != null) controller.createFromTemplate(path, name, start)
+                    null
+                }, onClose = { startingNext = false })
             }
         }
 

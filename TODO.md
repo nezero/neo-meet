@@ -99,7 +99,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Entry fees (per individual event, relay, athlete surcharge, team fee) and entry deadlines. Done: fees and invoices (schema v11); to do: deadlines
 - [x] **P1** Masters settings: age-up on Dec 31, relay age groups by summed age (72-99, 100-119…) (meet type Masters, schema v17)
 - [ ] **P1** Multiple meet locations or pools (e.g. separate diving well)
-- [ ] **P2** Meet templates: clone an earlier meet's events and settings into a new meet
+- [x] **P2** Meet templates: clone an earlier meet's events and settings into a new meet (File → New Meet from This One; `MeetTemplate`)
 
 ## 2. Event management
 - [x] Event model: number, gender (Girls/Boys/Women/Men/Mixed), age group, distance, stroke, relay, round, qualifying time

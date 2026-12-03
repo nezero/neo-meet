@@ -177,6 +177,28 @@ class MeetControllerTest {
         assertNull(controller.file!!.verifyHistory())
     }
 
+    @Test fun theNextMeetStartsFromThisOne() {
+        val original = meetPath("original")
+        controller.createFromSample(original)
+        val old = controller.session!!
+        val next = meetPath("next")
+        val start = dev.neomeet.core.model.MeetTemplate.nextStart(old.meet)
+        controller.createFromTemplate(next, "Next Year", start)
+        assertNull(controller.error)
+        assertEquals(next, controller.file!!.path!!.toAbsolutePath())
+        val now = controller.session!!
+        assertEquals("Next Year" to start, now.meet.name to now.meet.startDate)
+        assertEquals(old.events.size, now.events.size)
+        assertEquals(old.sessions.size, now.sessions.size)
+        assertTrue(now.teams.isEmpty() && now.athletes.isEmpty() && now.entries.isEmpty())
+        MeetFile.open(original).use { assertEquals(old.entries.size, it.repository.entries().size, "the old meet is untouched") }
+        assertNull(controller.file!!.verifyHistory())
+        // Never over an existing file.
+        controller.createFromTemplate(original, "Again", start)
+        assertNotNull(controller.error)
+        assertEquals(next, controller.file!!.path!!.toAbsolutePath())
+    }
+
     @Test fun saveAsOverAnExistingFileKeepsTheMeetOpen() {
         val original = meetPath("original")
         controller.createFromSample(original)

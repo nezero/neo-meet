@@ -404,6 +404,16 @@ class EventSeedingRulesFormTest {
     }
 }
 
+class NextMeetFormTest {
+    @Test fun suggestsAndValidates() {
+        val meet = dev.neomeet.core.model.Meet("Winter 2026", kotlinx.datetime.LocalDate(2026, 12, 12), course = dev.neomeet.core.model.Course.SCY, pool = dev.neomeet.core.model.PoolConfig(8))
+        val form = NextMeetForm.after(meet)
+        assertEquals(NextMeetForm("Winter 2027", "2027-12-11"), form)
+        assertEquals("Winter 2027" to kotlinx.datetime.LocalDate(2027, 12, 11), assertIs<FormResult.Valid<Pair<String, kotlinx.datetime.LocalDate>>>(form.validate()).value)
+        assertEquals(setOf(NextMeetForm.NAME_FIELD, NextMeetForm.START_FIELD), assertIs<FormResult.Invalid>(NextMeetForm(" ", "soon").validate()).errors.keys)
+    }
+}
+
 class MastersMeetFormTest {
     @Test fun mastersAgeUpDefaultsToDecember31() {
         val form = MeetForm(name = "Masters Champs", startDate = "2026-06-05", masters = true)
