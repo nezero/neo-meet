@@ -411,6 +411,19 @@ class EventSeedingRulesFormTest {
     }
 }
 
+class TeamContactFormTest {
+    @Test fun contactDetailsAreOptionalAndTheEmailIsChecked() {
+        val id = dev.neomeet.core.model.TeamId("t")
+        val team = assertIs<FormResult.Valid<dev.neomeet.core.model.Team>>(TeamForm("AQ", "Aqua", coach = " Sam Lee ", email = "sam@aq.org", phone = "555-0100").validate(id)).value
+        assertEquals(Triple("Sam Lee", "sam@aq.org", "555-0100"), Triple(team.coach, team.email, team.phone))
+        assertEquals("Coach: Sam Lee · sam@aq.org · 555-0100", team.contactLine)
+        assertEquals(TeamForm("AQ", "Aqua", coach = "Sam Lee", email = "sam@aq.org", phone = "555-0100"), TeamForm.of(team))
+        val plain = assertIs<FormResult.Valid<dev.neomeet.core.model.Team>>(TeamForm("AQ", "Aqua").validate(id)).value
+        assertEquals(null, plain.contactLine)
+        assertEquals(setOf(TeamForm.EMAIL_FIELD), assertIs<FormResult.Invalid>(TeamForm("AQ", "Aqua", email = "sam at aq").validate(id)).errors.keys)
+    }
+}
+
 class NextMeetFormTest {
     @Test fun suggestsAndValidates() {
         val meet = dev.neomeet.core.model.Meet("Winter 2026", kotlinx.datetime.LocalDate(2026, 12, 12), course = dev.neomeet.core.model.Course.SCY, pool = dev.neomeet.core.model.PoolConfig(8))

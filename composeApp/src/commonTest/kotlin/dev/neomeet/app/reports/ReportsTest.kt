@@ -169,6 +169,21 @@ class ReportsTest {
         assertEquals(sample.entries.size, byTeam.tables().sumOf { it.rows.size })
     }
 
+    @Test fun teamContactsOnInvoicesAndEntryLists() {
+        val snapshot = SampleMeet.create()
+        val withCoach = snapshot.copy(
+            meet = snapshot.meet.copy(fees = dev.neomeet.core.model.Fees(perIndividualEntry = 500)),
+            teams = snapshot.teams.mapIndexed { i, t -> if (i == 0) t.copy(coach = "Sam Lee", email = "sam@aq.org") else t },
+        )
+        val session = MeetSession(withCoach)
+        val note = Block.Note("Coach: Sam Lee · sam@aq.org")
+        for (kind in listOf(ReportKind.INVOICES, ReportKind.ENTRIES_BY_TEAM)) {
+            val blocks = Reports.build(session, ReportRequest(kind)).blocks
+            assertEquals(1, blocks.count { it == note }, "$kind: only the team with contact details")
+            assertTrue(blocks[blocks.indexOf(note) - 1] is Block.Heading, "$kind: right under the team's heading")
+        }
+    }
+
     @Test fun awardLabelsForPlacedSwimmers() {
         val session = swum()
         val labels = (Reports.build(session, ReportRequest(ReportKind.AWARD_LABELS, labelPlaces = 1)).blocks.single() as Block.Labels).labels

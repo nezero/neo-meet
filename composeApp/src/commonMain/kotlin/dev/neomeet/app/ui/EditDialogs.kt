@@ -149,6 +149,11 @@ fun TeamDialog(editor: MeetEditor, team: Team?, onClose: () -> Unit) {
             FormField("Region (LSC)", form.lsc, { form = form.copy(lsc = it) }, null, ::save, m, "Optional")
         }
         FormField("Team name", form.name, { form = form.copy(name = it) }, state[TeamForm.NAME_FIELD], ::save)
+        FormField("Coach", form.coach, { form = form.copy(coach = it) }, null, ::save, hint = "Optional: who to contact about entries")
+        FieldRow { m ->
+            FormField("Email", form.email, { form = form.copy(email = it) }, state[TeamForm.EMAIL_FIELD], ::save, m, "Optional")
+            FormField("Phone", form.phone, { form = form.copy(phone = it) }, null, ::save, m, "Optional")
+        }
     }
 }
 

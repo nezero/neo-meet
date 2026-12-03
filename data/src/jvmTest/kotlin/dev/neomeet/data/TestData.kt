@@ -40,7 +40,7 @@ object TestData {
         fees = dev.neomeet.core.model.Fees(650, 1200, 300, 5000, "€"),
     )
 
-    val sharks = Team(TeamId("BS"), "BS", "Bay Sharks", "PC")
+    val sharks = Team(TeamId("BS"), "BS", "Bay Sharks", "PC", coach = "Sam Lee", email = "sam@sharks.example", phone = "555-0100")
     val comets = Team(TeamId("AQ"), "AQ", "Aqua Comets", lsc = null)
 
     val ava = Athlete(AthleteId("a1"), "Ava", "Adams", Gender.FEMALE, LocalDate(2014, 6, 15), sharks.id, preferredName = "Avie", registrationId = "123ABC")

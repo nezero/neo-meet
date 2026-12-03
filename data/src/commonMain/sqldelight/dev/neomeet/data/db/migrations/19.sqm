@@ -1,0 +1,5 @@
+-- Version 19 → 20: team contacts.
+
+ALTER TABLE team ADD COLUMN coach TEXT;
+ALTER TABLE team ADD COLUMN email TEXT;
+ALTER TABLE team ADD COLUMN phone TEXT;

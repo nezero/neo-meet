@@ -211,7 +211,8 @@ object Reports {
                 )
             }
             val count = session.entries.count { it.teamId == team.id }
-            listOf(Block.Heading("${team.code}  ${team.name}", "${swimmers.size} swimmers, $count entries", level = 1)) + swimmers + listOfNotNull(relayTable)
+            listOf(Block.Heading("${team.code}  ${team.name}", "${swimmers.size} swimmers, $count entries", level = 1)) +
+                listOfNotNull(team.contactLine?.let(Block::Note)) + swimmers + listOfNotNull(relayTable)
         }
     }
 
@@ -245,8 +246,9 @@ object Reports {
         val invoices = session.teams.sortedBy { it.code }.map { it to dev.neomeet.core.model.Invoices.forTeam(snapshot, it.id) }.filter { it.second.lines.isNotEmpty() }
         if (invoices.isEmpty()) return listOf(Block.Note("There are no entries yet."))
         return invoices.flatMap { (team, invoice) ->
-            listOf(
+            listOfNotNull(
                 Block.Heading("${team.code}  ${team.name}", "Invoice for entries", level = 1),
+                team.contactLine?.let(Block::Note),
                 Block.Table(
                     null, columns,
                     invoice.lines.map { listOf(it.description, "${it.quantity}", fees.format(it.unitPrice), fees.format(it.amount)) } +

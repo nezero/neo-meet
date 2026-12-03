@@ -236,11 +236,20 @@ data class MeetRecord(
 }
 
 @Serializable
-data class TeamRecord(val id: String, val code: String, val name: String, val lsc: String?) {
-    fun toDomain() = Team(TeamId(id), code, name, lsc)
+data class TeamRecord(
+    val id: String,
+    val code: String,
+    val name: String,
+    val lsc: String?,
+    /** Added in schema 20. */
+    val coach: String? = null,
+    val email: String? = null,
+    val phone: String? = null,
+) {
+    fun toDomain() = Team(TeamId(id), code, name, lsc, coach, email, phone)
 
     companion object {
-        fun of(t: Team) = TeamRecord(t.id.value, t.code, t.name, t.lsc)
+        fun of(t: Team) = TeamRecord(t.id.value, t.code, t.name, t.lsc, t.coach, t.email, t.phone)
     }
 }
 

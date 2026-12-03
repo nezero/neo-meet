@@ -59,7 +59,7 @@ Choose **Masters** as the meet type for a Masters meet:
 
 Go to the **Teams** screen.
 
-- **Add a team:** click **Add team**, type a **Code** and **Team name**, and optionally a **Region (LSC)**.
+- **Add a team:** click **Add team**, type a **Code** and **Team name**, and optionally a **Region (LSC)** and contact details: the **Coach** (or whoever handles entries), their **Email** and **Phone**. The contact details are printed on the team's invoice and entry list.
 - **Edit a team:** click the team, or the pencil button on its row.
 - **Delete a team:** click the bin button on its row.
 

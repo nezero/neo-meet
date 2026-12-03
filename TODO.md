@@ -127,7 +127,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P1** Relay eligibility checks (age group of every leg, Masters summed age, mixed relay 2F+2M) (entry dialog and Check meet)
 - [ ] **P1** Athlete detail page: entries, results, best times, achieved standards. Done: details panel with every swim (seed, heat/lane, result, place, points, time drop, standards and records achieved); to do: best times (need a times database)
 - [ ] **P1** Registration verification (registration id format, membership status from an imported registration file)
-- [ ] **P2** Team contacts (coach name, email, phone) for invoices and reports
+- [x] **P2** Team contacts (coach name, email, phone) for invoices and reports (schema v20)
 
 ## 4. Entries
 - [x] Entry model with seed time, seed course, NT, exhibition flag

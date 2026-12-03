@@ -249,7 +249,14 @@ data class MeetForm(
 
 // --- Team --------------------------------------------------------------------------------------
 
-data class TeamForm(val code: String = "", val name: String = "", val lsc: String = "") {
+data class TeamForm(
+    val code: String = "",
+    val name: String = "",
+    val lsc: String = "",
+    val coach: String = "",
+    val email: String = "",
+    val phone: String = "",
+) {
     fun validate(id: TeamId): FormResult<Team> {
         val p = Problems()
         val c = code.trim()
@@ -259,15 +266,18 @@ data class TeamForm(val code: String = "", val name: String = "", val lsc: Strin
             c.any { it.isWhitespace() } -> p.add(CODE_FIELD, "Team code can't contain spaces")
         }
         if (name.isBlank()) p.add(NAME_FIELD, "Team name is required")
-        return p.result { Team(id, c, name.trim(), lsc.blankToNull()) }
+        val mail = email.trim()
+        if (mail.isNotEmpty() && !Regex("""[^@\s]+@[^@\s]+\.[^@\s]+""").matches(mail)) p.add(EMAIL_FIELD, "Type an email address like coach@club.org, or leave it empty")
+        return p.result { Team(id, c, name.trim(), lsc.blankToNull(), coach.blankToNull(), mail.ifEmpty { null }, phone.blankToNull()) }
     }
 
     companion object {
         const val CODE_FIELD = "code"
         const val NAME_FIELD = "name"
+        const val EMAIL_FIELD = "email"
         const val MAX_CODE_LENGTH = 6
 
-        fun of(team: Team) = TeamForm(team.code, team.name, team.lsc ?: "")
+        fun of(team: Team) = TeamForm(team.code, team.name, team.lsc ?: "", team.coach.orEmpty(), team.email.orEmpty(), team.phone.orEmpty())
     }
 }
 

@@ -176,7 +176,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     fun teams(): List<Team> = db.teamQueries.selectAll().executeAsList().map { it.toDomain() }
 
     fun saveTeam(team: Team) = logged(Change.TeamSaved(TeamRecord.of(team))) {
-        db.teamQueries.upsert(team.id.value, team.code, team.name, team.lsc)
+        db.teamQueries.upsert(team.id.value, team.code, team.name, team.lsc, team.coach, team.email, team.phone)
     }
 
     /** @throws RecordInUseException if the team still has athletes or entries. */
@@ -536,7 +536,7 @@ private fun MeetRow.toDomain() = Meet(
     masters = masters == 1L,
 )
 
-private fun TeamRow.toDomain() = Team(TeamId(id), code, name, lsc)
+private fun TeamRow.toDomain() = Team(TeamId(id), code, name, lsc, coach, email, phone)
 
 private fun AthleteRow.toDomain() = Athlete(
     id = AthleteId(id),

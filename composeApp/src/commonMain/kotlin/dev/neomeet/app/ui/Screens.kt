@@ -697,6 +697,7 @@ fun TeamsScreen(editor: MeetEditor, navigator: Navigator? = null) {
                 Row(Modifier.fillMaxWidth().clickable { mode = Mode.Editing(team) }, verticalAlignment = Alignment.CenterVertically) {
                     Text(team.code, Modifier.width(60.dp), fontWeight = FontWeight.SemiBold)
                     Text(team.name, Modifier.weight(1f))
+                    Text(team.coach.orEmpty(), Modifier.width(180.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(team.lsc ?: "", Modifier.width(60.dp))
                     Text(plural(session.athletesOf(team.id).size, "athlete"), Modifier.width(120.dp))
                     RowActions(team.code, onEdit = { mode = Mode.Editing(team) }, onDelete = {
