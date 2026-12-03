@@ -51,13 +51,13 @@ data class Event(
      */
     val seedAgeGroups: List<AgeGroup> = emptyList(),
     /**
-     * Combined event: girls and boys are placed and scored separately (a mixed individual timed final).
-     * See [resultGroups].
+     * Combined event: girls and boys are placed and scored separately (a mixed timed final; in a relay,
+     * women's, men's and mixed relays). See [resultGroups].
      */
     val resultsByGender: Boolean = false,
     /**
-     * Combined event: swimmers are placed and scored separately in these age groups (individual timed
-     * finals). See [resultGroups].
+     * Combined event: swimmers are placed and scored separately in these age groups (timed finals; a
+     * relay goes by its oldest swimmer, or in a Masters meet by the swimmers' summed age). See [resultGroups].
      */
     val resultAgeGroups: List<AgeGroup> = emptyList(),
 ) {
@@ -73,21 +73,47 @@ data class Event(
 
     val legDistance: Int get() = if (isRelay) distance / 4 else distance
 
-    /** Whether results can be split into groups: individual timed finals only. */
-    val canCombine: Boolean get() = !isRelay && round == Round.TIMED_FINAL
+    /** Whether results can be split into groups: timed finals only (individual or relay). */
+    val canCombine: Boolean get() = round == Round.TIMED_FINAL
 
     /**
      * For a combined event, the groups its swimmers are placed and scored in, oldest-last and girls before
-     * boys (e.g. Girls 9-10, Boys 9-10, Girls 11-12, Boys 11-12); empty when the event isn't combined.
+     * boys (e.g. Girls 9-10, Boys 9-10, Girls 11-12, Boys 11-12; relays by gender add Mixed after them);
+     * empty when the event isn't combined.
      */
     val resultGroups: List<ResultGroup>
         get() {
             if (!canCombine) return emptyList()
-            val byGender = resultsByGender && gender == EventGender.MIXED
             if (!byGender && resultAgeGroups.isEmpty()) return emptyList()
-            val genders = if (byGender) listOf(EventGender.FEMALE, EventGender.MALE) else listOf(gender)
+            val genders = when {
+                !byGender -> listOf(gender)
+                isRelay -> listOf(EventGender.FEMALE, EventGender.MALE, EventGender.MIXED)
+                else -> listOf(EventGender.FEMALE, EventGender.MALE)
+            }
             return resultAgeGroups.ifEmpty { listOf(ageGroup) }.flatMap { age -> genders.map { ResultGroup(it, age) } }
         }
+
+    /** The heading of a combined event's swims that are in none of its groups (they aren't placed). */
+    val outsideGroupsLabel: String
+        get() = if (isRelay) "Not all swimmers named, or in no group (not placed)" else "In no age group (not placed)"
+
+    private val byGender: Boolean get() = resultsByGender && gender == EventGender.MIXED
+
+    /**
+     * The result group a relay is placed in, from its four swimmers' genders and ages: the oldest swimmer's
+     * age, or in a Masters meet ([masters]) the summed age; by gender, four women make a women's relay, four
+     * men a men's, anything else a mixed one. `null` until all four legs are named, or when no group fits.
+     */
+    fun relayResultGroup(legs: List<Pair<Gender, Int>>, masters: Boolean): ResultGroup? {
+        if (!isRelay || legs.size != Swimmer.Relay.LEGS) return null
+        val age = if (masters) legs.sumOf { it.second } else legs.maxOf { it.second }
+        val relayGender = when {
+            legs.all { it.first == Gender.FEMALE } -> EventGender.FEMALE
+            legs.all { it.first == Gender.MALE } -> EventGender.MALE
+            else -> EventGender.MIXED
+        }
+        return resultGroups.firstOrNull { age in it.ageGroup && (!byGender || it.gender == relayGender) }
+    }
 
     val isCombined: Boolean get() = resultGroups.isNotEmpty()
 

@@ -38,8 +38,9 @@ data class EventSeries(
     val firstNumber: Int,
     val order: SeriesOrder = SeriesOrder.BY_STROKE,
     /**
-     * Combined events: individual timed finals are placed in these age groups (each event gets the ones
-     * within its own ages), e.g. 25-29, 30-34… in a Masters 18 & over event.
+     * Combined events: timed finals are placed in these age groups (each event gets the ones within its own
+     * ages), e.g. 25-29, 30-34… in a Masters 18 & over event. In a series of individual events and relays
+     * only the individual events get them.
      */
     val resultAgeGroups: List<AgeGroup> = emptyList(),
 ) {
@@ -64,9 +65,12 @@ data class EventSeries(
         val created = mutableListOf<Event>()
         val skipped = mutableListOf<Event>()
         var number = firstNumber
+        // Relay groups (summed ages in Masters) differ from individual ones: in a series of both, the groups
+        // are for the individual events.
+        val allRelays = isRelay || swims.all { it.isRelay }
         for ((swim, age, gender) in combos) {
             val event = Event(EventId("?"), number, gender, age, swim.distance, swim.stroke, isRelay || swim.isRelay, round).let { e ->
-                if (e.canCombine) e.copy(resultAgeGroups = resultAgeGroups.filter { it.isWithin(age) }) else e
+                if (e.canCombine && e.isRelay == allRelays) e.copy(resultAgeGroups = resultAgeGroups.filter { it.isWithin(age) }) else e
             }
             if (existing.any { it.sameSwimAs(event) }) {
                 skipped += event

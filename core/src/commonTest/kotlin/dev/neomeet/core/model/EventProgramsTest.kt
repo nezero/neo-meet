@@ -57,7 +57,35 @@ class EventProgramsTest {
         val (open, narrow, relay) = series.generate(emptyList()) { EventId("x") }.created
         assertEquals(part.resultAgeGroups, open.resultAgeGroups)
         assertEquals(listOf("25-29", "30-34"), narrow.resultAgeGroups.map { it.label }, "only the groups within the event's ages")
-        assertTrue(relay.isRelay && relay.resultAgeGroups.isEmpty(), "relays aren't combined")
+        assertTrue(relay.isRelay && relay.resultAgeGroups.isEmpty(), "in a series with individual events, the groups are theirs")
+        val relays = EventSeries(listOf(EventGender.MIXED), listOf(AgeGroup.andOver(72)), listOf(Swim(200, Stroke.FREESTYLE)), isRelay = true, firstNumber = 1, resultAgeGroups = Event.MASTERS_RELAY_AGE_GROUPS)
+        assertEquals(Event.MASTERS_RELAY_AGE_GROUPS, relays.generate(emptyList()) { EventId("r") }.created.single().resultAgeGroups)
+    }
+
+    @Test fun mastersRelaysArePlacedBySummedAge() {
+        val part = EventPrograms.of(MeetType.MASTERS, Course.SCY).last()
+        assertEquals(AgeGroup.andOver(72), part.ageGroups.single())
+        assertEquals(Event.MASTERS_RELAY_AGE_GROUPS, part.resultAgeGroups)
+    }
+
+    @Test fun relaysArePlacedByTheirSwimmers() {
+        val relay = Event(EventId("r"), 1, EventGender.MIXED, AgeGroup.andOver(72), 200, Stroke.FREESTYLE, isRelay = true,
+            resultsByGender = true, resultAgeGroups = listOf(AgeGroup.range(72, 99), AgeGroup.range(100, 119)))
+        assertEquals(listOf("Women 72-99", "Men 72-99", "Mixed 72-99", "Women 100-119", "Men 100-119", "Mixed 100-119"), relay.resultGroups.map { it.label })
+        val f = Gender.FEMALE
+        val m = Gender.MALE
+        assertEquals("Women 100-119", relay.relayResultGroup(listOf(f to 25, f to 25, f to 25, f to 30), masters = true)?.label, "summed age 105")
+        assertEquals("Mixed 72-99", relay.relayResultGroup(listOf(f to 18, m to 18, f to 18, m to 20), masters = true)?.label)
+        assertEquals("Men 72-99", relay.relayResultGroup(listOf(m to 18, m to 18, m to 18, m to 20), masters = true)?.label)
+        assertNull(relay.relayResultGroup(listOf(f to 30, f to 30, f to 30, f to 30), masters = true), "120 is in no group")
+        assertNull(relay.relayResultGroup(listOf(f to 25, f to 25, f to 25), masters = true), "until all four legs are named")
+        // Outside Masters the oldest swimmer decides; without "by gender" any relay fits the group.
+        val youth = Event(EventId("y"), 2, EventGender.FEMALE, AgeGroup.andUnder(10), 200, Stroke.FREESTYLE, isRelay = true,
+            resultAgeGroups = listOf(AgeGroup.andUnder(8), AgeGroup.range(9, 10)))
+        assertEquals("Girls 9-10", youth.relayResultGroup(listOf(f to 7, f to 8, f to 9, f to 8), masters = false)?.label)
+        assertEquals("Girls 8 & Under", youth.relayResultGroup(listOf(f to 7, f to 8, f to 7, f to 8), masters = false)?.label)
+        assertNull(Event(EventId("p"), 3, EventGender.FEMALE, AgeGroup.OPEN, 200, Stroke.FREESTYLE, isRelay = true, round = Round.PRELIM,
+            resultAgeGroups = listOf(AgeGroup.andUnder(8))).relayResultGroup(listOf(f to 7, f to 7, f to 7, f to 7), false), "timed finals only")
     }
 
     @Test fun swimsCanMixRelays() {

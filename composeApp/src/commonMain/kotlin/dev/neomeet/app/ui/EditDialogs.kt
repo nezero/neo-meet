@@ -202,6 +202,7 @@ fun AthleteDialog(editor: MeetEditor, athlete: Athlete?, onClose: () -> Unit) {
 @Composable
 fun EventDialog(editor: MeetEditor, event: Event?, onClose: () -> Unit, onSaved: (Event) -> Unit = {}) {
     val course = editor.session.meet.course
+    val masters = editor.session.meet.masters
     var form by remember { mutableStateOf(event?.let(EventForm::of) ?: EventForm.next(editor.session.events)) }
     val state = remember { FormState() }
     val id = remember { event?.id ?: editor.newEventId() }
@@ -232,12 +233,14 @@ fun EventDialog(editor: MeetEditor, event: Event?, onClose: () -> Unit, onSaved:
                     hint = "Optional, e.g. 13-14, 15&O: each group gets its own heats")
             }
         }
-        if (form.round == Round.TIMED_FINAL && !form.isRelay) {
+        if (form.round == Round.TIMED_FINAL) {
             if (form.gender == EventGender.MIXED) {
-                ChoiceChips("Mixed results", listOf(false, true), form.resultsByGender, { if (it) "Girls and boys placed separately" else "Placed together" }, { form = form.copy(resultsByGender = it) })
+                val separately = if (form.isRelay) "Women's, men's and mixed relays placed separately" else "Girls and boys placed separately"
+                ChoiceChips("Mixed results", listOf(false, true), form.resultsByGender, { if (it) separately else "Placed together" }, { form = form.copy(resultsByGender = it) })
             }
             FormField("Results by age group", form.resultAgeGroups, { form = form.copy(resultAgeGroups = it) }, state[EventForm.RESULT_GROUPS_FIELD], ::save,
-                hint = "Optional, e.g. 9-10, 11-12: each group is placed and scored on its own")
+                hint = if (!form.isRelay) "Optional, e.g. 9-10, 11-12: each group is placed and scored on its own"
+                else if (masters) "Optional, by summed age, e.g. 72-99, 100-119" else "Optional, e.g. 9-10, 11-12: a relay goes by its oldest swimmer")
         }
         FormField("Lanes not used", form.excludedLanes, { form = form.copy(excludedLanes = it) }, state[EventForm.LANES_FIELD], ::save, hint = "None, e.g. 1, 8")
         ChoiceChips("Lanes", listOf(false, true), form.alternateLanes, { if (it) "Every other lane" else "Every lane" }, { form = form.copy(alternateLanes = it) })

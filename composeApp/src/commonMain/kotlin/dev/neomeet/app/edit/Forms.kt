@@ -426,8 +426,8 @@ data class EventForm(
         if (groups.any { it == null }) p.add(AGE_GROUPS_FIELD, "Type age groups like 11-12, 13-14, 15&O")
         // Seeding rules apply to the first round; finals, semis and swim-offs seed their own way.
         val firstRound = round == Round.TIMED_FINAL || round == Round.PRELIM
-        // Combined events: individual timed finals only.
-        val combinable = !isRelay && round == Round.TIMED_FINAL
+        // Combined events: timed finals only.
+        val combinable = round == Round.TIMED_FINAL
         val resultTexts = resultAgeGroups.split(',', ';').filter { it.isNotBlank() }
         val resultGroups = if (combinable) resultTexts.map(::parseAgeGroup) else emptyList()
         val eventAges = if (min != null && max != null && min > max) null else AgeGroup(min, max)

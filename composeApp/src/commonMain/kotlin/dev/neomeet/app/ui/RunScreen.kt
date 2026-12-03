@@ -197,7 +197,7 @@ private fun RunEvent(editor: MeetEditor, event: Event, onNextEvent: () -> Unit) 
             Text("Results" + if (event.official) "" else " (unofficial)", Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium)
             session.rankedGroups(event.id).forEach { g ->
               if (event.isCombined) {
-                  Text(g.group?.label ?: "In no age group (not placed)", Modifier.padding(start = 24.dp, top = 6.dp).testTag("resultGroup ${g.group?.label}"), style = MaterialTheme.typography.titleSmall)
+                  Text(g.group?.label ?: event.outsideGroupsLabel, Modifier.padding(start = 24.dp, top = 6.dp).testTag("resultGroup ${g.group?.label}"), style = MaterialTheme.typography.titleSmall)
               }
               g.ranked.forEach { r ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 2.dp).testTag("result ${session.swimmerName(r.result.entry.swimmer)}")) {

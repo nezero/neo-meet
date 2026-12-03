@@ -120,8 +120,16 @@ class MeetSession(
         return dev.neomeet.core.results.Ranker.rank(resultsFor(eventId))
     }
 
-    /** Which result group of a combined event [entry] is placed in, or `null` (not combined, a relay, or in no group). */
+    /**
+     * Which result group of a combined event [entry] is placed in, or `null` (not combined, or in no group;
+     * a relay until all four legs are named, see [Event.relayResultGroup]).
+     */
     fun resultGroupOf(event: Event, entry: Entry): dev.neomeet.core.model.ResultGroup? {
+        if (!event.isCombined) return null
+        (entry.swimmer as? Swimmer.Relay)?.let { relay ->
+            val legs = relay.legs.map { athlete(it) ?: return null }
+            return event.relayResultGroup(legs.map { it.gender to ageOf(it) }, meet.masters)
+        }
         val athlete = (entry.swimmer as? Swimmer.Individual)?.let { athlete(it.athleteId) } ?: return null
         val age = ageOf(athlete)
         return event.resultGroups.firstOrNull { it.includes(athlete.gender, age) }
@@ -141,7 +149,7 @@ class MeetSession(
     fun scoringUnits(event: Event): List<dev.neomeet.core.scoring.ScoringUnit> =
         if (!event.isCombined) listOf(dev.neomeet.core.scoring.ScoringUnit.of(event, ranked(event.id)))
         else rankedGroups(event.id).mapNotNull { g ->
-            g.group?.let { dev.neomeet.core.scoring.ScoringUnit(it.gender, it.ageGroup, false, event.pointsFactor, g.ranked) }
+            g.group?.let { dev.neomeet.core.scoring.ScoringUnit(it.gender, it.ageGroup, event.isRelay, event.pointsFactor, g.ranked) }
         }
 
     /** The finals of a prelims event (same number, round Finals), if they've been created. */

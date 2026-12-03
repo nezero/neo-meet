@@ -296,3 +296,40 @@ class CombinedEventTest {
         assertEquals(setOf("ng12", "ng11"), narrow.pointsOf(event.id).filterValues { it > 0 }.keys.map { it.value }.toSet())
     }
 }
+
+class CombinedRelayTest {
+    private val team = dev.neomeet.core.model.Team(dev.neomeet.core.model.TeamId("T"), "T", "Team")
+    private val meet = dev.neomeet.core.model.Meet(
+        "Masters", kotlinx.datetime.LocalDate(2026, 6, 1), course = Course.SCY, pool = dev.neomeet.core.model.PoolConfig(8), masters = true,
+        ageUpDate = kotlinx.datetime.LocalDate(2026, 12, 31), scoring = dev.neomeet.core.scoring.ScoringPreset.CHAMPIONSHIP_8,
+    )
+    private val f = dev.neomeet.core.model.Gender.FEMALE
+    private val m = dev.neomeet.core.model.Gender.MALE
+    private fun athlete(id: String, gender: dev.neomeet.core.model.Gender, age: Int) =
+        dev.neomeet.core.model.Athlete(dev.neomeet.core.model.AthleteId(id), id, id.uppercase(), gender, kotlinx.datetime.LocalDate(2026 - age, 1, 1), team.id)
+    // Women aged 20 (sum 80), women aged 30 (sum 120 → 120-159), and a mixed relay aged 20 (sum 80).
+    private val athletes = (1..4).map { athlete("w$it", f, 20) } + (1..4).map { athlete("o$it", f, 30) } + listOf(athlete("x1", f, 20), athlete("x2", m, 20), athlete("x3", f, 20), athlete("x4", m, 20))
+    private val event = dev.neomeet.core.model.Event(
+        dev.neomeet.core.model.EventId("R"), 1, dev.neomeet.core.model.EventGender.MIXED, dev.neomeet.core.model.AgeGroup.andOver(72), 200, dev.neomeet.core.model.Stroke.FREESTYLE,
+        isRelay = true, resultsByGender = true, resultAgeGroups = dev.neomeet.core.model.Event.MASTERS_RELAY_AGE_GROUPS,
+    )
+    private fun relay(letter: Char, prefix: String, time: String, legs: Int = 4): dev.neomeet.core.results.Result {
+        val swimmer = dev.neomeet.core.model.Swimmer.Relay(team.id, letter, (1..legs).map { dev.neomeet.core.model.AthleteId("$prefix$it") })
+        return dev.neomeet.core.results.Result(dev.neomeet.core.model.Entry(dev.neomeet.core.model.EntryId("$letter"), event.id, swimmer, heat = 1, lane = letter - 'A' + 1), dev.neomeet.core.time.SwimTime.parse(time))
+    }
+    private val results = listOf(relay('A', "w", "1:50.00"), relay('B', "o", "1:40.00"), relay('C', "x", "1:45.00"), relay('D', "w", "1:30.00", legs = 3))
+    private val session = MeetSession(dev.neomeet.core.model.MeetSnapshot(meet, listOf(team), athletes, listOf(event), results.map { it.entry }, results))
+
+    @Test fun relaysArePlacedBySummedAgeAndGender() {
+        val groups = session.rankedGroups(event.id)
+        assertEquals(listOf("Women 72-99", "Mixed 72-99", "Women 120-159", null), groups.map { it.group?.label })
+        assertEquals(listOf(1, 1, 1, null), groups.map { it.ranked.single().place }, "each relay wins its group; one without four legs isn't placed")
+        // Each group scores as a relay: 8-place relay points are 18 for a win.
+        assertEquals(54.0, session.teamStandings().single().points)
+        assertEquals(listOf(true, true, true), session.scoringUnits(event).map { it.isRelay })
+        assertEquals("Not all swimmers named, or in no group (not placed)", event.outsideGroupsLabel)
+        val tables = dev.neomeet.app.reports.Reports.build(session, dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.RESULTS)).blocks
+            .filterIsInstance<dev.neomeet.app.reports.Block.Table>()
+        assertEquals(listOf("Women 72-99", "Mixed 72-99", "Women 120-159", event.outsideGroupsLabel), tables.map { it.caption })
+    }
+}

@@ -144,7 +144,7 @@ object Reports {
         if (groups.isEmpty()) return emptyList()
         val columns = swimmerColumns(event, first = Column("Place", 0.6f, Align.RIGHT)).let { it.dropLast(1) + Column("Seed", 1.1f, Align.RIGHT) + Column("Time", 1.3f, Align.RIGHT) }
         // A combined event has a table per result group, captioned with the group.
-        val tables = groups.map { g -> resultsTable(session, columns, g.ranked, if (event.isCombined) g.group?.label ?: "In no age group (not placed)" else null) }
+        val tables = groups.map { g -> resultsTable(session, columns, g.ranked, if (event.isCombined) g.group?.label ?: event.outsideGroupsLabel else null) }
         // Until the referee makes them official, results say so (posted results can still change).
         return listOfNotNull(eventHeading(session, event), Block.Note("Unofficial results").takeIf { !event.official }) + tables
     }

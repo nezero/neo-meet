@@ -457,7 +457,10 @@ class EventSeedingRulesFormTest {
         assertEquals("13-14 isn't within the event's ages (9-12)", errors(form.copy(resultAgeGroups = "9-10, 13-14")))
         assertEquals("The age groups overlap: each swimmer must fit one", errors(form.copy(resultAgeGroups = "9-10, 10-12")))
         assertEquals("Type age groups like 9-10, 11-12", errors(form.copy(resultAgeGroups = "young")))
-        // Only individual timed finals are combined; by gender only for mixed events.
+        // Relays can be combined too (by their oldest swimmer, or summed age in Masters).
+        val relay = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(isRelay = true, distance = "200").validate(id, Course.SCY)).value
+        assertEquals(listOf("Girls 9-10", "Boys 9-10", "Mixed 9-10", "Girls 11-12", "Boys 11-12", "Mixed 11-12"), relay.resultGroups.map { it.label })
+        // Only timed finals are combined; by gender only for mixed events.
         val prelim = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(round = dev.neomeet.core.model.Round.PRELIM).validate(id, Course.SCY)).value
         assertTrue(!prelim.resultsByGender && prelim.resultAgeGroups.isEmpty())
         val girls = assertIs<FormResult.Valid<dev.neomeet.core.model.Event>>(form.copy(gender = EventGender.FEMALE).validate(id, Course.SCY)).value

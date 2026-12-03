@@ -74,9 +74,11 @@ object EventPrograms {
                     // Masters swimmers are placed in five-year age groups within the one event.
                     resultAgeGroups = listOf(AgeGroup.range(18, 24)) + (25..100 step 5).map { AgeGroup.range(it, it + 4) },
                 ),
+                // Relays are placed by the swimmers' summed age (72-99, 100-119…) within the one event.
                 ProgramPart(
-                    "Relays", listOf(EventGender.FEMALE, EventGender.MALE, EventGender.MIXED), listOf(AgeGroup.andOver(18)),
+                    "Relays", listOf(EventGender.FEMALE, EventGender.MALE, EventGender.MIXED), listOf(AgeGroup.andOver(72)),
                     swims("200 F R", "200 I R"),
+                    resultAgeGroups = Event.MASTERS_RELAY_AGE_GROUPS,
                 ),
             )
         }
