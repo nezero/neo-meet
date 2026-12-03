@@ -87,6 +87,13 @@ object TestData {
         entries = listOf(avaFree, miaFreeLcm, leoBackNt, relayA, relayBUndeclared),
         results = listOf(avaResult, miaDq, leoNoShow),
         sessions = listOf(morning, afternoon),
+        records = listOf(
+            dev.neomeet.core.model.SwimRecord(
+                dev.neomeet.core.model.RecordId("r1"), "Meet", EventGender.FEMALE, AgeGroup.range(11, 12), 100, Stroke.FREESTYLE, false,
+                Course.SCY, SwimTime.parse("1:01.20"), "Ann Older", "BS", LocalDate(2024, 12, 14),
+            ),
+            dev.neomeet.core.model.SwimRecord(dev.neomeet.core.model.RecordId("r2"), "Pool", EventGender.MIXED, AgeGroup.OPEN, 200, Stroke.MEDLEY, true, Course.LCM, SwimTime.parse("1:55.00")),
+        ),
     )
 }
 
@@ -99,4 +106,5 @@ fun assertSameMeet(expected: MeetSnapshot, actual: MeetSnapshot) {
     kotlin.test.assertEquals(expected.entries.toSet(), actual.entries.toSet())
     kotlin.test.assertEquals(expected.results.toSet(), actual.results.toSet())
     kotlin.test.assertEquals(expected.sessions.toSet(), actual.sessions.toSet())
+    kotlin.test.assertEquals(expected.records.toSet(), actual.records.toSet())
 }

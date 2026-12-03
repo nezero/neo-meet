@@ -254,7 +254,7 @@ class MeetEditorTest {
     // --- Undo / redo ---------------------------------------------------------------------------
 
     private fun fileState() = file.repository.snapshot().let {
-        listOf(it.meet, it.teams.toSet(), it.athletes.toSet(), it.events.toSet(), it.entries.toSet(), it.results.toSet(), it.sessions.toSet())
+        listOf(it.meet, it.teams.toSet(), it.athletes.toSet(), it.events.toSet(), it.entries.toSet(), it.results.toSet(), it.sessions.toSet(), it.records.toSet())
     }
 
     /** Runs [edit], then checks undo restores the file exactly and redo brings the edit back. */
@@ -463,6 +463,31 @@ class MeetEditorTest {
         assertNull(editor.saveEntry(avaFree.copy(seedTime = SwimTime.of(1, 1))))
         assertTrue(session.entries.single { it.id == avaFree.id }.checkedIn, "editing an entry keeps its check-in")
         assertEquals("Check in 1 swimmer for event 1".replace("1 swimmer", "Baker, Mia"), editor.setCheckedIn(listOf(miaFree.id, avaFree.id), true).let { editor.undoDescription })
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun recordsAreUndoableAndUpdatedFromResults() {
+        val record = dev.neomeet.core.model.SwimRecord(
+            editor.newRecordId(), "Meet", EventGender.FEMALE, AgeGroup(11, 12), 100, Stroke.FREESTYLE, false, Course.SCY,
+            SwimTime.of(1, 3), "Old Holder", "XX", LocalDate(2020, 1, 1),
+        )
+        assertUndoable("Add Meet record (100 Freestyle)") { editor.saveRecord(record) }
+        editor.saveRecord(record)
+        assertEquals(listOf(record), session.recordsFor(free))
+        // Ava breaks it; an exhibition swim or a DQ doesn't.
+        editor.saveResult(avaFree.id, SwimTime.of(1, 2, 50), dev.neomeet.core.results.ResultStatus.OK)
+        val broken = session.brokenRecords().single()
+        assertEquals(record, broken.record)
+        assertUndoable("Update 1 broken record") { editor.updateBrokenRecords() }
+        editor.updateBrokenRecords()
+        val updated = session.records.single()
+        assertEquals(SwimTime.of(1, 2, 50), updated.time)
+        assertEquals("Ava Adams" to "AQ", updated.holder to updated.team)
+        assertEquals(meet.startDate, updated.date)
+        assertTrue(session.brokenRecords().isEmpty(), "the new record isn't broken by the swim that set it")
+        assertUndoable("Import 2 records from test.csv") {
+            editor.importRecords(listOf(record.copy(id = editor.newRecordId(), set = "Pool"), record.copy(id = editor.newRecordId(), set = "Team")), "test.csv")
+        }
         assertNull(file.verifyHistory())
     }
 

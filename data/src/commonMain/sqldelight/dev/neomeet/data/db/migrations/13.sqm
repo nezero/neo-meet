@@ -1,0 +1,17 @@
+-- Version 13 → 14: records.
+
+CREATE TABLE swim_record (
+    id TEXT NOT NULL PRIMARY KEY,
+    record_set TEXT NOT NULL,
+    gender TEXT NOT NULL CHECK (gender IN ('FEMALE', 'MALE', 'MIXED')),
+    min_age INTEGER,
+    max_age INTEGER,
+    distance INTEGER NOT NULL CHECK (distance > 0),
+    stroke TEXT NOT NULL CHECK (stroke IN ('FREESTYLE', 'BACKSTROKE', 'BREASTSTROKE', 'BUTTERFLY', 'MEDLEY')),
+    is_relay INTEGER NOT NULL CHECK (is_relay IN (0, 1)),
+    course TEXT NOT NULL CHECK (course IN ('SCY', 'SCM', 'LCM')),
+    time INTEGER NOT NULL CHECK (time > 0),
+    holder TEXT NOT NULL DEFAULT '',
+    team TEXT NOT NULL DEFAULT '',
+    record_date TEXT
+);

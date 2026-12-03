@@ -179,6 +179,19 @@ class ReportsTest {
         assertEquals(listOf<Block>(Block.Note("There are no placed results yet.")), Reports.build(sample, ReportRequest(ReportKind.AWARD_LABELS)).blocks)
     }
 
+    @Test fun recordsOnHeatSheetsAndResults() {
+        val snapshot = swum().let { MeetSnapshot(it.meet, it.teams, it.athletes, it.events, it.entries, it.results, emptyList()) }
+        val record = dev.neomeet.core.model.SwimRecord(
+            dev.neomeet.core.model.RecordId("r"), "Meet", EventGender.FEMALE, AgeGroup.andUnder(10), 100, Stroke.FREESTYLE, false, Course.SCY,
+            SwimTime.parse("1:19.00"), "Old Holder",
+        )
+        val session = MeetSession(snapshot.copy(records = listOf(record)))
+        val heats = Reports.build(session, ReportRequest(ReportKind.HEAT_SHEET))
+        assertEquals(Block.Note("Meet record 1:19.00, Old Holder"), heats.blocks[1], "the record is printed under the event")
+        val results = Reports.build(session, ReportRequest(ReportKind.RESULTS)).tables().single()
+        assertEquals("New Meet record (was 1:19.00)", results.details.first(), "1st place swam 1:18.00")
+    }
+
     @Test fun aMeetWithoutEventsSaysSo() {
         val none = MeetSession(MeetSnapshot(small.meet))
         assertEquals(listOf<Block>(Block.Note("There are no events to print.")), Reports.build(none, ReportRequest(ReportKind.HEAT_SHEET)).blocks)

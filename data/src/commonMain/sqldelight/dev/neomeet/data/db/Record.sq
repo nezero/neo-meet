@@ -1,0 +1,39 @@
+-- Records to beat (meet, pool, team…), added in schema 14. Times in hundredths; dates ISO.
+CREATE TABLE swim_record (
+    id TEXT NOT NULL PRIMARY KEY,
+    record_set TEXT NOT NULL,
+    gender TEXT NOT NULL CHECK (gender IN ('FEMALE', 'MALE', 'MIXED')),
+    min_age INTEGER,
+    max_age INTEGER,
+    distance INTEGER NOT NULL CHECK (distance > 0),
+    stroke TEXT NOT NULL CHECK (stroke IN ('FREESTYLE', 'BACKSTROKE', 'BREASTSTROKE', 'BUTTERFLY', 'MEDLEY')),
+    is_relay INTEGER NOT NULL CHECK (is_relay IN (0, 1)),
+    course TEXT NOT NULL CHECK (course IN ('SCY', 'SCM', 'LCM')),
+    time INTEGER NOT NULL CHECK (time > 0),
+    holder TEXT NOT NULL DEFAULT '',
+    team TEXT NOT NULL DEFAULT '',
+    record_date TEXT
+);
+
+selectAll:
+SELECT * FROM swim_record ORDER BY record_set, distance, stroke, id;
+
+upsert:
+INSERT INTO swim_record (id, record_set, gender, min_age, max_age, distance, stroke, is_relay, course, time, holder, team, record_date)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET
+    record_set = excluded.record_set,
+    gender = excluded.gender,
+    min_age = excluded.min_age,
+    max_age = excluded.max_age,
+    distance = excluded.distance,
+    stroke = excluded.stroke,
+    is_relay = excluded.is_relay,
+    course = excluded.course,
+    time = excluded.time,
+    holder = excluded.holder,
+    team = excluded.team,
+    record_date = excluded.record_date;
+
+delete:
+DELETE FROM swim_record WHERE id = ?;

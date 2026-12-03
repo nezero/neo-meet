@@ -350,6 +350,29 @@ class Screenshots {
         }
     }
 
+    @Test fun recordsDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            MeetFile.inMemory(SampleMeet.create()).use { file ->
+                val editor = MeetEditor(RepositoryStore(file.repository))
+                val csv = listOf(
+                    "set,gender,min_age,max_age,distance,stroke,relay,course,time,holder,team,date",
+                    "Meet,F,,10,100,free,no,SCY,1:18.40,Emma Hughes,AQ,2023-12-09",
+                    "Meet,M,,10,100,free,no,SCY,1:15.92,Leo Park,BS,2024-12-14",
+                    "Meet,F,11,12,100,free,no,SCY,1:04.11,Ruby Ito,RT,2022-12-10",
+                    "Pool,F,,10,100,free,no,SCY,1:16.05,Kate Lund,WV,2019-02-02",
+                ).joinToString("\n")
+                editor.importRecords(dev.neomeet.core.io.RecordsCsv.read(csv, editor::newRecordId).records, "records.csv")
+                val e1 = dev.neomeet.core.model.EventId("E1")
+                editor.seedEvents(listOf(e1), dev.neomeet.core.seeding.SeedingMethod.Standard)
+                editor.saveResult(editor.session.heats(e1).last().lanes.first().entry.id, SwimTime.parse("1:17.62"), dev.neomeet.core.results.ResultStatus.OK)
+                setContent { NeoMeetTheme { RecordsDialog(editor, null) {} } }
+                shot(out, "records-dialog")
+            }
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

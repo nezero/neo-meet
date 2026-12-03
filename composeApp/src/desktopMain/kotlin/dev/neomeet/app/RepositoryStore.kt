@@ -38,6 +38,8 @@ class RepositoryStore(private val repository: MeetRepository) : MeetStore {
     override fun deleteResult(entryId: EntryId) = repository.deleteResult(entryId)
     override fun saveSession(session: Session) = repository.saveSession(session)
     override fun deleteSession(id: SessionId) = repository.deleteSession(id)
+    override fun saveRecord(record: dev.neomeet.core.model.SwimRecord) = repository.saveRecord(record)
+    override fun deleteRecord(id: dev.neomeet.core.model.RecordId) = repository.deleteRecord(id)
 
     override fun savedActions(stack: ActionStack) = repository.undoActions(stack.stored).map { SavedAction(it.description, it.diff) }
     override fun pushAction(stack: ActionStack, action: SavedAction) = repository.pushUndoAction(stack.stored, UndoAction(action.description, action.diff))

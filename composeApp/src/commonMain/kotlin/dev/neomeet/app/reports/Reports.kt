@@ -103,11 +103,12 @@ object Reports {
     private fun heatSheet(session: MeetSession, event: Event, method: SeedingMethod): List<Block> {
         val heats = session.heats(event.id, method)
         val heading = eventHeading(session, event, preview = heats.isNotEmpty() && !session.isSeeded(event.id))
+        val records = session.recordsFor(event).map { Block.Note(it.describe()) }
         val waiting = session.notInAHeat(event.id).takeIf { it.isNotEmpty() }
             ?.let { Block.Note("Not in a heat: " + it.joinToString(", ") { e -> session.swimmerName(e.swimmer) }) }
-        if (heats.isEmpty()) return listOf(heading, waiting ?: Block.Note("No entries"))
+        if (heats.isEmpty()) return listOf(heading) + records + (waiting ?: Block.Note("No entries"))
         val columns = swimmerColumns(event, first = Column("Lane", 0.55f, Align.RIGHT))
-        return listOf(heading) + listOfNotNull(waiting) + heats.map { heat ->
+        return listOf(heading) + records + listOfNotNull(waiting) + heats.map { heat ->
             Block.Table(
                 session.heatLabel(event, heat.number, heats.size), columns,
                 heat.lanes.map { (lane, entry) ->
@@ -147,6 +148,7 @@ object Reports {
         }
         val details = ranked.map { r ->
             listOfNotNull(
+                session.recordsBrokenBy(r.result).takeIf { it.isNotEmpty() }?.joinToString(", ") { "New ${it.set} record (was ${it.time.format()})" },
                 r.result.dqReason?.let { "DQ: $it" },
                 (r.result.entry.swimmer as? Swimmer.Relay)?.let(session::relaySwimmers),
             ).joinToString("   ").ifEmpty { null }

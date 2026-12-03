@@ -40,7 +40,7 @@ When no meet is open, the welcome screen offers:
 
 ## Meet
 
-An overview of the open meet. Click **Edit meet** to change its settings (see [Meet setup](meet-setup.md#meet-setup)), or **Check meet** to look for mistakes (see [Checking the meet](#checking-the-meet)).
+An overview of the open meet. Click **Edit meet** to change its settings (see [Meet setup](meet-setup.md#meet-setup)), **Records** to keep the records swimmers try to beat (see [Records](records.md)), or **Check meet** to look for mistakes (see [Checking the meet](#checking-the-meet)).
 
 ![The Meet screen](images/app/meet.png)
 

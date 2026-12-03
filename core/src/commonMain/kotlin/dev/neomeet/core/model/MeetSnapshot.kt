@@ -12,6 +12,8 @@ data class MeetSnapshot(
     val results: List<Result> = emptyList(),
     /** Sessions and the events swum in each. Last, so older positional calls keep working. */
     val sessions: List<Session> = emptyList(),
+    /** Records to beat (meet, pool, team…). */
+    val records: List<SwimRecord> = emptyList(),
 ) {
     val schedule: Schedule get() = Schedule(sessions, events)
 }

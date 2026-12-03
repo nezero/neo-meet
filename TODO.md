@@ -173,7 +173,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Splits and reaction times captured from the console
 - [ ] **P1** Relay take-off judging: pad exchange times, early take-off detection and auto-DQ suggestion
 - [ ] **P1** Scoreboard output (CTS / Daktronics / Omega), including athlete names and team codes
-- [ ] **P1** Record-breaking and time-standard flags shown immediately on time entry
+- [ ] **P1** Record-breaking and time-standard flags shown immediately on time entry. Done: records on the Run screen; to do: time standards
 - [x] **P1** Automatic creation and seeding of finals once prelims are official (Seed finals: needs every prelims result; reports bubble ties)
 - [ ] **P2** Video replay / touchpad-dispute workflow notes per heat
 - [ ] **P2** Announcer view (current heat, lanes, names, records to watch)
@@ -191,9 +191,9 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P2** Custom scoring formulas (e.g. FINA/World Aquatics points)
 
 ## 8. Records and time standards
-- [ ] **P1** Records database: meet, pool, team, LSC, national; by course, gender, age group, event
-- [ ] **P1** Import records (Hy-Tek `.rec`, CSV) and export updated records after the meet
-- [ ] **P1** Record-broken report and automatic record updates (with approval)
+- [x] **P1** Records database: meet, pool, team, LSC, national; by course, gender, age group, event (record sets in the meet file, schema v14; Meet → Records)
+- [ ] **P1** Import records (Hy-Tek `.rec`, CSV) and export updated records after the meet. Done: CSV import/export; to do: Hy-Tek `.rec`
+- [x] **P1** Record-broken report and automatic record updates (with approval): Records window, "Update records", results notes
 - [ ] **P1** Time standards database (AAAA…B, JO cuts, sectionals); import from `.st2` / CSV
 - [ ] **P1** Achieved-standards report per athlete
 - [ ] **P2** Record certificate printing

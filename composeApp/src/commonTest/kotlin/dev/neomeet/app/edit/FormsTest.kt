@@ -392,3 +392,19 @@ class FeesFormTest {
         assertEquals("Type an amount like 6.50, or leave it empty", bad[MeetForm.FEE_RELAY_FIELD])
     }
 }
+
+class RecordFormTest {
+    @Test fun validRecordAndRoundTrip() {
+        val form = RecordForm(set = " Meet ", minAge = "11", maxAge = "12", distance = "50", time = "26.80", holder = "Ava Adams", team = "AQ", date = "2024-12-14")
+        val record = assertIs<FormResult.Valid<dev.neomeet.core.model.SwimRecord>>(form.validate(dev.neomeet.core.model.RecordId("r"))).value
+        assertEquals("Meet", record.set)
+        assertEquals(AgeGroup.range(11, 12), record.ageGroup)
+        assertEquals(SwimTime.parse("26.80"), record.time)
+        assertEquals(form.copy(set = "Meet"), RecordForm.of(record))
+    }
+
+    @Test fun problems() {
+        val errors = assertIs<FormResult.Invalid>(RecordForm(set = "", distance = "30", time = "fast").validate(dev.neomeet.core.model.RecordId("r"))).errors
+        assertEquals(setOf(RecordForm.SET_FIELD, RecordForm.DISTANCE_FIELD, RecordForm.TIME_FIELD), errors.keys)
+    }
+}

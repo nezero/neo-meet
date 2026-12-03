@@ -512,6 +512,51 @@ class MeetEditor(
         return write(action) { entries.forEach { store.saveEntry(it.copy(checkedIn = checkedIn)) } }
     }
 
+    // --- Records --------------------------------------------------------------------------------
+
+    fun newRecordId() = dev.neomeet.core.model.RecordId(newId())
+
+    fun saveRecord(record: dev.neomeet.core.model.SwimRecord): String? {
+        refresh()
+        val verb = if (session.records.any { it.id == record.id }) "Edit" else "Add"
+        return write("$verb ${record.set} record (${record.distance} ${record.stroke.label(record.isRelay)})") { store.saveRecord(record) }
+    }
+
+    fun deleteRecord(id: dev.neomeet.core.model.RecordId): String? {
+        refresh()
+        val record = session.records.firstOrNull { it.id == id } ?: return null
+        return write("Delete ${record.set} record (${record.distance} ${record.stroke.label(record.isRelay)})") { store.deleteRecord(id) }
+    }
+
+    /** Adds many records in one action, e.g. from a CSV file. */
+    fun importRecords(records: List<dev.neomeet.core.model.SwimRecord>, source: String): String? {
+        refresh()
+        if (records.isEmpty()) return null
+        return write("Import ${plural(records.size, "record")} from $source") { records.forEach(store::saveRecord) }
+    }
+
+    /**
+     * Updates every record broken in this meet to the fastest swim that broke it (time, holder, team,
+     * date of its session or the meet's first day), in one action.
+     */
+    fun updateBrokenRecords(): String? {
+        refresh()
+        val broken = session.brokenRecords()
+        if (broken.isEmpty()) return null
+        return write("Update ${plural(broken.size, "broken record")}") {
+            broken.forEach { (record, result) ->
+                val entry = result.entry
+                val team = session.team(entry.teamId)
+                val day = session.schedule.sessionOf(entry.eventId)?.day ?: session.meet.startDate
+                val holder = when (val s = entry.swimmer) {
+                    is Swimmer.Individual -> session.athlete(s.athleteId)?.let { "${it.displayName}" } ?: session.swimmerName(s)
+                    is Swimmer.Relay -> session.swimmerName(s)
+                }
+                store.saveRecord(record.copy(time = result.time!!, holder = holder, team = team?.code.orEmpty(), date = day))
+            }
+        }
+    }
+
     // --- Seeding --------------------------------------------------------------------------------
 
     /**
@@ -747,6 +792,7 @@ class MeetEditor(
         diff.results.filter { it.isRemoved }.forEach { store.deleteResult(it.before!!.entry.id) }
         diff.entries.filter { it.isRemoved }.forEach { store.deleteEntry(it.before!!.id) }
         diff.sessions.filter { it.isRemoved }.forEach { store.deleteSession(it.before!!.id) }
+        diff.records.filter { it.isRemoved }.forEach { store.deleteRecord(it.before!!.id) }
         // Sessions that give events away let go of them first, so the session receiving one can take it.
         val released = diff.sessions.mapNotNull { c ->
             val before = c.before ?: return@mapNotNull null
@@ -763,6 +809,7 @@ class MeetEditor(
         diff.entries.mapNotNull { it.after }.forEach(store::saveEntry)
         diff.results.mapNotNull { it.after }.forEach(store::saveResult)
         diff.sessions.mapNotNull { it.after }.filter { it !in released }.forEach(store::saveSession)
+        diff.records.mapNotNull { it.after }.forEach(store::saveRecord)
         // 3. Remove events, athletes and teams once nothing refers to them.
         diff.events.filter { it.isRemoved }.forEach { store.deleteEvent(it.before!!.id) }
         diff.athletes.filter { it.isRemoved }.forEach { store.deleteAthlete(it.before!!.id) }

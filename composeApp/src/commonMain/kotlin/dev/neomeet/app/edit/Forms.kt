@@ -652,3 +652,51 @@ fun Result.asInput(): String = when (status) {
     ResultStatus.OK -> time!!.format()
     else -> status.code + (time?.let { " ${it.format()}" } ?: "")
 }
+
+// --- Record ------------------------------------------------------------------------------------
+
+/** A record to beat, as typed. */
+data class RecordForm(
+    val set: String = "Meet",
+    val gender: EventGender = EventGender.FEMALE,
+    val minAge: String = "",
+    val maxAge: String = "",
+    val distance: String = "",
+    val stroke: Stroke = Stroke.FREESTYLE,
+    val isRelay: Boolean = false,
+    val course: Course = Course.SCY,
+    val time: String = "",
+    val holder: String = "",
+    val team: String = "",
+    val date: String = "",
+) {
+    fun validate(id: dev.neomeet.core.model.RecordId): FormResult<dev.neomeet.core.model.SwimRecord> {
+        val p = Problems()
+        if (set.isBlank()) p.add(SET_FIELD, "Name the record set, e.g. Meet or Pool")
+        val min = p.int(MIN_AGE_FIELD, minAge, "Minimum age", 0..120, required = false)
+        val max = p.int(MAX_AGE_FIELD, maxAge, "Maximum age", 0..120, required = false)
+        if (min != null && max != null && min > max) p.add(MAX_AGE_FIELD, "Maximum age is below the minimum age")
+        val dist = p.int(DISTANCE_FIELD, distance, "Distance", 1..10_000)
+        if (dist != null) Event.distanceProblem(dist, stroke, isRelay, course)?.let { p.add(DISTANCE_FIELD, it) }
+        val t = SwimTime.parseOrNull(time.trim())
+        if (t == null) p.add(TIME_FIELD, "Type the record time, like 1:02.34")
+        val d = if (date.isBlank()) null else p.date(DATE_FIELD, date, "Date")
+        return p.result {
+            dev.neomeet.core.model.SwimRecord(id, set.trim(), gender, AgeGroup(min, max), dist!!, stroke, isRelay, course, t!!, holder.trim(), team.trim(), d)
+        }
+    }
+
+    companion object {
+        const val SET_FIELD = "set"
+        const val MIN_AGE_FIELD = "minAge"
+        const val MAX_AGE_FIELD = "maxAge"
+        const val DISTANCE_FIELD = "distance"
+        const val TIME_FIELD = "time"
+        const val DATE_FIELD = "date"
+
+        fun of(r: dev.neomeet.core.model.SwimRecord) = RecordForm(
+            r.set, r.gender, r.ageGroup.minAge?.toString().orEmpty(), r.ageGroup.maxAge?.toString().orEmpty(), r.distance.toString(),
+            r.stroke, r.isRelay, r.course, r.time.format(), r.holder, r.team, r.date?.toString().orEmpty(),
+        )
+    }
+}

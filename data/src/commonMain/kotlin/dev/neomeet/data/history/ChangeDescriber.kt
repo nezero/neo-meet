@@ -66,5 +66,7 @@ class ChangeDescriber(history: List<Change>) {
         is Change.SessionSaved -> "Session ${change.session.number}" + (change.session.name.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") +
             ": ${change.session.eventIds.size} events"
         is Change.SessionDeleted -> "Session ${sessions[change.id] ?: change.id} deleted"
+        is Change.RecordSaved -> change.record.toDomain().let { r -> "${r.set} record: ${r.distance} ${r.stroke.label(r.isRelay)} ${r.course.name}, ${r.time.format()}" + if (r.holder.isBlank()) "" else " (${r.holder})" }
+        is Change.RecordDeleted -> "Record deleted"
     }
 }

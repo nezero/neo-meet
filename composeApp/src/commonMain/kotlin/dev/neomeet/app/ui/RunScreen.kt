@@ -318,5 +318,13 @@ private fun LaneRow(
             androidx.compose.foundation.layout.Spacer(Modifier.width(228.dp))
         }
         Text(place?.let { "$it" } ?: "", Modifier.width(56.dp).padding(start = 16.dp).testTag("place $name"), style = MaterialTheme.typography.titleMedium)
+        // A time that beats a record says so straight away.
+        val records = saved?.let(session::recordsBrokenBy).orEmpty()
+        if (records.isNotEmpty()) {
+            Text(
+                records.joinToString(", ") { "New ${it.set} record!" },
+                Modifier.padding(start = 8.dp).testTag("newRecord $name"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }

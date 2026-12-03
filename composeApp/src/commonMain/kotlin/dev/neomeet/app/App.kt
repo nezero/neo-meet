@@ -82,6 +82,8 @@ fun App(
     windowCommands: List<Command> = emptyList(),
     /** Opens a user-guide page, e.g. "run.html" or "main-window.html#events". */
     openHelp: (String) -> Unit = {},
+    /** Reading and saving records CSV files (desktop file dialogs); `null` hides import/export. */
+    recordFiles: dev.neomeet.app.ui.RecordFiles? = null,
 ) {
     NeoMeetTheme {
         Surface(
@@ -96,9 +98,11 @@ fun App(
             val screen = navigator.screen
             var editingMeet by remember { mutableStateOf(startWithSetup) }
             var checking by remember { mutableStateOf(false) }
+            var showingRecords by remember { mutableStateOf(false) }
             LaunchedEffect(navigator.request) {
                 navigator.take<ScreenRequest.EditMeet>()?.let { editingMeet = true }
                 navigator.take<ScreenRequest.CheckMeet>()?.let { checking = true }
+                navigator.take<ScreenRequest.Records>()?.let { showingRecords = true }
             }
             var undoFailure by remember { mutableStateOf<String?>(null) }
             val snackbar = remember { SnackbarHostState() }
@@ -137,7 +141,7 @@ fun App(
                     }
                     VerticalDivider()
                     when (screen) {
-                        Screen.MEET -> MeetScreen(editor, editingMeet, backupStatus, onCheck = { checking = true }) { editingMeet = it }
+                        Screen.MEET -> MeetScreen(editor, editingMeet, backupStatus, onCheck = { checking = true }, onRecords = { showingRecords = true }) { editingMeet = it }
                         Screen.EVENTS -> EventsScreen(editor, navigator)
                         Screen.SESSIONS -> SessionsScreen(editor, navigator)
                         Screen.RUN -> RunScreen(editor)
@@ -150,6 +154,7 @@ fun App(
             }
             undoFailure?.let { MessageDialog("Couldn't undo", it) { undoFailure = null } }
             if (checking) dev.neomeet.app.ui.CheckMeetDialog(editor) { checking = false }
+            if (showingRecords) dev.neomeet.app.ui.RecordsDialog(editor, recordFiles) { showingRecords = false }
             if (navigator.paletteOpen) {
                 CommandPalette(windowCommands + meetCommands(editor.session, navigator)) { navigator.paletteOpen = false }
             }

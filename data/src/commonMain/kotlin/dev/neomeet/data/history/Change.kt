@@ -123,6 +123,18 @@ sealed interface Change {
         override fun summary() = "Delete session $id"
     }
 
+    @Serializable @SerialName("record.save")
+    data class RecordSaved(val record: SwimRecordRecord) : Change {
+        override val recordId get() = record.id
+        override fun summary() = "Save ${record.set} record"
+    }
+
+    @Serializable @SerialName("record.delete")
+    data class RecordDeleted(val id: String) : Change {
+        override val recordId get() = id
+        override fun summary() = "Delete record $id"
+    }
+
     /** The `type` written into the JSON, also stored in the `op` column for querying. */
     val op: String get() = opOf(this)
 
@@ -146,6 +158,8 @@ sealed interface Change {
             is ResultDeleted -> "result.delete"
             is SessionSaved -> "session.save"
             is SessionDeleted -> "session.delete"
+            is RecordSaved -> "record.save"
+            is RecordDeleted -> "record.delete"
         }
     }
 }
@@ -261,6 +275,36 @@ data class EventRecord(
         fun of(e: Event) = EventRecord(
             e.id.value, e.number, e.gender.name, e.ageGroup.minAge, e.ageGroup.maxAge, e.distance, e.stroke.name,
             e.isRelay, e.round.name, e.qualifyingTime?.hundredths, e.finalHeats, e.checkInRequired,
+        )
+    }
+}
+
+/** A record to beat (schema 14). Enums by name; time in hundredths; date ISO. */
+@Serializable
+data class SwimRecordRecord(
+    val id: String,
+    val set: String,
+    val gender: String,
+    val minAge: Int?,
+    val maxAge: Int?,
+    val distance: Int,
+    val stroke: String,
+    val relay: Boolean,
+    val course: String,
+    val time: Int,
+    val holder: String = "",
+    val team: String = "",
+    val date: String? = null,
+) {
+    fun toDomain() = dev.neomeet.core.model.SwimRecord(
+        dev.neomeet.core.model.RecordId(id), set, EventGender.valueOf(gender), AgeGroup(minAge, maxAge), distance, Stroke.valueOf(stroke),
+        relay, Course.valueOf(course), SwimTime(time), holder, team, date?.let(LocalDate::parse),
+    )
+
+    companion object {
+        fun of(r: dev.neomeet.core.model.SwimRecord) = SwimRecordRecord(
+            r.id.value, r.set, r.gender.name, r.ageGroup.minAge, r.ageGroup.maxAge, r.distance, r.stroke.name, r.isRelay,
+            r.course.name, r.time.hundredths, r.holder, r.team, r.date?.toString(),
         )
     }
 }

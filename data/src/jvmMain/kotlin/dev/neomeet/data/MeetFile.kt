@@ -89,6 +89,7 @@ class MeetFile private constructor(
                 ?: diff("Entries", rebuilt.entries, current.entries)
                 ?: diff("Results", rebuilt.results, current.results)
                 ?: diff("Sessions", rebuilt.sessions, current.sessions)
+                ?: diff("Records", rebuilt.records, current.records)
         }
     }
 

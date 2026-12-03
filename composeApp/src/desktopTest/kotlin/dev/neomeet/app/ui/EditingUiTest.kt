@@ -426,6 +426,34 @@ class EditingUiTest {
         assertTrue(file.repository.entries().filter { it.eventId == e1.id }.all { it.checkedIn })
     }
 
+    @Test fun recordsWindowAndNewRecordFlags() = withApp { file, editor ->
+        onNodeWithTag("nav Meet").performClick()
+        onNodeWithTag("Records").performClick()
+        onNodeWithTag("Add record").performClick()
+        type("Minimum age", "")
+        type("Maximum age", "10")
+        type("Distance", "100")
+        type("Time", "1:20.00")
+        type("Holder", "Old Holder")
+        onNodeWithTag("save").performClick()
+        val record = file.repository.records().single()
+        assertEquals(dev.neomeet.core.model.AgeGroup.andUnder(10), record.ageGroup)
+        onNodeWithTag("record ${record.id.value}").assertExists()
+        onNodeWithText("Close").performClick()
+        // Event 1 is Girls 10 & Under 100 Yard Freestyle: a 1:15.00 breaks the record.
+        val e1 = dev.neomeet.core.model.EventId("E1")
+        runOnIdle { editor.seedEvents(listOf(e1), dev.neomeet.core.seeding.SeedingMethod.Standard) }
+        val first = editor.session.heats(e1)[0].lanes[0].entry
+        runOnIdle { editor.saveResult(first.id, dev.neomeet.core.time.SwimTime.of(1, 15), dev.neomeet.core.results.ResultStatus.OK) }
+        onNodeWithTag("nav Run").performClick()
+        onNodeWithTag("newRecord ${editor.session.swimmerName(first.swimmer)}", useUnmergedTree = true).assertTextEquals("New Meet record!")
+        onNodeWithTag("nav Meet").performClick()
+        onNodeWithTag("Records").performClick()
+        onNodeWithTag("broken ${record.id.value}").assertExists()
+        onNodeWithTag("Update records").performClick()
+        assertEquals(dev.neomeet.core.time.SwimTime.of(1, 15), file.repository.records().single().time)
+    }
+
     @Test fun anEventShowsItsSession() = withApp { _, _ ->
         onNodeWithTag("nav Events").performClick()
         onNodeWithText("Girls 10 & Under 100 Yard Freestyle · Timed Finals · Session 1: Saturday Morning").assertExists()

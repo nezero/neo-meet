@@ -39,11 +39,31 @@ class MeetSession(
     sessions: List<Session> = emptyList(),
     /** Results of swims so far, one per entry. */
     val results: List<Result> = emptyList(),
+    /** Records to beat. */
+    val records: List<dev.neomeet.core.model.SwimRecord> = emptyList(),
     private val converter: CourseConverter = CourseConverter(),
 ) {
     constructor(snapshot: MeetSnapshot) : this(
-        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries, snapshot.sessions, snapshot.results,
+        snapshot.meet, snapshot.teams, snapshot.athletes, snapshot.events, snapshot.entries, snapshot.sessions, snapshot.results, snapshot.records,
     )
+
+    /** The records for an event in the meet's course, fastest first. */
+    fun recordsFor(event: Event): List<dev.neomeet.core.model.SwimRecord> = dev.neomeet.core.model.Records.forEvent(records, event, meet.course)
+
+    /** The records a result breaks: a valid, non-exhibition swim faster than the record. */
+    fun recordsBrokenBy(result: Result): List<dev.neomeet.core.model.SwimRecord> {
+        if (!result.isValidSwim || result.entry.exhibition) return emptyList()
+        val event = event(result.entry.eventId) ?: return emptyList()
+        return dev.neomeet.core.model.Records.brokenBy(result.time!!, recordsFor(event))
+    }
+
+    /** A record broken in this meet, and the fastest swim that broke it. */
+    data class BrokenRecord(val record: dev.neomeet.core.model.SwimRecord, val result: Result)
+
+    /** Every record broken so far, with the fastest swim that broke each. */
+    fun brokenRecords(): List<BrokenRecord> = results.flatMap { r -> recordsBrokenBy(r).map { it to r } }
+        .groupBy({ it.first }, { it.second }).map { (record, swims) -> BrokenRecord(record, swims.minBy { it.time!!.hundredths }) }
+        .sortedWith(compareBy({ it.record.set }, { it.record.distance }))
 
     private val resultsByEntry = results.associateBy { it.entry.id }
 
