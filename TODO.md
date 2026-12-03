@@ -62,7 +62,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Portable mode: a zip that runs from a USB stick, with no install and data stored next to the app
 - [ ] **P1** Linux AppImage or Flatpak for distributions other than Debian/Fedora
 - [ ] **P1** Windows on ARM and Linux arm64 builds
-- [ ] **P1** Crash reporting to a local log file, plus a "copy diagnostics" button for support
+- [x] **P1** Crash reporting to a local log file, plus a "copy diagnostics" button for support (`CrashLog`; notice and Copy details on the next start; About → Copy details)
 - [ ] **P2** HiDPI / small-screen QA: usable at 1366×768 and on 4K displays at 200 %
 
 ## 0c. Laptop / deck workflow

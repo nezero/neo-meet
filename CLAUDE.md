@@ -79,6 +79,7 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - IDs are `@JvmInline value class`es (`AthleteId`, `TeamId`, `EventId`, `EntryId`) wrapping strings.
 - Package root: `dev.neomeet`.
 - The product version lives in `gradle.properties` (`neomeet.version`). It's used for the installers, the guide footer and the app itself: the `generateBuildInfo` task writes `BuildInfo.VERSION` (commonMain, generated under `build/generated/buildInfo`). `-Pneomeet.version=…` overrides it everywhere; CI does that from a `v*` tag. MSI/DMG require MAJOR ≥ 1.
+- **Crash log**: `CrashLog` (desktop) installs a default uncaught-exception handler in `main` that appends to `crash.log` in the data folder's `Logs` (kept under 1 MB) and leaves a marker; the next start shows "Neo Meet closed unexpectedly" once. Not yet seen with a real crash on a display.
 - Help → About Neo Meet (`AboutDialog`, details from `aboutInfo` in `Main.kt`; macOS uses `Desktop.setAboutHandler`) shows it, with "Copy details" for support.
 - Commits: the repo has a repo-local git identity. Work so far has been committed straight to `main` and pushed to `origin` (`git@github.com:nezero/neo-meet.git`).
 

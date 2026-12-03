@@ -6,6 +6,12 @@ When something goes wrong, Neo Meet shows a **Something went wrong** box with a 
 
 Choose **Help → About Neo Meet** (on a Mac, **Neo Meet → About Neo Meet**) to see which version you have. Click **Copy details** and paste them into your email or report: they say which version of Neo Meet, Java and the operating system you're using, and where the open meet and its backups are.
 
+## "Neo Meet closed unexpectedly"
+
+Last time, Neo Meet ran into an error it couldn't handle and closed. Your meet is safe: every change is saved the moment it's made, and there are automatic backups. Reopen the meet and carry on.
+
+The details are in a log file, `crash.log`, in Neo Meet's data folder (the message says where; **Help → About Neo Meet** shows it too). If it happens again, click **Copy details** in the message and send them, with what you were doing at the time, to whoever supports your Neo Meet installation.
+
 ## "… is not a Neo Meet file"
 
 The file you tried to open isn't a Neo Meet meet. It might be a different kind of file renamed to `.neomeet`, a file from another program, or a damaged copy.

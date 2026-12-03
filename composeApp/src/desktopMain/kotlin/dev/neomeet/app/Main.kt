@@ -46,7 +46,14 @@ private val isWindows = System.getProperty("os.name").lowercase().contains("win"
 /** Ctrl+key on Windows/Linux, Cmd+key on macOS. */
 private fun shortcut(key: Key, shift: Boolean = false) = KeyShortcut(key, ctrl = !isMac, meta = isMac, shift = shift)
 
-fun main(args: Array<String>) = application {
+fun main(args: Array<String>) {
+    // Errors Neo Meet can't handle are written to a log for support; the next start says so.
+    val crashLog = CrashLog(CrashLog.defaultFolder()).apply { install() }
+    val lastCrash = crashLog.takeUnseen()
+    app(args, crashLog, lastCrash)
+}
+
+private fun app(args: Array<String>, crashLog: CrashLog, lastCrash: String?) = application {
     val controller = remember {
         MeetController(PreferencesRecentMeets(), backups = BackupStore(BackupStore.defaultRoot()), settingsStore = PreferencesBackupSettings()).apply {
             // A file passed on the command line (double-click on Windows/Linux) wins over the last meet.
@@ -71,12 +78,14 @@ fun main(args: Array<String>) = application {
     // Every window shows the one open meet. Window 1 uses the controller's editor; the others get their
     // own, and all of them follow the meet file's changes, so they stay in sync.
     var windows by remember { mutableStateOf(listOf(1)) }
+    var crashNotice by remember { mutableStateOf(lastCrash) }
     windows.forEach { number ->
         key(number) {
             MeetWindow(
                 controller = controller,
                 number = number,
                 onNewWindow = { windows = windows + ((windows.maxOrNull() ?: 0) + 1) },
+                crashNotice = crashNotice.takeIf { number == windows.first() }?.let { report -> CrashNotice(report, crashLog.file) { crashNotice = null } },
                 onClose = {
                     if (windows.size == 1) {
                         controller.closeMeet()
@@ -95,7 +104,7 @@ fun main(args: Array<String>) = application {
  * Errors show in every window, so they're seen wherever the user is working; OK in one closes them all.
  */
 @Composable
-private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () -> Unit, onClose: () -> Unit) {
+private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () -> Unit, onClose: () -> Unit, crashNotice: CrashNotice? = null) {
     Window(
         onCloseRequest = onClose,
         title = if (number == 1) controller.title else controller.title.replaceFirst(" — ", " ($number) — "),
@@ -334,6 +343,26 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             }
         }
 
+        crashNotice?.let { notice ->
+            NeoMeetTheme {
+                val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                AlertDialog(
+                    onDismissRequest = notice.onDismiss,
+                    title = { Text("Neo Meet closed unexpectedly") },
+                    text = {
+                        Text(
+                            "Sorry: last time, Neo Meet ran into an error it couldn't handle and closed. Your meet is safe: every change is saved as soon as it's made, and there are automatic backups.\n\n" +
+                                "The details were written to ${notice.logFile}. If it happens again, please send them to whoever supports your Neo Meet installation (Copy details puts them on the clipboard).",
+                        )
+                    },
+                    confirmButton = { TextButton(onClick = notice.onDismiss) { Text("OK") } },
+                    dismissButton = {
+                        TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(notice.report)); notice.onDismiss() }) { Text("Copy details") }
+                    },
+                )
+            }
+        }
+
         controller.alreadyOpen?.let { pending ->
             NeoMeetTheme {
                 ConfirmDialog(
@@ -370,8 +399,12 @@ internal fun aboutInfo(controller: MeetController): AboutInfo = AboutInfo(
         "System" to "${System.getProperty("os.name")} ${System.getProperty("os.version")} (${System.getProperty("os.arch")})",
         controller.file?.path?.let { "Open meet" to it.toString() },
         controller.backups?.root?.let { "Backups" to it.toString() },
+        "Crash log" to CrashLog.defaultFolder().resolve("crash.log").toString(),
     ),
 )
+
+/** The crash report from the last run, shown once in the first window. */
+private class CrashNotice(val report: String, val logFile: Path, val onDismiss: () -> Unit)
 
 /** Windows uses Ctrl+Y for redo; macOS and Linux use Cmd/Ctrl+Shift+Z. */
 private fun redoShortcut(): KeyShortcut =

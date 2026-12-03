@@ -26,6 +26,7 @@ The first preview of Neo Meet.
 - **Entries.** Enter athletes and relay teams with seed times in any course, and mark exhibition swims. Name each relay's swimmers leg by leg, with alternates. Warnings flag age group, gender, entry limit and qualifying time problems without blocking you. Entry limits can be set for the whole meet, per day, per session and for relays. See [Entries](entries.md).
 - **Events, athletes and teams.** Browse every event with its entry count, search athletes by name or team (and see each athlete's swims, results and points), and see each team's size. See [The main window](main-window.md).
 - **Heat sheet preview.** Standard and circle seeding, centre-out lane assignment, at least three swimmers in the first heat, ties decided by lot, and conversion of times from other courses. See [Heat sheets and seeding](heat-sheets.md).
+- **Crash reports.** If Neo Meet ever closes because of an error, the details are kept in a log, and the next start says so and offers to copy them for support.
 - **About Neo Meet** (in the **Help** menu) shows the version, and **Copy details** copies what support needs to know.
 - **Built-in user guide.** Press <kbd>F1</kbd> to open this guide. It works offline.
 - **Windows, macOS and Linux.** Installers include everything needed to run, and on Windows no administrator rights are required.
