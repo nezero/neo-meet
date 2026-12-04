@@ -461,6 +461,35 @@ class MeetEditorTest {
         assertNull(file.verifyHistory())
     }
 
+    @Test fun purgeResultsSeedingOrEntries() {
+        val miaFree = Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
+        editor.saveEntry(miaFree)
+        editor.seedEvents(listOf(free.id), dev.neomeet.core.seeding.SeedingMethod.Standard)
+        editor.saveResult(avaFree.id, SwimTime.of(1, 5), dev.neomeet.core.results.ResultStatus.OK)
+        editor.scratch(miaFree.id)
+        assertNull(editor.setOfficial(free.id, true))
+        val all = listOf(free.id, relay.id)
+        assertEquals(
+            "Removes 2 results (scratches included) from 1 event. The heats stay.",
+            dev.neomeet.app.edit.PurgePlan.of(session, session.events, dev.neomeet.app.edit.Purge.RESULTS).summary(dev.neomeet.app.edit.Purge.RESULTS),
+        )
+        assertUndoable("Purge results of event 1") { editor.purge(all, dev.neomeet.app.edit.Purge.RESULTS) }
+        assertUndoable("Purge results and seeding of event 1") { editor.purge(all, dev.neomeet.app.edit.Purge.RESULTS_AND_SEEDING) }
+        assertUndoable("Purge entries of 2 events") { editor.purge(all, dev.neomeet.app.edit.Purge.ENTRIES) }
+
+        assertNull(editor.purge(all, dev.neomeet.app.edit.Purge.RESULTS))
+        assertTrue(session.resultsFor(free.id).isEmpty())
+        assertTrue(session.isSeeded(free.id), "the heats stay")
+        assertTrue(!session.event(free.id)!!.official, "no longer official")
+        assertEquals("There's nothing to remove", editor.purge(all, dev.neomeet.app.edit.Purge.RESULTS))
+        assertNull(editor.purge(all, dev.neomeet.app.edit.Purge.RESULTS_AND_SEEDING))
+        assertTrue(!session.isSeeded(free.id))
+        assertNull(editor.purge(all, dev.neomeet.app.edit.Purge.ENTRIES))
+        assertTrue(session.entries.isEmpty())
+        assertViewMatchesFile()
+        assertNull(file.verifyHistory())
+    }
+
     @Test fun officialResultsAreLocked() {
         val miaFree = Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
         editor.saveEntry(miaFree)

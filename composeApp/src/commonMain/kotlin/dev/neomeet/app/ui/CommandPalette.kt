@@ -47,6 +47,7 @@ sealed interface ScreenRequest {
     data object AddEvent : ScreenRequest
     data object AddSeveralEvents : ScreenRequest
     data object SeedEvents : ScreenRequest
+    data object Purge : ScreenRequest
     data object AddSession : ScreenRequest
     data object AddAthlete : ScreenRequest
     data object EntryGrid : ScreenRequest
@@ -171,6 +172,7 @@ fun meetCommands(session: dev.neomeet.app.MeetSession, navigator: Navigator): Li
     add(Command("Add event…", "Events", keywords = "new") { navigator.go(Screen.EVENTS, ScreenRequest.AddEvent) })
     add(Command("Add several events…", "Events", keywords = "bulk many series new") { navigator.go(Screen.EVENTS, ScreenRequest.AddSeveralEvents) })
     add(Command("Seed events…", "Events", keywords = "heats lanes seeding") { navigator.go(Screen.EVENTS, ScreenRequest.SeedEvents) })
+    add(Command("Purge results, seeding or entries…", "Events", keywords = "clear delete remove reset results heats entries practice") { navigator.go(Screen.EVENTS, ScreenRequest.Purge) })
     add(Command("Add session…", "Sessions", keywords = "new") { navigator.go(Screen.SESSIONS, ScreenRequest.AddSession) })
     add(Command("Add athlete…", "Athletes", keywords = "new swimmer") { navigator.go(Screen.ATHLETES, ScreenRequest.AddAthlete) })
     add(Command("Entry grid…", "Athletes", keywords = "enter entries quick fast keyboard seed times") { navigator.go(Screen.ATHLETES, ScreenRequest.EntryGrid) })

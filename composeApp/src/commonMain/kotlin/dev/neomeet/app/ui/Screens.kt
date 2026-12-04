@@ -189,11 +189,13 @@ fun EventsScreen(editor: MeetEditor, navigator: Navigator? = null) {
     var mode by remember { mutableStateOf<Mode<Event>>(Mode.Idle) }
     var addingSeries by remember { mutableStateOf(false) }
     var seedingMany by remember { mutableStateOf(false) }
+    var purging by remember { mutableStateOf(false) }
     LaunchedEffect(navigator?.request) {
         val n = navigator ?: return@LaunchedEffect
         n.take<ScreenRequest.AddEvent>()?.let { mode = Mode.Editing(null) }
         n.take<ScreenRequest.AddSeveralEvents>()?.let { addingSeries = true }
         n.take<ScreenRequest.SeedEvents>()?.let { seedingMany = true }
+        n.take<ScreenRequest.Purge>()?.let { purging = true }
         n.take<ScreenRequest.ShowEvent>()?.let { selectedId = it.id }
     }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -230,6 +232,7 @@ fun EventsScreen(editor: MeetEditor, navigator: Navigator? = null) {
             Row(Modifier.padding(4.dp)) {
                 TextButton(onClick = { addingSeries = true }, modifier = Modifier.testTag("Add several events")) { Text("Add several…") }
                 TextButton(onClick = { seedingMany = true }, enabled = session.events.isNotEmpty(), modifier = Modifier.testTag("Seed events")) { Text("Seed events…") }
+                TextButton(onClick = { purging = true }, enabled = session.events.isNotEmpty(), modifier = Modifier.testTag("Purge")) { Text("Purge…") }
             }
         }
         VerticalDivider()
@@ -260,6 +263,7 @@ fun EventsScreen(editor: MeetEditor, navigator: Navigator? = null) {
     }
     if (addingSeries) EventSeriesDialog(editor, onAdded = { selectedId = it.firstOrNull()?.id ?: selectedId }) { addingSeries = false }
     if (seedingMany) SeedEventsDialog(editor) { seedingMany = false }
+    if (purging) PurgeDialog(editor, selectedId?.let(session::event)) { purging = false }
     failure?.let { MessageDialog("Couldn't delete event", it) { failure = null } }
 }
 

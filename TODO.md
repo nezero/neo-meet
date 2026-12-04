@@ -224,7 +224,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 ## 11. Utilities
 - [x] Course conversion SCY ↔ SCM ↔ LCM (approximate factors; distance-freestyle equivalents)
 - [ ] **P1** Replace the default conversion factors with the governing body's published table, with meet-level overrides
-- [ ] **P1** Purge results / entries / seeding for an event, session or meet
+- [x] **P1** Purge results / entries / seeding for an event, session or meet (`MeetEditor.purge`, Events → Purge…)
 - [ ] **P1** Renumber events, merge meets, copy entries between meets
 - [ ] **P2** Audit log of every change (who, when, before/after) for meet referee review
 

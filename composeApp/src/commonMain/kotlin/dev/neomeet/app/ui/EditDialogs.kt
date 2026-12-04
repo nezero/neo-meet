@@ -587,6 +587,33 @@ fun SeedEventsDialog(editor: MeetEditor, onClose: () -> Unit) {
     }
 }
 
+/** Removes results, seeding or entries from one event, a session or the whole meet. */
+@Composable
+fun PurgeDialog(editor: MeetEditor, event: Event?, onClose: () -> Unit) {
+    val session = editor.session
+    // Scopes: the selected event (if any), each session, the whole meet.
+    val scopes = listOfNotNull<Pair<String, List<Event>>>(event?.let { "Event ${it.number}" to listOf(it) }) +
+        session.sessions.map { "Session ${it.number}" to session.schedule.eventsOf(it) } + ("Whole meet" to session.events)
+    var scope by remember { mutableStateOf(scopes.first().first) }
+    var what by remember { mutableStateOf(dev.neomeet.app.edit.Purge.RESULTS) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val events = scopes.firstOrNull { it.first == scope }?.second.orEmpty()
+    val plan = dev.neomeet.app.edit.PurgePlan.of(session, events, what)
+    fun save() {
+        message = editor.purge(events.map { it.id }, what)
+        if (message == null) onClose()
+    }
+
+    FormDialog("Purge", onClose, ::save, message, saveLabel = "Purge") {
+        ChoiceChips("Events", scopes.map { it.first }, scope, { it }, { scope = it })
+        ChoiceChips("Remove", dev.neomeet.app.edit.Purge.entries, what, { it.label }, { what = it })
+        Hint(
+            if (plan.isEmpty) "There's nothing to remove." else plan.summary(what) + " Official events are no longer official. Ctrl+Z undoes it.",
+            Modifier.testTag("purgeSummary"),
+        )
+    }
+}
+
 // --- Session -----------------------------------------------------------------------------------
 
 /** Adds a session when [session] is `null`, otherwise edits its details. [onSaved] gets the saved session. */

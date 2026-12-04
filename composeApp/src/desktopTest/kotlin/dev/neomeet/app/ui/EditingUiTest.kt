@@ -278,6 +278,19 @@ class EditingUiTest {
         assertEquals(setOf("E1"), file.repository.entries().filter { it.isSeeded }.map { it.eventId.value }.toSet(), "one undo")
     }
 
+    @Test fun purgeTheSelectedEventsSeeding() = withApp { file, editor ->
+        val e1 = dev.neomeet.core.model.EventId("E1")
+        runOnIdle { assertNull(editor.seedEvents(listOf(e1, dev.neomeet.core.model.EventId("E2")), dev.neomeet.core.seeding.SeedingMethod.Standard)) }
+        onNodeWithTag("Purge").performClick()
+        onNodeWithTag("purgeSummary").assertTextEquals("There's nothing to remove.")
+        onNodeWithTag("Remove=Results and seeding").performClick()
+        onNodeWithTag("purgeSummary").assertTextContains("Removes 0 results (scratches included) and the heats of 1 event.", substring = true)
+        onNodeWithTag("save").performClick()
+        assertTrue(file.repository.entries().filter { it.eventId == e1 }.none { it.isSeeded })
+        assertTrue(file.repository.entries().filter { it.eventId.value == "E2" }.all { it.isSeeded }, "only the selected event")
+        assertEquals("Purge results and seeding of event 1", file.repository.batches().last().description)
+    }
+
     @Test fun makingResultsOfficialLocksThemAndMovesOn() = withApp { file, editor ->
         val e1 = dev.neomeet.core.model.EventId("E1")
         runOnIdle { editor.seedEvents(listOf(e1), dev.neomeet.core.seeding.SeedingMethod.Standard) }

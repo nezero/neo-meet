@@ -106,6 +106,18 @@ Select an event to see it on the right:
 
 **Add event**, **Edit event** and **Delete event** are described in [Setting up a meet](meet-setup.md#events). Once the meet has sessions, the line under the event's name also says which session it's in.
 
+### Purging results, seeding or entries
+
+To start events again, for example after a practice run or a test with made-up results, click **Purge…** under the event list (or find **Purge results, seeding or entries…** in the [command palette](#command-palette)). Choose:
+
+- **Events:** the selected event, one session, or the whole meet.
+- **Remove:**
+  - **Results** removes every result, scratches included. The heats stay.
+  - **Results and seeding** also removes the heats, as before seeding.
+  - **Entries** deletes the entries, with their results and heats. The athletes stay.
+
+The line at the bottom says what will be removed. Purged events are no longer [official](run.md#official-results). It's one change, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it. Finals already seeded from purged prelims keep their swimmers.
+
 ## Sessions
 
 Lists the meet's sessions in order, each with its day, start time and number of events. Select a session to see its events in swimming order, and to add, reorder or remove them (see [Sessions](meet-setup.md#sessions)).

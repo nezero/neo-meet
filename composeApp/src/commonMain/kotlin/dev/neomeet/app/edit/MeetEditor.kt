@@ -685,6 +685,29 @@ class MeetEditor(
         return write("Clear seeding of event ${event.number}") { seeded.forEach { store.saveEntry(it.seededAt(null, null)) } }
     }
 
+    /**
+     * Removes results, seeding or entries from [eventIds] in one action (e.g. after a practice run, or to
+     * start an event again). Results include scratches; purged events are no longer official. Events left
+     * with nothing to remove are skipped.
+     */
+    fun purge(eventIds: List<EventId>, what: Purge): String? {
+        refresh()
+        val events = eventIds.distinct().mapNotNull(session::event)
+        val plan = PurgePlan.of(session, events, what)
+        if (plan.isEmpty) return "There's nothing to remove"
+        val scope = if (plan.events.size == 1) "event ${plan.events.single().number}" else plural(plan.events.size, "event")
+        return write("Purge ${what.label.lowercase()} of $scope") {
+            plan.events.filter { it.official }.forEach { store.saveEvent(it.copy(official = false)) }
+            when (what) {
+                Purge.ENTRIES -> plan.entries.forEach { store.deleteEntry(it.id) }
+                else -> {
+                    plan.results.forEach { store.deleteResult(it.entry.id) }
+                    if (what == Purge.RESULTS_AND_SEEDING) plan.seeded.forEach { store.saveEntry(it.seededAt(null, null)) }
+                }
+            }
+        }
+    }
+
     /** Deletes an event with all of its entries and results. */
     fun deleteEvent(id: EventId): String? {
         refresh()
@@ -1070,3 +1093,45 @@ class MeetEditor(
 @OptIn(kotlin.time.ExperimentalTime::class)
 fun systemToday(): kotlinx.datetime.LocalDate =
     kotlin.time.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault())
+
+/** What [MeetEditor.purge] removes. */
+enum class Purge(val label: String) {
+    /** Results and scratches; the heats stay. */
+    RESULTS("Results"),
+
+    /** Results, scratches and heats: the events are as before seeding. */
+    RESULTS_AND_SEEDING("Results and seeding"),
+
+    /** Entries, with their results and heats. */
+    ENTRIES("Entries"),
+}
+
+/** What a purge of [events] would remove: results, seeded entries, entries. */
+data class PurgePlan(val events: List<Event>, val results: List<dev.neomeet.core.results.Result>, val seeded: List<Entry>, val entries: List<Entry>) {
+    val isEmpty: Boolean get() = events.isEmpty()
+
+    /** "34 results, 6 seeded events", in words. */
+    fun summary(what: Purge): String = when (what) {
+        Purge.RESULTS -> "Removes ${amount(results.size, "result")} (scratches included) from ${amount(events.size, "event")}. The heats stay."
+        Purge.RESULTS_AND_SEEDING -> "Removes ${amount(results.size, "result")} (scratches included) and the heats of ${amount(events.size, "event")}."
+        Purge.ENTRIES -> "Deletes ${amount(entries.size, "entry", "entries")}, with their results and heats, from ${amount(events.size, "event")}."
+    }
+
+    companion object {
+        fun of(session: dev.neomeet.app.MeetSession, events: List<Event>, what: Purge): PurgePlan {
+            val results = events.flatMap { session.resultsFor(it.id) }
+            val seeded = events.flatMap { session.entriesFor(it.id) }.filter { it.isSeeded }
+            val entries = events.flatMap { session.entriesFor(it.id) }
+            val touched = events.filter { e ->
+                when (what) {
+                    Purge.RESULTS -> results.any { it.entry.eventId == e.id }
+                    Purge.RESULTS_AND_SEEDING -> results.any { it.entry.eventId == e.id } || seeded.any { it.eventId == e.id }
+                    Purge.ENTRIES -> entries.any { it.eventId == e.id }
+                }
+            }
+            return PurgePlan(touched, results, seeded, entries)
+        }
+    }
+}
+
+private fun amount(n: Int, one: String, many: String = "${one}s") = "$n ${if (n == 1) one else many}"
