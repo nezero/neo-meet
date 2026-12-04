@@ -91,7 +91,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Pool lane configuration: lane count, 0- or 1-based numbering, excluded lanes
 - [x] **P0** Meet setup screen (create / edit / validate)
 - [x] **P1** Date entry in the local format and a date picker (`DateStyle` preference, `DateField` with Material 3 `DatePickerDialog`)
-- [ ] **P0** Meet types / rule presets: USA Swimming age group, Senior, High School (NFHS), College (NCAA), Masters, Para, YMCA, international (World Aquatics). Done: `MeetType` (schema v23) with Age group, Senior, High school, College, Masters filling in scoring, limits and Masters; to do: Para (classes), YMCA, international, the NFHS four-events-in-all limit. College dual meet scoring preset: done. Typical event program per type: done (`EventPrograms`, filled into Add several events)
+- [ ] **P0** Meet types / rule presets: USA Swimming age group, Senior, High School (NFHS), College (NCAA), Masters, Para, YMCA, international (World Aquatics). Done: `MeetType` (schema v23) with Age group, Senior, High school, College, Masters filling in scoring, limits and Masters; to do: Para (classes), YMCA, international. The NFHS four-events-in-all limit: done (`Meet.maxEventsPerAthlete`, schema v27). College dual meet scoring preset: done. Typical event program per type: done (`EventPrograms`, filled into Add several events)
 - [x] **P0** Sessions: session number, day, start time, warm-up times, events in a session, reorder events (Sessions screen; schema v4)
 - [x] **P1** Renumber events in session order (one click, undoable)
 - [ ] **P2** Drag and drop to reorder events in a session, and to move them between sessions

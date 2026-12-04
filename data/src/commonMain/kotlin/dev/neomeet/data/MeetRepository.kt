@@ -173,6 +173,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
             meet_type = meet.type.name,
             high_point_relays = meet.highPointRelays.name,
             high_point_age_groups = meet.highPointAgeGroups.takeIf { it.isNotEmpty() }?.let(AgeGroup::listCode),
+            max_events = meet.maxEventsPerAthlete?.toLong(),
         )
     }
 
@@ -564,6 +565,7 @@ private fun MeetRow.toDomain() = Meet(
     type = dev.neomeet.core.model.MeetType.of(meet_type, masters == 1L),
     highPointRelays = dev.neomeet.data.history.highPointRelaysOf(high_point_relays),
     highPointAgeGroups = AgeGroup.parseListCode(high_point_age_groups),
+    maxEventsPerAthlete = max_events?.toInt(),
 )
 
 private fun TeamRow.toDomain() = Team(TeamId(id), code, name, lsc, coach, email, phone)

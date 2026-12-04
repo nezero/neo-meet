@@ -16,6 +16,11 @@ data class Meet(
     val maxIndividualEntriesPerDay: Int? = null,
     /** Maximum relays an athlete swims a leg of, for the whole meet, if limited. */
     val maxRelaysPerAthlete: Int? = null,
+    /**
+     * Maximum events per athlete in all, individual events and relays they swim a leg of (high school:
+     * four), if limited. Rounds of one event (prelims and finals) count once.
+     */
+    val maxEventsPerAthlete: Int? = null,
     /** How team scores are counted. */
     val scoring: dev.neomeet.core.scoring.ScoringPreset = dev.neomeet.core.scoring.ScoringPreset.DEFAULT,
     /** Entry fees, for team invoices. */
@@ -41,6 +46,7 @@ data class Meet(
     init {
         require(maxIndividualEntriesPerDay == null || maxIndividualEntriesPerDay > 0)
         require(maxRelaysPerAthlete == null || maxRelaysPerAthlete > 0)
+        require(maxEventsPerAthlete == null || maxEventsPerAthlete > 0)
         require(name.isNotBlank()) { "Meet name must not be blank" }
         require(endDate >= startDate) { "Meet cannot end before it starts" }
         require(maxIndividualEntriesPerAthlete == null || maxIndividualEntriesPerAthlete > 0)

@@ -46,6 +46,10 @@ sealed interface MeetProblem {
         override val message = "${athlete.lastName}, ${athlete.firstName} has $count individual events (the limit is $limit)"
     }
 
+    data class OverTotalLimit(val athlete: Athlete, val count: Int, val limit: Int) : MeetProblem {
+        override val message = "${athlete.lastName}, ${athlete.firstName} swims $count events, individual and relay (the limit is $limit)"
+    }
+
     data class NoEntries(val event: Event) : MeetProblem {
         override val message = "Event ${event.number} has no entries"
     }
@@ -110,6 +114,20 @@ object MeetCheck {
             meet.entries.mapNotNull { (it.swimmer as? Swimmer.Individual)?.athleteId }.groupingBy { it }.eachCount()
                 .filter { it.value > limit }
                 .forEach { (id, count) -> athletes[id]?.let { add(MeetProblem.OverEntryLimit(it, count, limit)) } }
+        }
+
+        meet.meet.maxEventsPerAthlete?.let { limit ->
+            val swims = meet.entries.flatMap { e ->
+                val event = eventsById[e.eventId] ?: return@flatMap emptyList()
+                when (val s = e.swimmer) {
+                    is Swimmer.Individual -> listOf(s.athleteId to event)
+                    is Swimmer.Relay -> s.legs.map { it to event }
+                }
+            }.groupBy({ it.first }, { it.second })
+            swims.forEach { (id, events) ->
+                val count = Limits.eventsInAll(events)
+                if (count > limit) athletes[id]?.let { add(MeetProblem.OverTotalLimit(it, count, limit)) }
+            }
         }
 
         val entered = meet.entries.map { it.eventId }.toSet()

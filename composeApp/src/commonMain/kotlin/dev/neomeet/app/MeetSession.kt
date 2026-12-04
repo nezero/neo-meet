@@ -278,7 +278,7 @@ class MeetSession(
         val event = event(eventId) ?: return emptyList()
         val course = individualEntriesOf(athleteId).firstOrNull { it.eventId == eventId }?.takeIf { it.seedTime == seedTime }?.seedCourse
         return EntryValidator(meet, converter)
-            .validate(athlete, event, seedTime, course ?: meet.course, otherEvents.mapNotNull(::event), schedule)
+            .validate(athlete, event, seedTime, course ?: meet.course, otherEvents.mapNotNull(::event), schedule, relayEventsOf(athleteId))
             .filterNot { it is EntryProblem.AlreadyEntered || it is EntryProblem.RelayEventForIndividual }
             .map { it.describe(athlete) }
     }
@@ -399,13 +399,36 @@ class MeetSession(
             event.summedAgeProblem(relay.legs.mapNotNull(::athlete).map(::ageOf))?.replaceFirstChar { it.uppercase() },
         )
         val mixed = listOfNotNull(event.mixedRelayProblem(relay.legs.mapNotNull { athlete(it)?.gender })) + summed
-        val limit = meet.maxRelaysPerAthlete ?: return fit + mixed
-        val overLimit = relay.legs.mapNotNull(::athlete).mapNotNull { a ->
-            val others = entries.count { it.id != editing && (it.swimmer as? Swimmer.Relay)?.legs?.contains(a.id) == true }
-            if (others >= limit) "${a.displayName} already swims the maximum of $limit relays" else null
-        }
-        return fit + mixed + overLimit
+        val overLimit = meet.maxRelaysPerAthlete?.let { limit ->
+            relay.legs.mapNotNull(::athlete).mapNotNull { a ->
+                val others = entries.count { it.id != editing && (it.swimmer as? Swimmer.Relay)?.legs?.contains(a.id) == true }
+                if (others >= limit) "${a.displayName} already swims the maximum of $limit relays" else null
+            }
+        }.orEmpty()
+        val overTotal = meet.maxEventsPerAthlete?.let { limit ->
+            relay.legs.mapNotNull(::athlete).mapNotNull { a ->
+                if (dev.neomeet.core.validation.Limits.eventsInAll(eventsSwumBy(a.id, ignoring = editing), except = event) >= limit) {
+                    "${a.displayName} already swims the maximum of $limit events (individual and relay)"
+                } else {
+                    null
+                }
+            }
+        }.orEmpty()
+        return fit + mixed + overLimit + overTotal
     }
+
+    /** Events [id] swims: individually, or a leg of a relay. [ignoring] is an entry being edited. */
+    private fun eventsSwumBy(id: AthleteId, ignoring: EntryId? = null): List<Event> =
+        entries.filter { e ->
+            e.id != ignoring && when (val s = e.swimmer) {
+                is Swimmer.Individual -> s.athleteId == id
+                is Swimmer.Relay -> id in s.legs
+            }
+        }.mapNotNull { event(it.eventId) }
+
+    /** Relay events [id] swims a leg of. */
+    private fun relayEventsOf(id: AthleteId): List<Event> =
+        entries.filter { (it.swimmer as? Swimmer.Relay)?.legs?.contains(id) == true }.mapNotNull { event(it.eventId) }
 
     /** "Adams, Chen, Diaz, Evans" with alternates in brackets, or `null` if none are named. */
     fun relaySwimmers(relay: Swimmer.Relay): String? {
@@ -444,7 +467,7 @@ class MeetSession(
         val event = event(eventId) ?: return emptyList()
         val current = individualEntriesOf(athleteId).filter { it.id != ignoring }.mapNotNull { event(it.eventId) }
         return EntryValidator(meet, converter)
-            .validate(athlete, event, seedTime, seedCourse ?: meet.course, current, schedule)
+            .validate(athlete, event, seedTime, seedCourse ?: meet.course, current, schedule, relayEventsOf(athleteId))
             .filterNot { it is EntryProblem.AlreadyEntered || it is EntryProblem.RelayEventForIndividual }
             .map { it.describe(athlete) }
     }
@@ -453,6 +476,7 @@ class MeetSession(
         is EntryProblem.AgeNotEligible -> "${athlete.displayName} is $age, outside the ${ageGroup.label} age group"
         is EntryProblem.GenderNotEligible -> "${athlete.displayName} doesn't match this event's gender"
         is EntryProblem.IndividualEntryLimitExceeded -> "${athlete.displayName} already has the maximum of $limit individual events"
+        is EntryProblem.TotalEntryLimitExceeded -> "${athlete.displayName} already swims the maximum of $limit events (individual and relay)"
         is EntryProblem.DailyEntryLimitExceeded -> "${athlete.displayName} already has the maximum of $limit individual events on $day"
         is EntryProblem.SessionEntryLimitExceeded -> "${athlete.displayName} already has the maximum of $limit individual events in $session"
         is EntryProblem.NoQualifyingTime -> "This event has a qualifying time of ${qualifyingTime.format()} and the entry has no time"

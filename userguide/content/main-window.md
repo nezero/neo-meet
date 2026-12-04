@@ -75,7 +75,7 @@ An overview of the open meet. Click **Edit meet** to change its settings (see [M
 | Teams, Athletes, Events, Sessions, Entries | How many of each the meet contains |
 | Age-up date | The date competition ages are worked out on |
 | Lanes used | The lanes swimmers are seeded into |
-| Individual events per athlete, per day; Relays per athlete | The entry limits, if there are any |
+| Individual events per athlete, per day; Relays per athlete; Events in all per athlete | The entry limits, if there are any |
 | Automatic backup | When the meet was last backed up on this computer, and in the second backup folder if you use one (see [Undo and backups](undo-backups.md)) |
 
 ### Checking the meet
@@ -84,7 +84,7 @@ An overview of the open meet. Click **Edit meet** to change its settings (see [M
 
 - athletes who appear twice (same name; it says whether the birth dates match too);
 - two swimmers in the same heat and lane, or heats using a lane the pool no longer uses;
-- swimmers entered outside an event's age group or gender, mixed relays that aren't two women and two men, and athletes over the entry limit;
+- swimmers entered outside an event's age group or gender, mixed relays that aren't two women and two men, and athletes over the individual-event limit or the limit of events in all;
 - events without entries, events not in a session (once the meet has sessions), and sessions outside the meet dates.
 
 The list updates as you fix things. Nothing is changed for you, except when you merge duplicates.

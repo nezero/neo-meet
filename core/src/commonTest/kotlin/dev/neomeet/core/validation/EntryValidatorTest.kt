@@ -71,6 +71,14 @@ class EntryValidatorTest {
         assertEquals(emptyList(), validator.validate(twelveYearOldGirl, event(number = 4), null, currentEvents = current))
     }
 
+    @Test fun eventsInAllCountRelays() {
+        val v = EntryValidator(meet.copy(maxIndividualEntriesPerAthlete = null, maxEventsPerAthlete = 2))
+        val relay = event(number = 9, isRelay = true, distance = 200)
+        assertEquals(listOf(EntryProblem.TotalEntryLimitExceeded(2)), v.validate(twelveYearOldGirl, event(number = 4), null, currentEvents = listOf(event(number = 2)), relayEvents = listOf(relay)))
+        assertEquals(emptyList(), v.validate(twelveYearOldGirl, event(number = 4), null, currentEvents = listOf(event(number = 2))))
+        assertEquals(emptyList(), v.validate(twelveYearOldGirl, event(number = 4), null, currentEvents = listOf(event(number = 4)), relayEvents = listOf(relay)).filterIsInstance<EntryProblem.TotalEntryLimitExceeded>(), "another round of the same event doesn't count")
+    }
+
     @Test fun qualifyingTimeRequiresATime() {
         val e = event(qualifyingTime = t("1:10.00"))
         assertEquals(listOf(EntryProblem.NoQualifyingTime(t("1:10.00"))), validator.validate(twelveYearOldGirl, e, null))

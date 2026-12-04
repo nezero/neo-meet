@@ -1,0 +1,3 @@
+-- Version 26 → 27: a limit of events in all per athlete (individual and relays).
+
+ALTER TABLE meet ADD COLUMN max_events INTEGER;

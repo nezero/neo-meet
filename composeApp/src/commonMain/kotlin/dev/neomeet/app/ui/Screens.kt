@@ -145,6 +145,7 @@ fun MeetScreen(editor: MeetEditor, editing: Boolean, backupStatus: String? = nul
             Detail("Individual events per athlete", meet.maxIndividualEntriesPerAthlete?.toString() ?: "No limit")
             Detail("Individual events per day", meet.maxIndividualEntriesPerDay?.toString() ?: "No limit")
             Detail("Relays per athlete", meet.maxRelaysPerAthlete?.toString() ?: "No limit")
+            Detail("Events in all per athlete", meet.maxEventsPerAthlete?.toString() ?: "No limit")
             Detail("Team scoring", meet.scoring.label)
             Detail(
                 "Entry fees",

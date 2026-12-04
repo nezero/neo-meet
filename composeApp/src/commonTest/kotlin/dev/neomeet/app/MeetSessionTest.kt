@@ -215,6 +215,25 @@ class EntryLimitWarningsTest {
         assertEquals(emptyList(), session.relayWarnings(relay(1), dev.neomeet.core.model.Swimmer.Relay(team, 'A', listOf(swimmer)), editing = dev.neomeet.core.model.EntryId("x1")), "its own relay doesn't count")
         assertEquals(emptyList(), session.relayWarnings(relay(3), dev.neomeet.core.model.Swimmer.Relay(team, 'A', alternates = listOf(swimmer))), "alternates don't count")
     }
+
+    @Test fun eventsInAllCountIndividualAndRelaySwims() {
+        val team = sample.teams.first().id
+        fun relay(n: Int) = dev.neomeet.core.model.Event(dev.neomeet.core.model.EventId("R$n"), 90 + n, dev.neomeet.core.model.EventGender.MIXED, dev.neomeet.core.model.AgeGroup.OPEN, 200, dev.neomeet.core.model.Stroke.FREESTYLE, isRelay = true)
+        val swimmer = sample.entries.mapNotNull { (it.swimmer as? dev.neomeet.core.model.Swimmer.Individual)?.athleteId }
+            .first { id -> sample.athletes.first { it.id == id }.teamId == team }
+        val individual = sample.entries.count { (it.swimmer as? dev.neomeet.core.model.Swimmer.Individual)?.athleteId == swimmer }
+        val existing = dev.neomeet.core.model.Entry(dev.neomeet.core.model.EntryId("x1"), relay(1).id, dev.neomeet.core.model.Swimmer.Relay(team, 'A', listOf(swimmer)))
+        val session = MeetSession(sample.copy(meet = sample.meet.copy(maxEventsPerAthlete = individual + 1), events = sample.events + (1..2).map(::relay), entries = sample.entries + existing))
+        val name = session.athlete(swimmer)!!.displayName
+        val limit = individual + 1
+        assertEquals(
+            listOf("$name already swims the maximum of $limit events (individual and relay)"),
+            session.relayWarnings(relay(2), dev.neomeet.core.model.Swimmer.Relay(team, 'A', listOf(swimmer))),
+        )
+        assertEquals(emptyList(), session.relayWarnings(relay(1), dev.neomeet.core.model.Swimmer.Relay(team, 'A', listOf(swimmer)), editing = dev.neomeet.core.model.EntryId("x1")), "its own relay doesn't count")
+        val notEntered = session.events.first { e -> !e.isRelay && session.entriesFor(e.id).none { (it.swimmer as? dev.neomeet.core.model.Swimmer.Individual)?.athleteId == swimmer } }
+        assertTrue(session.entryWarnings(swimmer, notEntered.id, null, null).any { "maximum of $limit events (individual and relay)" in it })
+    }
 }
 
 class CombinedEventTest {

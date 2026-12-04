@@ -44,6 +44,7 @@ To change the meet's settings later, go to the **Meet** screen and click **Edit 
 | Entry limits: Individual events | The most individual events one athlete may enter in the whole meet. Relays don't count. |
 | Entry limits: Per day | The most individual events one athlete may swim on any one day. Only events in a [session](#sessions) count, because the session gives the event its day. |
 | Entry limits: Relays | The most relays one athlete may swim a leg of. Being an alternate doesn't count. |
+| Entry limits: Events in all | The most events one athlete may swim, individual events and relays together (high school: four). Prelims and finals of one event count once, and being a relay alternate doesn't count. |
 
 Leave a limit empty for no limit. Going over a limit gives a warning, not an error (see [Warnings](entries.md#warnings)).
 
@@ -58,7 +59,7 @@ Choosing a meet type fills in the rules such meets usually have. They're a start
 | Other | Unchanged | Unchanged | Choosing it changes nothing |
 | Age group | 16 places | 3 individual events per day | |
 | Senior / open | 16 places | None | |
-| High school | Dual meet (6-4-3-2-1, relays 8-4-2) | 2 individual events | High-school rules allow four events in all, of which two individual; the four-event total isn't checked |
+| High school | Dual meet (6-4-3-2-1, relays 8-4-2) | 2 individual events, 4 events in all | |
 | College | 16 places (20-17-16…) | None | |
 | Masters | Unchanged | None | Relay age groups by summed age, ages on December 31 (see [Masters meets](#masters-meets)) |
 

@@ -132,11 +132,12 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
             DateField("Entry deadline", form.entryDeadline, { form = form.copy(entryDeadline = it) }, state[MeetForm.DEADLINE_FIELD], ::save, m, "None")
             FormField("Late fee per entry", form.feeLate, { form = form.copy(feeLate = it) }, state[MeetForm.FEE_LATE_FIELD], ::save, m, "0.00")
         }
-        Text("Entry limits per athlete (individual events in total, individual events per day, relays). Leave empty for no limit.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Entry limits per athlete (individual events in total, individual events per day, relays, and events in all: individual and relays). Leave empty for no limit.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FieldRow { m ->
             FormField("Individual events", form.maxIndividualEntries, { form = form.copy(maxIndividualEntries = it) }, state[MeetForm.MAX_ENTRIES_FIELD], ::save, m, "No limit")
             FormField("Per day", form.maxEntriesPerDay, { form = form.copy(maxEntriesPerDay = it) }, state[MeetForm.MAX_PER_DAY_FIELD], ::save, m, "No limit")
             FormField("Relays", form.maxRelays, { form = form.copy(maxRelays = it) }, state[MeetForm.MAX_RELAYS_FIELD], ::save, m, "No limit")
+            FormField("Events in all", form.maxEvents, { form = form.copy(maxEvents = it) }, state[MeetForm.MAX_EVENTS_FIELD], ::save, m, "No limit")
         }
     }
 }

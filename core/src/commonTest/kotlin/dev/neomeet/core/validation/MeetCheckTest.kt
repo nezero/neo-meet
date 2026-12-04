@@ -102,4 +102,20 @@ class MeetCheckTest {
         val limited = meet.copy(meet = meet.meet.copy(maxIndividualEntriesPerAthlete = 1), entries = meet.entries + entry("4", ava).copy(eventId = empty.id))
         assertEquals(listOf("Adams, Ava has 2 individual events (the limit is 1)"), MeetCheck.check(limited).filterIsInstance<MeetProblem.OverEntryLimit>().map { it.message })
     }
+
+    @Test fun eventsInAllCountRelayLegsAndRoundsOnce() {
+        val relay = Event(EventId("r"), 3, EventGender.FEMALE, AgeGroup.OPEN, 200, Stroke.FREESTYLE, isRelay = true)
+        val finals = girls.copy(id = EventId("gf"), round = dev.neomeet.core.model.Round.FINAL)
+        val entries = meet.entries + listOf(
+            Entry(EntryId("4"), finals.id, Swimmer.Individual(ava.id, team.id)),
+            Entry(EntryId("5"), relay.id, Swimmer.Relay(team.id, 'A', listOf(ava.id, mia.id), alternates = listOf(mia2.id))),
+        )
+        val m = meet.copy(meet = meet.meet.copy(maxEventsPerAthlete = 1), events = meet.events + relay + finals, entries = entries)
+        assertEquals(
+            listOf("Adams, Ava swims 2 events, individual and relay (the limit is 1)", "Baker, Mia swims 2 events, individual and relay (the limit is 1)"),
+            MeetCheck.check(m).filterIsInstance<MeetProblem.OverTotalLimit>().map { it.message },
+            "prelims and finals of event 1 count once; alternates don't count",
+        )
+        assertTrue(MeetCheck.check(m.copy(meet = m.meet.copy(maxEventsPerAthlete = 2))).none { it is MeetProblem.OverTotalLimit })
+    }
 }

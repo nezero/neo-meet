@@ -18,6 +18,8 @@ sealed interface EntryProblem {
     data class GenderNotEligible(val eventGender: EventGender) : EntryProblem
     data class AlreadyEntered(val eventNumber: Int) : EntryProblem
     data class IndividualEntryLimitExceeded(val limit: Int) : EntryProblem
+    /** Over the limit of events in all, individual events and relays ([Meet.maxEventsPerAthlete]). */
+    data class TotalEntryLimitExceeded(val limit: Int) : EntryProblem
     data class DailyEntryLimitExceeded(val limit: Int, val day: LocalDate) : EntryProblem
     data class SessionEntryLimitExceeded(val limit: Int, val session: String) : EntryProblem
     data class NoQualifyingTime(val qualifyingTime: SwimTime) : EntryProblem
@@ -33,6 +35,7 @@ class EntryValidator(
 
     /**
      * @param currentEvents events the athlete is already entered in.
+     * @param relayEvents relay events the athlete swims a leg of, for the limit of events in all.
      * @param schedule the meet's sessions, for the per-day and per-session limits (only events in a
      *   session have a day; others don't count towards those limits).
      * @return all problems found; an empty list means the entry is acceptable.
@@ -44,6 +47,7 @@ class EntryValidator(
         seedCourse: Course = meet.course,
         currentEvents: List<Event> = emptyList(),
         schedule: Schedule? = null,
+        relayEvents: List<Event> = emptyList(),
     ): List<EntryProblem> = buildList {
         if (event.isRelay) add(EntryProblem.RelayEventForIndividual(event.number))
 
@@ -56,6 +60,10 @@ class EntryValidator(
         meet.maxIndividualEntriesPerAthlete?.let { limit ->
             val individualCount = currentEvents.count { !it.isRelay && it.id != event.id }
             if (!event.isRelay && individualCount >= limit) add(EntryProblem.IndividualEntryLimitExceeded(limit))
+        }
+
+        meet.maxEventsPerAthlete?.let { limit ->
+            if (!event.isRelay && Limits.eventsInAll(currentEvents + relayEvents, except = event) >= limit) add(EntryProblem.TotalEntryLimitExceeded(limit))
         }
 
         val session = schedule?.sessionOf(event.id)
@@ -87,4 +95,14 @@ class EntryValidator(
     }
 
     private fun Event.distanceIn(course: Course): Int = converter.equivalentDistance(distance, meet.course, course)
+}
+
+/** Counting rules shared by entry warnings and the meet check. */
+object Limits {
+    /**
+     * How many events [events] are, for [Meet.maxEventsPerAthlete]: rounds of one event (prelims, semis,
+     * finals, same number) count once, and [except] (the event being entered) doesn't count.
+     */
+    fun eventsInAll(events: List<Event>, except: Event? = null): Int =
+        events.filter { except == null || it.number != except.number }.map { it.number }.distinct().size
 }

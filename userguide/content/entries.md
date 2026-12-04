@@ -70,6 +70,7 @@ While you fill in an entry, Neo Meet checks it and shows a warning when:
 - the athlete is outside the event's age group, or doesn't match its gender,
 - the athlete already has the meet's maximum number of individual events, for the whole meet, for that day, or for that session (see [Meet setup](meet-setup.md#meet-setup) and [Sessions](meet-setup.md#sessions)),
 - a relay swimmer already swims the meet's maximum number of relays,
+- the swimmer already swims the meet's maximum number of events in all, individual events and relays together,
 - the event has a qualifying time and the seed time is slower, or there's no seed time,
 - the event has a **Slower than** cut-off and the seed time is at or under it (the swimmer is too fast for the event). An entry without a time is fine.
 

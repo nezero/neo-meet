@@ -217,6 +217,8 @@ data class MeetRecord(
     /** Added in schema 25: HighPointRelays name (`null` = NONE) and age groups as [AgeGroup.listCode]. */
     val highPointRelays: String? = null,
     val highPointAgeGroups: String = "",
+    /** Added in schema 27: events in all per athlete. */
+    val maxEvents: Int? = null,
 ) {
     fun toDomain() = Meet(
         name = name,
@@ -235,6 +237,7 @@ data class MeetRecord(
         type = dev.neomeet.core.model.MeetType.of(type, masters),
         highPointRelays = highPointRelaysOf(highPointRelays),
         highPointAgeGroups = AgeGroup.parseListCode(highPointAgeGroups),
+        maxEventsPerAthlete = maxEvents,
     )
 
     companion object {
@@ -244,7 +247,7 @@ data class MeetRecord(
             m.maxIndividualEntriesPerDay, m.maxRelaysPerAthlete, m.scoring.name,
             m.fees.perIndividualEntry, m.fees.perRelayEntry, m.fees.perAthlete, m.fees.perTeam, m.fees.currency, m.masters,
             m.entryDeadline?.toString(), m.fees.perLateEntry, m.type.name,
-            m.highPointRelays.name, AgeGroup.listCode(m.highPointAgeGroups),
+            m.highPointRelays.name, AgeGroup.listCode(m.highPointAgeGroups), m.maxEventsPerAthlete,
         )
     }
 }

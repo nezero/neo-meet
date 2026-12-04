@@ -11,6 +11,7 @@ import dev.neomeet.core.scoring.ScoringPreset
  * @property maxIndividual individual events per athlete for the meet; `null` = no limit.
  * @property maxPerDay individual events per athlete per day; `null` = no limit.
  * @property maxRelays relays per athlete; `null` = no limit.
+ * @property maxEvents events in all (individual and relays) per athlete; `null` = no limit.
  */
 enum class MeetType(
     val label: String,
@@ -19,6 +20,7 @@ enum class MeetType(
     val maxIndividual: Int? = null,
     val maxPerDay: Int? = null,
     val maxRelays: Int? = null,
+    val maxEvents: Int? = null,
 ) {
     /** Choosing it changes nothing. */
     OTHER("Other"),
@@ -30,7 +32,7 @@ enum class MeetType(
     SENIOR("Senior / open", scoring = ScoringPreset.CHAMPIONSHIP_16),
 
     /** NFHS high-school meet: dual-meet scoring, two individual events (four events in all). */
-    HIGH_SCHOOL("High school", scoring = ScoringPreset.DUAL_MEET, maxIndividual = 2),
+    HIGH_SCHOOL("High school", scoring = ScoringPreset.DUAL_MEET, maxIndividual = 2, maxEvents = 4),
 
     /** College (NCAA) meet: championship scoring (20-17-16…). */
     COLLEGE("College", scoring = ScoringPreset.CHAMPIONSHIP_16),

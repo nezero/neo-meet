@@ -607,8 +607,12 @@ class MeetTypeFormTest {
         val hs = base.withType(dev.neomeet.core.model.MeetType.HIGH_SCHOOL)
         assertEquals(dev.neomeet.core.scoring.ScoringPreset.DUAL_MEET, hs.scoring)
         assertEquals("2" to "", hs.maxIndividualEntries to hs.maxEntriesPerDay)
+        assertEquals("4", hs.maxEvents, "four events in all, relays included")
         assertEquals("2026-06-01", hs.ageUpDate, "not Masters either way: the typed age-up date stays")
         val meet = assertIs<FormResult.Valid<dev.neomeet.core.model.Meet>>(hs.validate()).value
+        assertEquals(4, meet.maxEventsPerAthlete)
+        assertEquals("4", MeetForm.of(meet).maxEvents)
+        assertEquals(setOf(MeetForm.MAX_EVENTS_FIELD), assertIs<FormResult.Invalid>(hs.copy(maxEvents = "1").validate()).errors.keys, "under the individual limit")
         assertEquals(dev.neomeet.core.model.MeetType.HIGH_SCHOOL, meet.type)
         assertEquals(dev.neomeet.core.model.MeetType.HIGH_SCHOOL, MeetForm.of(meet).type)
         assertEquals("3", base.withType(dev.neomeet.core.model.MeetType.AGE_GROUP).maxEntriesPerDay)

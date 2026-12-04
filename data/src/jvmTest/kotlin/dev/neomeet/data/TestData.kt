@@ -38,6 +38,7 @@ object TestData {
         maxIndividualEntriesPerAthlete = 5,
         maxIndividualEntriesPerDay = 3,
         maxRelaysPerAthlete = 2,
+        maxEventsPerAthlete = 6,
         scoring = dev.neomeet.core.scoring.ScoringPreset.DUAL_MEET,
         fees = dev.neomeet.core.model.Fees(650, 1200, 300, 5000, "€", perLateEntry = 1000),
         highPointRelays = dev.neomeet.core.scoring.HighPointRelays.SHARED,
