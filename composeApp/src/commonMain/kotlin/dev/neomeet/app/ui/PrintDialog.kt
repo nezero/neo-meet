@@ -25,18 +25,19 @@ import dev.neomeet.core.model.Session
  * ([onPrint]) or saves it as a PDF ([onSavePdf]). Both close the dialog.
  */
 @Composable
-fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePdf: (ReportRequest) -> Unit, onDismiss: () -> Unit) {
+fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSave: (ReportRequest, dev.neomeet.app.reports.ReportFormat) -> Unit, onDismiss: () -> Unit) {
     OpenDialogs.Track()
     var kind by remember { mutableStateOf(ReportKind.HEAT_SHEET) }
     var only by remember { mutableStateOf<Session?>(null) }
     var circle by remember { mutableStateOf(false) }
     var places by remember { mutableStateOf<Int?>(8) }
     var highPointPlaces by remember { mutableStateOf<Int?>(3) }
+    var format by remember { mutableStateOf(dev.neomeet.app.reports.ReportFormat.PDF) }
     fun request() = ReportRequest(kind, only?.id, circle && kind == ReportKind.HEAT_SHEET, places, highPointPlaces)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Print or save as PDF") },
+        title = { Text("Print or save") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ChoiceChips("Report", ReportKind.entries, kind, { it.title }, { kind = it })
@@ -68,11 +69,14 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSavePd
                         ReportKind.AWARD_LABELS -> "A label for each placed swimmer: place, name, team, event, time and meet. Printed on sheets of 3 × 10 labels (Avery 5160) on Letter paper, or 3 × 7 (Avery L7160) on A4."
                     },
                 )
+                ChoiceChips("Save as", dev.neomeet.app.reports.ReportFormat.entries, format, { it.label }, { format = it })
             }
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { onSavePdf(request()) }, modifier = Modifier.testTag("savePdf")) { Text("Save as PDF…") }
+                TextButton(onClick = { onSave(request(), format) }, modifier = Modifier.testTag("saveReport")) {
+                    Text(if (format == dev.neomeet.app.reports.ReportFormat.PDF) "Save as PDF…" else "Save as ${format.label.lowercase().substringBefore(" (")}…")
+                }
                 Button(onClick = { onPrint(request()) }, modifier = Modifier.testTag("print")) { Text("Print…") }
             }
         },

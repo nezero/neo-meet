@@ -303,7 +303,7 @@ class Screenshots {
         runDesktopComposeUiTest(1280, 800) {
             MeetFile.inMemory(SampleMeet.create()).use { file ->
                 val navigator = Navigator()
-                setContent { App(MeetEditor(RepositoryStore(file.repository)), navigator = navigator, windowCommands = listOf(Command("Print or save as PDF…", "File", "Ctrl+P") {})) }
+                setContent { App(MeetEditor(RepositoryStore(file.repository)), navigator = navigator, windowCommands = listOf(Command("Print or save…", "File", "Ctrl+P") {})) }
                 runOnIdle { navigator.paletteOpen = true }
                 onNodeWithTag("paletteQuery").performTextInput("girls 11")
                 shot(out, "command-palette")
@@ -423,6 +423,16 @@ class Screenshots {
         runDesktopComposeUiTest(1280, 800) {
             setContent { NeoMeetTheme { NextMeetDialog(SampleMeet.create().meet, onCreate = { _, _ -> null }, onClose = {}) } }
             shot(out, "next-meet-dialog")
+        }
+    }
+
+    @Test fun printDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            setContent { NeoMeetTheme { PrintDialog(dev.neomeet.app.MeetSession(SampleMeet.create()), onPrint = {}, onSave = { _, _ -> }, onDismiss = {}) } }
+            onNodeWithTag("Report=Results").performClick()
+            shot(out, "print-dialog")
         }
     }
 

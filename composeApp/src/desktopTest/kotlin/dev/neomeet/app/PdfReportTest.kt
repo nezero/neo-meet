@@ -34,6 +34,24 @@ class PdfReportTest {
         }
     }
 
+    @Test fun savesEveryFormat() {
+        val report = Reports.build(MeetSession(SampleMeet.create()), ReportRequest(ReportKind.PSYCH_SHEET))
+        for (format in dev.neomeet.app.reports.ReportFormat.entries) {
+            val path = dir.resolve("psych.${format.extension}")
+            saveReport(report, format, path)
+            val bytes = java.nio.file.Files.readAllBytes(path)
+            when (format) {
+                dev.neomeet.app.reports.ReportFormat.PDF -> assertEquals("%PDF", String(bytes, 0, 4, Charsets.US_ASCII))
+                dev.neomeet.app.reports.ReportFormat.HTML -> assertTrue(String(bytes, Charsets.UTF_8).startsWith("<!DOCTYPE html>"))
+                dev.neomeet.app.reports.ReportFormat.CSV -> {
+                    val text = String(bytes, Charsets.UTF_8)
+                    assertTrue(text.startsWith("\uFEFFSection,Event,Group,"), "a BOM so spreadsheets read it as UTF-8")
+                    assertTrue(text.lines().size > 100)
+                }
+            }
+        }
+    }
+
     @Test fun heatSheetOfTheSampleMeet() {
         val session = MeetSession(SampleMeet.create())
         val pages = pagesOf(Reports.build(session, ReportRequest(ReportKind.HEAT_SHEET)))

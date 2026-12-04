@@ -66,7 +66,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P2** HiDPI / small-screen QA: usable at 1366×768 and on 4K displays at 200 %
 
 ## 0c. Laptop / deck workflow
-- [x] **P0** Printing: heat sheets, lane timer sheets, results and labels straight to any system printer, plus PDF export (File → Print or Save as PDF; labels on Avery 5160 / L7160 sheets)
+- [x] **P0** Printing: heat sheets, lane timer sheets, results and labels straight to any system printer, plus PDF export (File → Print or Save; labels on Avery 5160 / L7160 sheets)
 - [x] **P1** Embed a Unicode font in PDFs (Liberation Sans: Latin incl. Central European, Vietnamese, Greek, Cyrillic)
 - [ ] **P2** CJK names in PDFs (needs a large font, or using one installed on the computer)
 - [ ] **P1** Second window on another screen: announcer view, scoreboard or results display for a projector/TV
@@ -203,13 +203,13 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 
 ## 9. Reports and printing
 - [x] **P0** Psych sheet (entries ranked by seed time per event)
-- [ ] **P0** Heat sheet / meet program (by session, in 1 to 3 columns, with records and time standards). Done: by session, one column; to do: 2–3 columns, records, time standards
+- [ ] **P0** Heat sheet / meet program (by session, in 1 to 3 columns, with records and time standards). Done: by session, one column, records and seed-time standards; to do: 2–3 columns
 - [x] **P0** Lane timer sheets (a page per lane, seeded heats, three watch columns)
 - [ ] **P0** Results (by event, by session, by team) with splits, DQ descriptions and exhibition marks. Done: by event for the meet or a session, DQ reasons, exhibition marks, by team (Results by Team printout); to do: splits
 - [ ] **P0** Team scores report
 - [ ] **P1** Award labels (by place, age group), with Avery label templates
 - [ ] **P1** Meet summary, entries and check-in sheets, scratch sheets, DQ report, invoices
-- [ ] **P1** Export any report as PDF, HTML or CSV
+- [x] **P1** Export any report as PDF, HTML or CSV (`ReportFormat`, `ReportHtml`, `ReportCsv`; Print or Save → Save as)
 - [ ] **P2** Report designer (choose columns, headers and logos)
 
 ## 10. Data exchange

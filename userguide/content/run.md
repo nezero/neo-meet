@@ -67,6 +67,6 @@ Every result is a change like any other, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes 
 
 Once an event has results, its heats can't be reseeded.
 
-To print results, choose **File → Print or Save as PDF…** and **Results** (see [Printing and PDFs](printing.md#results)).
+To print results, choose **File → Print or Save…** and **Results** (see [Printing and PDFs](printing.md#results)).
 
 > **Note:** Timing consoles, touchpad and backup times, splits and team scores are planned.

@@ -32,7 +32,7 @@ You can change the scoring at any time; the standings are worked out again strai
 - **All events** shows the meet total. **Girls**, **Boys** (or **Women**, **Men**, **Mixed**) and each age group show the standings for just those events.
 - Teams with equal points share a place. **Scoring swims** counts each team's swims that earned points.
 
-To print the standings, choose **File → Print or Save as PDF…** and **Team Scores**. The printout has the overall standings, then each gender and age group. With three or more teams, each part also lists the [head-to-head](#dual-tri-and-quad-meets) scores and records.
+To print the standings, choose **File → Print or Save…** and **Team Scores**. The printout has the overall standings, then each gender and age group. With three or more teams, each part also lists the [head-to-head](#dual-tri-and-quad-meets) scores and records.
 
 ## Dual, tri and quad meets
 
@@ -59,5 +59,5 @@ Choose **High-point swimmers** at the top of the **Scores** screen to see who ha
 - Ties go to the swimmer with more first places in individual events, then more second places, and so on. Swimmers who are still equal share the place.
 - Only swimmers with points are listed.
 
-To print them, choose **File → Print or Save as PDF…** and **High-Point Awards**. For their awards, **High-Point Labels** prints a label for the winner, the top 3 or 5, or everyone who scored, in each gender and age group (see [Award labels](printing.md#award-labels)).
+To print them, choose **File → Print or Save…** and **High-Point Awards**. For their awards, **High-Point Labels** prints a label for the winner, the top 3 or 5, or everyone who scored, in each gender and age group (see [Award labels](printing.md#award-labels)).
 

@@ -4,7 +4,7 @@ Neo Meet prints heat sheets, psych sheets, results, lane timer sheets, team scor
 
 ## Print or save a report
 
-1. Choose **File → Print or Save as PDF…** (<kbd>Ctrl</kbd>+<kbd>P</kbd>).
+1. Choose **File → Print or Save…** (<kbd>Ctrl</kbd>+<kbd>P</kbd>).
 2. Choose the report:
    - **Heat Sheet**: the heats and lanes of every event, in swimming order.
    - **Psych Sheet**: every event's entries ranked by seed time, fastest first, before seeding.
@@ -20,9 +20,19 @@ Neo Meet prints heat sheets, psych sheets, results, lane timer sheets, team scor
    - **High-Point Labels**: a sticky label for each of the top high-point swimmers.
 3. If the meet has [sessions](meet-setup.md#sessions), choose **Whole meet** or one session.
 4. For a heat sheet, choose the **Seeding**: **Standard**, or **Circle seed fastest 3 heats** (see [Heat sheets and seeding](heat-sheets.md)).
-5. Click **Print…** to choose a printer in your computer's print window, or **Save as PDF…** to choose where to save the file. A saved PDF opens straight away so you can check it.
+5. Under **Save as**, choose **PDF**, **Web page** or **Spreadsheet (CSV)** if you want to save the report (see [Web pages and spreadsheets](#web-pages-and-spreadsheets)).
+6. Click **Print…** to choose a printer in your computer's print window, or **Save as PDF…** (or **Save as web page…**, **Save as spreadsheet…**) to choose where to save the file. A saved file opens straight away so you can check it.
 
-Printing and saving use the same layout, so the paper copy matches the PDF.
+![The Print or save window](images/app/print-dialog.png)
+
+Printing and saving as PDF use the same layout, so the paper copy matches the PDF.
+
+## Web pages and spreadsheets
+
+Any report can also be saved as:
+
+- **Web page** (`.html`): one file with everything in it, to post on a team website or email to coaches. It opens in any browser, fits a phone screen, and follows the reader's light or dark setting. Headings, notes and tables are as in the PDF, without page breaks.
+- **Spreadsheet (CSV)** (`.csv`): the report's tables, a line per row, to open in Excel, Numbers or Google Sheets. The first columns say where each row comes from: the **Section** (such as a session or team), the **Event** and the **Group** (such as a heat or a swimmer). A heading line comes first, and again wherever the columns change. Notes are left out, and the line printed under a row (a relay's swimmers, a DQ reason) goes in a last **Details** column. Labels are one line per label.
 
 ## What's on the pages
 

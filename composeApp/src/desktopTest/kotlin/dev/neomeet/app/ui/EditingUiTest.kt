@@ -452,7 +452,7 @@ class EditingUiTest {
             val editor = MeetEditor(RepositoryStore(file.repository))
             val navigator = Navigator()
             var printed = false
-            setContent { App(editor, navigator = navigator, windowCommands = listOf(Command("Print or save as PDF…", "File", "Ctrl+P") { printed = true })) }
+            setContent { App(editor, navigator = navigator, windowCommands = listOf(Command("Print or save…", "File", "Ctrl+P") { printed = true })) }
             // Ctrl+K from anywhere in the window.
             onNodeWithTag("nav Athletes").performClick()
             onNodeWithTag("athleteSearch").performClick()
@@ -470,7 +470,7 @@ class EditingUiTest {
             onNodeWithText("Cancel").performClick()
 
             runOnIdle { navigator.paletteOpen = true }
-            onNodeWithTag("paletteQuery").performTextInput("pdf")
+            onNodeWithTag("paletteQuery").performTextInput("print or")
             onNodeWithTag("paletteQuery").performKeyInput { pressKey(Key.DirectionDown); pressKey(Key.DirectionUp); pressKey(Key.Enter) }
             assertTrue(printed, "window commands run too")
         }
@@ -894,16 +894,22 @@ class PrintDialogTest {
     @Test fun choosesTheReportAndWhatToPrint() = runComposeUiTest {
         val session = dev.neomeet.app.MeetSession(SampleMeet.create())
         var printed: dev.neomeet.app.reports.ReportRequest? = null
-        var saved: dev.neomeet.app.reports.ReportRequest? = null
-        setContent { PrintDialog(session, onPrint = { printed = it }, onSavePdf = { saved = it }, onDismiss = {}) }
+        var saved: Pair<dev.neomeet.app.reports.ReportRequest, dev.neomeet.app.reports.ReportFormat>? = null
+        setContent { PrintDialog(session, onPrint = { printed = it }, onSave = { r, f -> saved = r to f }, onDismiss = {}) }
         onNodeWithTag("Seeding=Circle seed fastest 3 heats").performClick()
         onNodeWithTag("Events=Session 2").performClick()
         onNodeWithTag("print").performClick()
         assertEquals(dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.HEAT_SHEET, dev.neomeet.core.model.SessionId("S2"), circleSeed = true), printed)
         onNodeWithTag("Report=Psych Sheet").performClick()
         onNodeWithTag("Seeding=Standard").assertDoesNotExist()
-        onNodeWithTag("savePdf").performClick()
-        assertEquals(dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.PSYCH_SHEET, dev.neomeet.core.model.SessionId("S2")), saved, "seeding only applies to heat sheets")
+        onNodeWithTag("saveReport").assertTextEquals("Save as PDF…").performClick()
+        val psych = dev.neomeet.app.reports.ReportRequest(dev.neomeet.app.reports.ReportKind.PSYCH_SHEET, dev.neomeet.core.model.SessionId("S2"))
+        assertEquals(psych to dev.neomeet.app.reports.ReportFormat.PDF, saved, "seeding only applies to heat sheets")
+        onNodeWithTag("Save as=Web page").performClick()
+        onNodeWithTag("saveReport").assertTextEquals("Save as web page…").performClick()
+        assertEquals(psych to dev.neomeet.app.reports.ReportFormat.HTML, saved)
+        onNodeWithTag("Save as=Spreadsheet (CSV)").performClick()
+        onNodeWithTag("saveReport").assertTextEquals("Save as spreadsheet…")
     }
 }
 

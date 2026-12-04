@@ -136,7 +136,7 @@ The font Neo Meet prints with covers Latin (including Central European and Vietn
 
 ## The print window doesn't appear, or nothing prints
 
-**File → Print or Save as PDF… → Print…** opens your computer's own print window. Check that a printer is installed and set as the default. As a workaround, click **Save as PDF…** and print the PDF from your PDF viewer.
+**File → Print or Save… → Print…** opens your computer's own print window. Check that a printer is installed and set as the default. As a workaround, click **Save as PDF…** and print the PDF from your PDF viewer.
 
 ## The user guide doesn't open
 

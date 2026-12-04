@@ -176,7 +176,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 ed.redoDescription?.let { add(dev.neomeet.app.ui.Command("Redo $it", "Edit", if (isWindows) "Ctrl+Y" else "$mod+Shift+Z") { ed.redo()?.let(controller::reportError) }) }
             }
             add(dev.neomeet.app.ui.Command("Import entries…", "File", "$mod+I", "hy3 cl2 sdif team manager") { importDialog() })
-            add(dev.neomeet.app.ui.Command("Print or save as PDF…", "File", "$mod+P", "heat sheet psych results lane timer scores report") { printing = true })
+            add(dev.neomeet.app.ui.Command("Print or save…", "File", "$mod+P", "heat sheet psych results lane timer scores report pdf html web page csv spreadsheet export") { printing = true })
             add(dev.neomeet.app.ui.Command("Save as…", "File", "$mod+Shift+S", "rename move") {
                 chooseMeetFile(window, "Save As", save = true, suggestedName = controller.file?.path?.name, folder = meetFolder)?.let(controller::saveAs)
             })
@@ -211,7 +211,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 }
                 Separator()
                 Item("Import Entries…", shortcut = shortcut(Key.I), enabled = controller.file != null, onClick = ::importDialog)
-                Item("Print or Save as PDF…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printing = true }
+                Item("Print or Save…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printing = true }
                 Separator()
                 Item("Change History…", enabled = controller.file != null) { showingHistory = true }
                 Item("Restore from Backup…", enabled = controller.file != null) { restoring = controller.backupsOfOpenMeet() }
@@ -367,14 +367,15 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                         runCatching { PdfReport().print(report, "${report.meetName} ${report.title}") }
                             .onFailure { controller.reportError("Couldn't print: ${it.message ?: it::class.simpleName}") }
                     },
-                    onSavePdf = { request ->
+                    onSave = { request, format ->
                         printing = false
                         val report = Reports.build(editor.session, request)
                         val stem = controller.file?.path?.name?.removeSuffix(".${MeetFile.EXTENSION}") ?: "Meet"
-                        chooseFile(window, "Save as PDF", "$stem ${report.title.replace(" · ", " ")}.pdf", "pdf", meetFolder)?.let { path ->
-                            runCatching { PdfReport().save(report, path) }
+                        val ext = format.extension
+                        chooseFile(window, "Save as ${format.label}", "$stem ${report.title.replace(" · ", " ")}.$ext", ext, meetFolder)?.let { path ->
+                            runCatching { saveReport(report, format, path) }
                                 .onSuccess { runCatching { SystemOpener.openFile(path) } } // showing it is a bonus
-                                .onFailure { controller.reportError("Couldn't save the PDF: ${it.message ?: it::class.simpleName}") }
+                                .onFailure { controller.reportError("Couldn't save the ${format.label}: ${it.message ?: it::class.simpleName}") }
                         }
                     },
                     onDismiss = { printing = false },
@@ -515,6 +516,15 @@ private fun chooseImportFile(parent: Frame, folder: Path?): Path? {
     dialog.isVisible = true
     val name = dialog.file ?: return null
     return Path.of(dialog.directory, name)
+}
+
+/** Writes [report] to [path] as [format]: PDF, a web page, or CSV (UTF-8 with a BOM, so Excel reads accents). */
+internal fun saveReport(report: dev.neomeet.app.reports.Report, format: dev.neomeet.app.reports.ReportFormat, path: Path) {
+    when (format) {
+        dev.neomeet.app.reports.ReportFormat.PDF -> PdfReport().save(report, path)
+        dev.neomeet.app.reports.ReportFormat.HTML -> java.nio.file.Files.writeString(path, dev.neomeet.app.reports.ReportHtml.write(report))
+        dev.neomeet.app.reports.ReportFormat.CSV -> java.nio.file.Files.writeString(path, "\uFEFF" + dev.neomeet.app.reports.ReportCsv.write(report))
+    }
 }
 
 /** Native save dialog for any file type; adds [extension] if it's missing. Returns `null` if cancelled. */
