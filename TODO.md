@@ -198,14 +198,14 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** Import records (Hy-Tek `.rec`, CSV) and export updated records after the meet. Done: CSV import/export, Masters records files (INAT/IWRL `.scy/.scm/.lcm`); to do: Hy-Tek `.rec` (layout not published: needs a real sample file)
 - [x] **P1** Record-broken report and automatic record updates (with approval): Records window, "Update records", results notes
 - [ ] **P1** Time standards database (AAAA…B, JO cuts, sectionals); import from `.st2` / CSV
-- [ ] **P1** Achieved-standards report per athlete
+- [x] **P1** Achieved-standards report per athlete (Standards Achieved printout)
 - [ ] **P2** Record certificate printing
 
 ## 9. Reports and printing
 - [x] **P0** Psych sheet (entries ranked by seed time per event)
 - [ ] **P0** Heat sheet / meet program (by session, in 1 to 3 columns, with records and time standards). Done: by session, one column; to do: 2–3 columns, records, time standards
 - [x] **P0** Lane timer sheets (a page per lane, seeded heats, three watch columns)
-- [ ] **P0** Results (by event, by session, by team) with splits, DQ descriptions and exhibition marks. Done: by event for the meet or a session, DQ reasons, exhibition marks; to do: by team, splits
+- [ ] **P0** Results (by event, by session, by team) with splits, DQ descriptions and exhibition marks. Done: by event for the meet or a session, DQ reasons, exhibition marks, by team (Results by Team printout); to do: splits
 - [ ] **P0** Team scores report
 - [ ] **P1** Award labels (by place, age group), with Avery label templates
 - [ ] **P1** Meet summary, entries and check-in sheets, scratch sheets, DQ report, invoices

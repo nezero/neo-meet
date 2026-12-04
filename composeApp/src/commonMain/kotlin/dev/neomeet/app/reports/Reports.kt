@@ -26,6 +26,12 @@ enum class ReportKind(val title: String) {
     /** One page per lane for its timers: every seeded heat in that lane, with space for their watch times. */
     LANE_TIMER_SHEETS("Lane Timer Sheets"),
 
+    /** Each team's swimmers with their times, places and points, a page per team. */
+    RESULTS_BY_TEAM("Results by Team"),
+
+    /** The time standards each swimmer achieved, by team. */
+    STANDARDS_ACHIEVED("Standards Achieved"),
+
     /** Team standings: all events, then by gender and age group. */
     TEAM_SCORES("Team Scores"),
 
@@ -68,6 +74,8 @@ object Reports {
         if (request.kind == ReportKind.TEAM_SCORES) return Report(title, meet.name, dates, teamScores(session))
         if (request.kind == ReportKind.HIGH_POINT) return Report(title, meet.name, dates, highPoint(session))
         if (request.kind == ReportKind.ENTRIES_BY_TEAM) return Report(title, meet.name, dates, entriesByTeam(session))
+        if (request.kind == ReportKind.RESULTS_BY_TEAM) return Report(title, meet.name, dates, resultsByTeam(session))
+        if (request.kind == ReportKind.STANDARDS_ACHIEVED) return Report(title, meet.name, dates, standardsAchieved(session))
         if (request.kind == ReportKind.INVOICES) return Report(title, meet.name, dates, invoices(session))
         if (request.kind == ReportKind.AWARD_LABELS) {
             val labels = groups(session, request.sessionId).flatMap { it.second }.flatMap { awardLabels(session, it, request.labelPlaces) }
@@ -86,7 +94,8 @@ object Reports {
                     ReportKind.HEAT_SHEET -> heatSheet(session, event, method)
                     ReportKind.PSYCH_SHEET -> psychSheet(session, event)
                     ReportKind.RESULTS -> results(session, event)
-                    ReportKind.LANE_TIMER_SHEETS, ReportKind.TEAM_SCORES, ReportKind.HIGH_POINT, ReportKind.ENTRIES_BY_TEAM, ReportKind.INVOICES, ReportKind.AWARD_LABELS -> emptyList()
+                    ReportKind.LANE_TIMER_SHEETS, ReportKind.TEAM_SCORES, ReportKind.HIGH_POINT, ReportKind.ENTRIES_BY_TEAM, ReportKind.INVOICES, ReportKind.AWARD_LABELS,
+                    ReportKind.RESULTS_BY_TEAM, ReportKind.STANDARDS_ACHIEVED -> emptyList()
                 }
             }
         }.dropHeadingsWithoutContent()
@@ -162,10 +171,7 @@ object Reports {
     private fun resultsTable(session: MeetSession, columns: List<Column>, ranked: List<dev.neomeet.core.results.RankedResult>, caption: String?): Block.Table {
         val rows = ranked.map { r ->
             val result = r.result
-            val time = when (result.status) {
-                dev.neomeet.core.results.ResultStatus.OK -> (if (result.entry.exhibition) "x" else "") + result.time!!.format()
-                else -> result.status.code + (result.time?.let { " ${it.format()}" } ?: "")
-            }
+            val time = timeText(result)
             listOf(r.place?.toString().orEmpty()) + swimmerCells(session, result.entry).dropLast(1) + seedText(result.entry) + time
         }
         val details = ranked.map { r ->
@@ -235,6 +241,77 @@ object Reports {
                 listOfNotNull(team.contactLine?.let(Block::Note)) + swimmers + listOfNotNull(relayTable)
         }
     }
+
+    /** "x1:02.34" (exhibition), "DQ 1:05.00", "NS". */
+    private fun timeText(result: dev.neomeet.core.results.Result): String = when (result.status) {
+        dev.neomeet.core.results.ResultStatus.OK -> (if (result.entry.exhibition) "x" else "") + result.time!!.format()
+        else -> result.status.code + (result.time?.let { " ${it.format()}" } ?: "")
+    }
+
+    /** A page per team: each swimmer's swims with results (time, place, points), then the relays. */
+    private fun resultsByTeam(session: MeetSession): List<Block> {
+        val course = session.meet.course
+        val columns = listOf(Column("Event", 0.6f, Align.RIGHT), Column("Swim", 3.2f), Column("Time", 1.3f, Align.RIGHT), Column("Place", 0.7f, Align.RIGHT), Column("Points", 0.8f, Align.RIGHT))
+        fun row(s: MeetSession.Swim, swim: String) = listOf(
+            "${s.event.number}", swim, timeText(s.result!!), s.place?.toString().orEmpty(), if (s.points > 0) dev.neomeet.app.ui.formatPoints(s.points) else "",
+        )
+        fun detail(s: MeetSession.Swim) = listOfNotNull(
+            s.event.round.takeIf { it != Round.TIMED_FINAL }?.label,
+            session.recordsBrokenBy(s.result!!).takeIf { it.isNotEmpty() }?.joinToString(", ") { "New ${it.set} record" },
+            session.standardsAchievedBy(s.result).firstOrNull()?.let { "Achieved ${it.set}" },
+            s.result.dqReason?.let { "DQ: $it" },
+        ).joinToString("   ").ifEmpty { null }
+        val teams = session.teams.sortedBy { it.code }.filter { t -> session.results.any { it.entry.teamId == t.id } }
+        if (teams.isEmpty()) return listOf(Block.Note("There are no results yet."))
+        return teams.flatMap { team ->
+            val swimmers = session.athletesOf(team.id).sortedBy { it.sortName }.mapNotNull { a ->
+                val swims = session.swimsOf(a.id).filter { it.relayRole == null && it.result != null }
+                if (swims.isEmpty()) null else Block.Table(
+                    "${session.nameOf(a)} (${session.ageOf(a)})", columns,
+                    swims.map { row(it, eventLabel(it.event, course)) }, swims.map(::detail),
+                )
+            }
+            val relays = session.eventsInOrder.flatMap { ev ->
+                session.entriesFor(ev.id).filter { it.teamId == team.id && it.swimmer is Swimmer.Relay }.mapNotNull { e ->
+                    val result = session.resultOf(e.id) ?: return@mapNotNull null
+                    MeetSession.Swim(ev, e, result, session.ranked(ev.id).firstOrNull { it.result.entry.id == e.id }?.place, session.pointsOf(ev.id)[e.id] ?: 0.0, null)
+                }
+            }
+            val relayTable = relays.takeIf { it.isNotEmpty() }?.let { list ->
+                Block.Table(
+                    "Relays", columns,
+                    list.map { row(it, eventLabel(it.event, course) + " '${(it.entry.swimmer as Swimmer.Relay).letter}'") },
+                    list.map { s -> listOfNotNull(detail(s), session.relaySwimmers(s.entry.swimmer as Swimmer.Relay)).joinToString("   ").ifEmpty { null } },
+                )
+            }
+            val points = session.teamStandings(dev.neomeet.core.scoring.ScoreFilter()).firstOrNull { it.teamId == team.id }?.points
+            val summary = listOfNotNull(plural(swimmers.size, "swimmer"), points?.takeIf { session.meet.scoring.rules != null }?.let { "${dev.neomeet.app.ui.formatPoints(it)} points" }).joinToString(", ")
+            listOf(Block.Heading("${team.code}  ${team.name}", summary, level = 1)) + swimmers + listOfNotNull(relayTable)
+        }
+    }
+
+    /** By team, each swimmer who achieved a time standard: the swims and the hardest standard each made. */
+    private fun standardsAchieved(session: MeetSession): List<Block> {
+        if (session.standards.isEmpty()) return listOf(Block.Note("This meet has no time standards. Add them in Meet → Time standards."))
+        val course = session.meet.course
+        val columns = listOf(Column("Event", 0.6f, Align.RIGHT), Column("Swim", 3.6f), Column("Time", 1.3f, Align.RIGHT), Column("Standard", 1.3f))
+        val blocks = session.teams.sortedBy { it.code }.flatMap { team ->
+            val swimmers = session.athletesOf(team.id).sortedBy { it.sortName }.mapNotNull { a ->
+                val made = session.swimsOf(a.id).filter { it.relayRole == null }
+                    .mapNotNull { s -> s.result?.let(session::standardsAchievedBy)?.firstOrNull()?.let { s to it } }
+                if (made.isEmpty()) null else Block.Table(
+                    "${session.nameOf(a)} (${session.ageOf(a)}): " + session.standardsAchieved(a.id).joinToString(", ") { (set, n) -> if (n > 1) "$set ×$n" else set },
+                    columns,
+                    made.map { (s, std) -> listOf("${s.event.number}", eventLabel(s.event, course), s.result!!.time!!.format(), std.set) },
+                )
+            }
+            if (swimmers.isEmpty()) emptyList()
+            else listOf(Block.Heading("${team.code}  ${team.name}", plural(swimmers.size, "swimmer"))) + swimmers
+        }
+        return blocks.ifEmpty { listOf(Block.Note("No swimmer has achieved a time standard yet.")) }
+    }
+
+    private fun plural(n: Int, one: String) = "$n ${if (n == 1) one else one + "s"}"
 
     /** One label per placed swimmer (up to [places]): place, swimmer, team, event, time, meet. */
     private fun awardLabels(session: MeetSession, event: Event, places: Int?): List<List<String>> = session.rankedGroups(event.id).flatMap { g ->

@@ -224,6 +224,46 @@ class ReportsTest {
         assertTrue(psych.rows.any { !it.last().endsWith(" BB") })
     }
 
+    @Test fun resultsByTeam() {
+        val session = swum()
+        val report = Reports.build(session, ReportRequest(ReportKind.RESULTS_BY_TEAM))
+        val swimmers = session.results.map { it.entry.teamId }.toSet()
+        assertEquals(session.teams.filter { it.id in swimmers }.sortedBy { it.code }.map { "${it.code}  ${it.name}" }, report.headings(1).map { it.text }, "teams with results, a page each")
+        assertEquals(4, report.tables().sumOf { it.rows.size }, "every swim with a result")
+        assertEquals(listOf("Event", "Swim", "Time", "Place", "Points"), report.tables().first().columns.map { it.title })
+        val rows = report.tables().flatMap { it.rows }
+        assertEquals(setOf("1:18.00", "1:20.00", "DQ 1:15.00"), rows.map { it[2] }.toSet())
+        val winner = rows.single { it[2] == "1:18.00" }
+        assertEquals("1", winner[3])
+        assertTrue(winner[4].isNotEmpty(), "the winner scored")
+        assertEquals("", rows.single { it[2].startsWith("DQ") }[3])
+        assertTrue(report.tables().flatMap { it.details }.contains("DQ: One-hand touch"))
+        assertTrue(report.headings(1).first().detail!!.contains("points"))
+        assertEquals(listOf<Block>(Block.Note("There are no results yet.")), Reports.build(sample, ReportRequest(ReportKind.RESULTS_BY_TEAM)).blocks)
+    }
+
+    @Test fun standardsAchievedByTeam() {
+        val base = swum()
+        val snapshot = MeetSnapshot(base.meet, base.teams, base.athletes, base.events, base.entries, base.results, emptyList())
+        assertEquals(
+            listOf<Block>(Block.Note("This meet has no time standards. Add them in Meet → Time standards.")),
+            Reports.build(MeetSession(snapshot), ReportRequest(ReportKind.STANDARDS_ACHIEVED)).blocks,
+        )
+        fun std(id: String, set: String, time: String) = dev.neomeet.core.model.TimeStandard(
+            dev.neomeet.core.model.StandardId(id), set, EventGender.FEMALE, AgeGroup.andUnder(10), 100, Stroke.FREESTYLE, false, Course.SCY, SwimTime.parse(time),
+        )
+        val session = MeetSession(snapshot.copy(standards = listOf(std("b", "B", "1:25.00"), std("bb", "BB", "1:19.00"))))
+        val report = Reports.build(session, ReportRequest(ReportKind.STANDARDS_ACHIEVED))
+        val rows = report.tables().flatMap { it.rows }
+        assertEquals(listOf("1:18.00" to "BB", "1:20.00" to "B", "1:20.00" to "B").sortedBy { it.toString() }, rows.map { it[2] to it[3] }.sortedBy { it.toString() }, "the hardest standard each valid swim made; not the DQ")
+        val winner = session.results.single { it.time == SwimTime.parse("1:18.00") }.entry.swimmer as Swimmer.Individual
+        val caption = report.tables().single { t -> t.rows.any { it[2] == "1:18.00" } }.caption!!
+        assertEquals("${session.nameOf(session.athlete(winner.athleteId)!!)} (${session.ageOf(session.athlete(winner.athleteId)!!)}): BB", caption)
+        assertTrue(report.headings(2).isNotEmpty() && report.headings(1).isEmpty(), "team headings don't start pages")
+        val none = MeetSession(snapshot.copy(standards = listOf(std("x", "AAAA", "0:30.00"))))
+        assertEquals(listOf<Block>(Block.Note("No swimmer has achieved a time standard yet.")), Reports.build(none, ReportRequest(ReportKind.STANDARDS_ACHIEVED)).blocks)
+    }
+
     @Test fun aMeetWithoutEventsSaysSo() {
         val none = MeetSession(MeetSnapshot(small.meet))
         assertEquals(listOf<Block>(Block.Note("There are no events to print.")), Reports.build(none, ReportRequest(ReportKind.HEAT_SHEET)).blocks)

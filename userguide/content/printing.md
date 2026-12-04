@@ -10,6 +10,8 @@ Neo Meet prints heat sheets, psych sheets, results, lane timer sheets, team scor
    - **Psych Sheet**: every event's entries ranked by seed time, fastest first, before seeding.
    - **Results**: places and times of every event that has results.
    - **Lane Timer Sheets**: a page for each lane, for its timers.
+   - **Results by Team**: each team's swimmers with their times, places and points.
+   - **Standards Achieved**: by team, every swimmer who made a time standard.
    - **Team Scores**: the team standings (see [Team scores](scores.md)).
    - **High-Point Awards**: the high-point swimmers of each gender and age group (see [High-point awards](scores.md#high-point-awards)).
    - **Entries by Team**: each team's swimmers and their events, for coaches to check.
@@ -47,6 +49,14 @@ Each event with results lists its swimmers by place, with their seed and final t
 ![A lane timer sheet](images/app/lane-sheet-page.png)
 
 Each lane gets its own page, listing every heat swum in that lane in order: event, heat, swimmer and team, with room to write three watch times. Only **seeded** events are included, because their heats are fixed. Events with entries that aren't seeded yet are listed at the start of the first page, so seed them before printing.
+
+## Results by team
+
+A page per team with results, with its points so far under its name. Each swimmer (with their age) has a table of their swims: event, time (or DQ, NS…), place and points, with any record broken, standard achieved or DQ reason under the swim. Prelims, finals and other rounds are named under the swim. The team's relays come last, with their swimmers. Hand it to coaches at the end of the meet.
+
+## Standards achieved
+
+By team, every swimmer who made a [time standard](standards.md) at this meet, with each swim and the hardest standard it made, and a summary next to their name such as `BB ×2, A`. Relays and invalid swims (DQ, NS…) don't count. Teams follow one another without a page break.
 
 ## Entries by team
 
