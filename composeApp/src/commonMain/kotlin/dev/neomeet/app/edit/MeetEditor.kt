@@ -178,6 +178,9 @@ class MeetEditor(
         session.teams.firstOrNull { it.id != team.id && it.code.equals(team.code, ignoreCase = true) }?.let {
             return "Team code ${team.code} is already used by ${it.name}"
         }
+        session.teams.filter { it.id != team.id }.firstNotNullOfOrNull { other -> team.lanes.firstOrNull { it in other.lanes }?.let { other to it } }?.let { (other, lane) ->
+            return "Lane $lane is already ${other.code}'s dual meet lane"
+        }
         val verb = if (session.team(team.id) == null) "Add" else "Edit"
         return write("$verb team ${team.code} (${team.name})") { store.saveTeam(team) }
     }

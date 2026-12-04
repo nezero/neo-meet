@@ -105,6 +105,18 @@ class TeamFormTest {
         assertTrue(TeamForm("TOOLONG", "x").validate(TeamId("t")).errors().containsKey(TeamForm.CODE_FIELD))
         assertTrue(TeamForm("A Q", "x").validate(TeamId("t")).errors().getValue(TeamForm.CODE_FIELD).contains("spaces"))
     }
+
+    @Test fun dualMeetLanes() {
+        val pool = PoolConfig(6)
+        val form = TeamForm("AQ", "Aqua", lanes = "5, 1 3")
+        assertEquals(listOf(1, 3, 5), form.validate(TeamId("t"), pool).value().lanes)
+        assertEquals("1, 3, 5", TeamForm.of(form.validate(TeamId("t"), pool).value()).lanes)
+        assertEquals(emptyList(), TeamForm("AQ", "Aqua").validate(TeamId("t"), pool).value().lanes)
+        fun error(lanes: String) = form.copy(lanes = lanes).validate(TeamId("t"), pool).errors().getValue(TeamForm.LANES_FIELD)
+        assertEquals("'x' isn't a lane number", error("1, x"))
+        assertEquals("A lane is listed twice", error("1, 1"))
+        assertEquals("Lane 7 isn't in use in this pool (lanes 1, 2, 3, 4, 5, 6)", error("2, 7"))
+    }
 }
 
 class AthleteFormTest {

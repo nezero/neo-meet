@@ -266,11 +266,13 @@ data class TeamRecord(
     val coach: String? = null,
     val email: String? = null,
     val phone: String? = null,
+    /** Added in schema 28: dual-meet lanes. */
+    val lanes: List<Int> = emptyList(),
 ) {
-    fun toDomain() = Team(TeamId(id), code, name, lsc, coach, email, phone)
+    fun toDomain() = Team(TeamId(id), code, name, lsc, coach, email, phone, lanes)
 
     companion object {
-        fun of(t: Team) = TeamRecord(t.id.value, t.code, t.name, t.lsc, t.coach, t.email, t.phone)
+        fun of(t: Team) = TeamRecord(t.id.value, t.code, t.name, t.lsc, t.coach, t.email, t.phone, t.lanes)
     }
 }
 

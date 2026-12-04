@@ -84,6 +84,8 @@ Go to the **Teams** screen.
 
 The team code is the short abbreviation printed on heat sheets, such as `AQ`. It can be up to 6 characters with no spaces, and each team needs a different code (capital letters don't matter: `aq` and `AQ` count as the same).
 
+**Dual meet lanes.** For a dual meet, type the lanes the team swims in, such as `2, 4, 6` for the home team and `1, 3, 5` for the visitors. Every event's first round is then seeded by team instead of by time: see [Dual meet lanes](heat-sheets.md#dual-meet-lanes). A lane can belong to one team only, and must be a lane the pool uses. Leave it empty to seed by time.
+
 A team that still has athletes can't be deleted. Move its athletes to another team or delete them first. Deleting a team also deletes its relay entries.
 
 ## Athletes

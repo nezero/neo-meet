@@ -136,6 +136,8 @@ fun MeetDialog(editor: MeetEditor, onClose: () -> Unit) {
         FieldRow { m ->
             FormField("Individual events", form.maxIndividualEntries, { form = form.copy(maxIndividualEntries = it) }, state[MeetForm.MAX_ENTRIES_FIELD], ::save, m, "No limit")
             FormField("Per day", form.maxEntriesPerDay, { form = form.copy(maxEntriesPerDay = it) }, state[MeetForm.MAX_PER_DAY_FIELD], ::save, m, "No limit")
+        }
+        FieldRow { m ->
             FormField("Relays", form.maxRelays, { form = form.copy(maxRelays = it) }, state[MeetForm.MAX_RELAYS_FIELD], ::save, m, "No limit")
             FormField("Events in all", form.maxEvents, { form = form.copy(maxEvents = it) }, state[MeetForm.MAX_EVENTS_FIELD], ::save, m, "No limit")
         }
@@ -155,7 +157,7 @@ fun courseLabel(course: Course): String = when (course) {
 fun TeamDialog(editor: MeetEditor, team: Team?, onClose: () -> Unit) {
     var form by remember { mutableStateOf(team?.let(TeamForm::of) ?: TeamForm()) }
     val state = remember { FormState() }
-    fun save() = state.submit(form.validate(team?.id ?: editor.newTeamId()), editor::saveTeam) { onClose() }
+    fun save() = state.submit(form.validate(team?.id ?: editor.newTeamId(), editor.session.meet.pool), editor::saveTeam) { onClose() }
 
     FormDialog(if (team == null) "Add team" else "Edit team", onClose, ::save, state.message) {
         FieldRow { m ->
@@ -168,6 +170,10 @@ fun TeamDialog(editor: MeetEditor, team: Team?, onClose: () -> Unit) {
             FormField("Email", form.email, { form = form.copy(email = it) }, state[TeamForm.EMAIL_FIELD], ::save, m, "Optional")
             FormField("Phone", form.phone, { form = form.copy(phone = it) }, null, ::save, m, "Optional")
         }
+        FormField(
+            "Dual meet lanes", form.lanes, { form = form.copy(lanes = it) }, state[TeamForm.LANES_FIELD], ::save,
+            hint = "Dual meets: seed this team in its own lanes, e.g. 2, 4, 6. Empty: by time",
+        )
     }
 }
 

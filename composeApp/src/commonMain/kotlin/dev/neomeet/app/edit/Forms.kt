@@ -318,8 +318,11 @@ data class TeamForm(
     val coach: String = "",
     val email: String = "",
     val phone: String = "",
+    /** Dual-meet lanes, e.g. "4, 2, 6"; blank = none (seeded by time). */
+    val lanes: String = "",
 ) {
-    fun validate(id: TeamId): FormResult<Team> {
+    /** @param pool the meet's pool, to check the dual-meet lanes are in it. */
+    fun validate(id: TeamId, pool: dev.neomeet.core.model.PoolConfig? = null): FormResult<Team> {
         val p = Problems()
         val c = code.trim()
         when {
@@ -330,16 +333,25 @@ data class TeamForm(
         if (name.isBlank()) p.add(NAME_FIELD, "Team name is required")
         val mail = email.trim()
         if (mail.isNotEmpty() && !Regex("""[^@\s]+@[^@\s]+\.[^@\s]+""").matches(mail)) p.add(EMAIL_FIELD, "Type an email address like coach@club.org, or leave it empty")
-        return p.result { Team(id, c, name.trim(), lsc.blankToNull(), coach.blankToNull(), mail.ifEmpty { null }, phone.blankToNull()) }
+        val laneTexts = lanes.split(',', ' ', ';').map { it.trim() }.filter { it.isNotEmpty() }
+        val laneNumbers = laneTexts.mapNotNull { it.toIntOrNull() }
+        when {
+            laneNumbers.size < laneTexts.size -> p.add(LANES_FIELD, "'${laneTexts.first { it.toIntOrNull() == null }}' isn't a lane number")
+            laneNumbers.size != laneNumbers.toSet().size -> p.add(LANES_FIELD, "A lane is listed twice")
+            pool != null && laneNumbers.any { it !in pool.usableLanes } ->
+                p.add(LANES_FIELD, "Lane ${laneNumbers.first { it !in pool.usableLanes }} isn't in use in this pool (lanes ${pool.usableLanes.joinToString(", ")})")
+        }
+        return p.result { Team(id, c, name.trim(), lsc.blankToNull(), coach.blankToNull(), mail.ifEmpty { null }, phone.blankToNull(), laneNumbers.sorted()) }
     }
 
     companion object {
         const val CODE_FIELD = "code"
         const val NAME_FIELD = "name"
         const val EMAIL_FIELD = "email"
+        const val LANES_FIELD = "lanes"
         const val MAX_CODE_LENGTH = 6
 
-        fun of(team: Team) = TeamForm(team.code, team.name, team.lsc ?: "", team.coach.orEmpty(), team.email.orEmpty(), team.phone.orEmpty())
+        fun of(team: Team) = TeamForm(team.code, team.name, team.lsc ?: "", team.coach.orEmpty(), team.email.orEmpty(), team.phone.orEmpty(), team.lanes.joinToString(", "))
     }
 }
 

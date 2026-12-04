@@ -161,7 +161,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P1** Seed heats slowest-first vs fastest-first, alternate lanes, seed by age group within the event (per event, schema v22)
 - [x] **P1** Swim-off events created from detected ties (finals bubble: Create swim-off; Seed finals then uses its order)
 - [x] **P1** Exhibition / non-conforming swimmers seeded into the slowest heats (per event)
-- [ ] **P1** High school dual-meet seeding (lanes assigned by team, not by time)
+- [x] **P1** High school dual-meet seeding (lanes assigned by team, not by time): `Team.lanes` (schema v28), `Seeder.seedByTeam`
 - [ ] **P2** Timeline estimation: per-heat durations, session end time, "running X minutes behind". Done: estimated event starts and session length/end (`:core` `Timeline`, fixed 30 s / 60 s gaps); to do: "running behind" (needs result timestamps), adjustable gaps
 
 ## 6. Running the meet (Run module)

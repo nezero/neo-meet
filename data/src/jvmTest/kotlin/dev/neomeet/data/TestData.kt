@@ -45,7 +45,7 @@ object TestData {
         highPointAgeGroups = listOf(dev.neomeet.core.model.AgeGroup.andUnder(10), dev.neomeet.core.model.AgeGroup.range(11, 12)),
     )
 
-    val sharks = Team(TeamId("BS"), "BS", "Bay Sharks", "PC", coach = "Sam Lee", email = "sam@sharks.example", phone = "555-0100")
+    val sharks = Team(TeamId("BS"), "BS", "Bay Sharks", "PC", coach = "Sam Lee", email = "sam@sharks.example", phone = "555-0100", lanes = listOf(2, 4, 6))
     val comets = Team(TeamId("AQ"), "AQ", "Aqua Comets", lsc = null)
 
     val ava = Athlete(AthleteId("a1"), "Ava", "Adams", Gender.FEMALE, LocalDate(2014, 6, 15), sharks.id, preferredName = "Avie", registrationId = "123ABC")

@@ -727,6 +727,7 @@ fun TeamsScreen(editor: MeetEditor, navigator: Navigator? = null) {
                     Text(team.name, Modifier.weight(1f))
                     Text(team.coach.orEmpty(), Modifier.width(180.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(team.lsc ?: "", Modifier.width(60.dp))
+                    Text(team.lanes.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "Lanes ").orEmpty(), Modifier.width(110.dp).testTag("lanes ${team.code}"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(plural(session.athletesOf(team.id).size, "athlete"), Modifier.width(120.dp))
                     RowActions(team.code, onEdit = { mode = Mode.Editing(team) }, onDelete = {
                         editor.teamDeleteBlocker(team.id)?.let { refusal = it } ?: run { mode = Mode.Deleting(team) }

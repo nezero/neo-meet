@@ -520,7 +520,10 @@ class MeetSession(
         }
         val entries = entriesFor(eventId).filter { !isScratched(it.id) && !missingCheckIn(it) }
         val seeder = Seeder(poolFor(event), minimumFirstHeat, random)
-        return if (event != null && firstRound && !event.isRelay && event.seedAgeGroups.isNotEmpty()) {
+        val teamLanes = teams.filter { it.lanes.isNotEmpty() }.associate { it.id to it.lanes }
+        return if (event != null && firstRound && teamLanes.isNotEmpty()) {
+            seeder.seedByTeam(entries, teamLanes, options, ::effectiveSeed)
+        } else if (event != null && firstRound && !event.isRelay && event.seedAgeGroups.isNotEmpty()) {
             seeder.seedInGroups(byAgeGroup(entries, event.seedAgeGroups), eventMethod, options, ::effectiveSeed)
         } else {
             seeder.seed(entries, eventMethod, options, ::effectiveSeed)

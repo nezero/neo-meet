@@ -217,4 +217,29 @@ class StoredHeatsTest {
         assertEquals(setOf("s6", "s7", "s8", "s9", "s10"), heats[0].lanes.map { it.entry.id.value }.toSet())
         assertEquals(setOf("s1", "s2", "s3", "s4", "s5"), heats[1].lanes.map { it.entry.id.value }.toSet())
     }
+
+    @Test fun dualMeetSeedingGivesEachTeamItsLanes() {
+        val pool = PoolConfig(6)
+        assertEquals(listOf(3, 4, 2, 5, 1, 6), pool.centerOutLaneOrder)
+        val lanes = mapOf(dev.neomeet.core.model.TeamId("H") to listOf(2, 4, 6), dev.neomeet.core.model.TeamId("A") to listOf(1, 3, 5))
+        val entries = listOf(
+            entry("h1", "1:00.00", "H"), entry("h2", "1:01.00", "H"), entry("h3", "1:02.00", "H"), entry("h4", "1:03.00", "H"),
+            entry("a1", "1:05.00", "A"), entry("a2", "1:06.00", "A"),
+            entry("g1", "0:50.00", "G"),
+        )
+        val heats = Seeder(pool, random = Random(1)).seedByTeam(entries, lanes)
+        assertEquals(listOf(1, 2), heats.map { it.number })
+        val fastest = heats[1]
+        assertEquals(mapOf(4 to "h1", 2 to "h2", 6 to "h3", 3 to "a1", 5 to "a2", 1 to "g1"), fastest.lanes.associate { it.lane to it.entry.id.value }, "each team in its own lanes, best in the most central; a team without lanes fills the gap")
+        assertEquals(listOf(4 to "h4"), heats[0].lanes.map { it.lane to it.entry.id.value }, "the fourth home swimmer swims in the slower heat")
+        val first = Seeder(pool, random = Random(1)).seedByTeam(entries, lanes, SeedingOptions(fastestHeatFirst = true))
+        assertEquals("h1", first[0].lanes.single { it.lane == 4 }.entry.id.value)
+    }
+
+    @Test fun dualMeetSeedingUsesFreeLanesForOtherTeams() {
+        val lanes = mapOf(dev.neomeet.core.model.TeamId("H") to listOf(3, 4, 9))
+        val entries = listOf(entry("h1", "1:00.00", "H"), entry("g1", "1:00.00", "G"), entry("g2", "1:01.00", "G"), entry("x", null, "H", exhibition = true))
+        val heat = Seeder(PoolConfig(6), random = Random(1)).seedByTeam(entries, lanes, SeedingOptions(exhibitionsInSlowHeats = true)).single()
+        assertEquals(mapOf(3 to "h1", 4 to "x", 2 to "g1", 5 to "g2"), heat.lanes.associate { it.lane to it.entry.id.value }, "lane 9 isn't in the pool; other teams start in the lanes no team has")
+    }
 }

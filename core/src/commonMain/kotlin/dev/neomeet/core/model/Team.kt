@@ -11,6 +11,11 @@ data class Team(
     val coach: String? = null,
     val email: String? = null,
     val phone: String? = null,
+    /**
+     * Dual-meet lanes: the lanes the team's swimmers are seeded into, whatever the other teams' times
+     * (high school dual meets). Empty = seeded by time with everyone else. See `Seeder.seedByTeam`.
+     */
+    val lanes: List<Int> = emptyList(),
 ) {
     /** "Coach: Sam Lee · sam@aq.org · 555-0100", or `null` without contact details. */
     val contactLine: String?

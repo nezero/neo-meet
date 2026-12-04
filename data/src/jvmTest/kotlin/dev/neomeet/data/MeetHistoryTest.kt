@@ -150,7 +150,7 @@ class MeetHistoryTest {
     @Test fun changeJsonIsStableAndOpMatchesItsType() {
         val change = Change.TeamSaved(TeamRecord("BS", "BS", "Bay Sharks", "PC"))
         val json = Change.encode(change)
-        assertEquals("""{"type":"team.save","team":{"id":"BS","code":"BS","name":"Bay Sharks","lsc":"PC","coach":null,"email":null,"phone":null}}""", json)
+        assertEquals("""{"type":"team.save","team":{"id":"BS","code":"BS","name":"Bay Sharks","lsc":"PC","coach":null,"email":null,"phone":null,"lanes":[]}}""", json)
         assertEquals(change, Change.decode(json))
         // A team saved before schema 20 (no contact fields) still reads.
         assertEquals(change, Change.decode("""{"type":"team.save","team":{"id":"BS","code":"BS","name":"Bay Sharks","lsc":"PC"}}"""))

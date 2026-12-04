@@ -129,6 +129,49 @@ class Seeder(
         return heats
     }
 
+    /**
+     * Dual-meet seeding: each team's swimmers go in the team's own lanes ([teamLanes]), its fastest in the
+     * fastest heat, in the team's most central lane. A team with more swimmers than lanes swims in more
+     * heats. Swimmers of teams without lanes take the lanes no team has, then any lane left empty. Lanes the
+     * pool doesn't use are ignored. Heat 1 is the slowest heat unless [SeedingOptions.fastestHeatFirst].
+     */
+    fun seedByTeam(
+        entries: List<Entry>,
+        teamLanes: Map<dev.neomeet.core.model.TeamId, List<Int>>,
+        options: SeedingOptions = SeedingOptions(),
+        seedTimeOf: (Entry) -> SwimTime? = { it.seedTime },
+    ): List<Heat> {
+        if (entries.isEmpty()) return emptyList()
+        val centreOut = pool.centerOutLaneOrder
+        val lanesOf = teamLanes.mapValues { (_, lanes) -> centreOut.filter { it in lanes } }.filterValues { it.isNotEmpty() }
+        fun ordered(list: List<Entry>) = orderBySeed(list, seedTimeOf).let { byTime ->
+            if (options.exhibitionsInSlowHeats) byTime.filter { !it.exhibition } + byTime.filter { it.exhibition } else byTime
+        }
+        // Heats from the fastest (index 0) down.
+        val heats = mutableListOf<MutableMap<Int, Entry>>()
+        fun heat(i: Int): MutableMap<Int, Entry> {
+            while (heats.size <= i) heats += mutableMapOf<Int, Entry>()
+            return heats[i]
+        }
+        val others = mutableListOf<Entry>()
+        entries.groupBy { it.teamId }.forEach { (team, list) ->
+            val lanes = lanesOf[team]
+            if (lanes == null) others += list else ordered(list).forEachIndexed { k, e -> heat(k / lanes.size)[lanes[k % lanes.size]] = e }
+        }
+        val free = centreOut.filter { lane -> lanesOf.values.none { lane in it } }
+        val anyLane = free + centreOut.filter { it !in free }
+        val rest = ordered(others).iterator()
+        var i = 0
+        while (rest.hasNext()) {
+            val h = heat(i++)
+            anyLane.filter { it !in h }.forEach { lane -> if (rest.hasNext()) h[lane] = rest.next() }
+        }
+        val count = heats.size
+        return heats.mapIndexed { index, h ->
+            Heat(if (options.fastestHeatFirst) index + 1 else count - index, h.entries.map { LaneAssignment(it.key, it.value) }.sortedBy { it.lane })
+        }.sortedBy { it.number }
+    }
+
     /** Fastest first, NT last; ties are broken randomly. */
     internal fun orderBySeed(entries: List<Entry>, seedTimeOf: (Entry) -> SwimTime?): List<Entry> =
         entries.shuffled(random).sortedWith(compareBy(nullsLast()) { seedTimeOf(it) })

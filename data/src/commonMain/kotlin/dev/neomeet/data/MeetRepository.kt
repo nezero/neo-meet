@@ -182,7 +182,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
     fun teams(): List<Team> = db.teamQueries.selectAll().executeAsList().map { it.toDomain() }
 
     fun saveTeam(team: Team) = logged(Change.TeamSaved(TeamRecord.of(team))) {
-        db.teamQueries.upsert(team.id.value, team.code, team.name, team.lsc, team.coach, team.email, team.phone)
+        db.teamQueries.upsert(team.id.value, team.code, team.name, team.lsc, team.coach, team.email, team.phone, team.lanes.takeIf { it.isNotEmpty() }?.joinToString(","))
     }
 
     /** @throws RecordInUseException if the team still has athletes or entries. */
@@ -568,7 +568,10 @@ private fun MeetRow.toDomain() = Meet(
     maxEventsPerAthlete = max_events?.toInt(),
 )
 
-private fun TeamRow.toDomain() = Team(TeamId(id), code, name, lsc, coach, email, phone)
+private fun TeamRow.toDomain() = Team(TeamId(id), code, name, lsc, coach, email, phone, lanesOf(lanes))
+
+/** "4,2,6" → lanes; `null` or blank = none. */
+private fun lanesOf(text: String?): List<Int> = text.orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
 
 private fun AthleteRow.toDomain() = Athlete(
     id = AthleteId(id),

@@ -6,16 +6,18 @@ CREATE TABLE team (
     -- Added in schema 20: contact details (NULL = none).
     coach TEXT,
     email TEXT,
-    phone TEXT
+    phone TEXT,
+    -- Added in schema 28: dual-meet lanes, comma-separated (NULL or '' = none).
+    lanes TEXT
 );
 
 selectAll:
 SELECT * FROM team ORDER BY code, id;
 
 upsert:
-INSERT INTO team (id, code, name, lsc, coach, email, phone) VALUES (?, ?, ?, ?, ?, ?, ?)
+INSERT INTO team (id, code, name, lsc, coach, email, phone, lanes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET code = excluded.code, name = excluded.name, lsc = excluded.lsc,
-    coach = excluded.coach, email = excluded.email, phone = excluded.phone;
+    coach = excluded.coach, email = excluded.email, phone = excluded.phone, lanes = excluded.lanes;
 
 delete:
 DELETE FROM team WHERE id = ?;

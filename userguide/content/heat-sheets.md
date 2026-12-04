@@ -78,6 +78,17 @@ Two lane rules apply to every round, finals too:
 
 If the rules would leave no lane at all, they're ignored. Finals, semi-finals and swim-offs are otherwise seeded their own way (see [Prelims and finals](finals.md)), and fill the lanes the event uses.
 
+## Dual meet lanes
+
+In a high school dual meet, each team usually swims in its own lanes, whatever the times: the home team in lanes 2, 4 and 6, say, and the visitors in 1, 3 and 5. Give each team its **Dual meet lanes** in the team window (see [Teams](meet-setup.md#teams)). Once any team has lanes, every timed-final and prelim event is seeded by team:
+
+- Each team's swimmers go in that team's lanes: its fastest in its most central lane, the next in its next most central lane, and so on.
+- A team with more swimmers than lanes swims the rest in another heat, with its slower swimmers in the slower heat. Heats only hold swimmers of teams with lanes left, so a slower heat can be small.
+- Swimmers of teams without lanes take the lanes no team has, then any lane left empty.
+- **Fastest heat first**, **In the slowest heats** (exhibitions) and the lanes the event doesn't use still apply. Circle seeding and seeding by age group don't.
+
+Finals, semi-finals and swim-offs are still seeded by time.
+
 ## Lane assignment
 
 Within each heat, the fastest swimmer gets the **centre lane** and the others spread outwards, alternating sides:

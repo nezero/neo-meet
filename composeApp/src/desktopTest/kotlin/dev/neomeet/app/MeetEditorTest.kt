@@ -97,6 +97,17 @@ class MeetEditorTest {
         assertNull(editor.saveTeam(aq.copy(name = "Same code, same team")), "a team keeps its own code")
     }
 
+    @Test fun dualMeetLanesSeedEachTeamInItsOwnLanes() {
+        assertNull(editor.saveTeam(aq.copy(lanes = listOf(1, 3, 5))))
+        assertEquals("Lane 3 is already AQ's dual meet lane", editor.saveTeam(bs.copy(lanes = listOf(2, 3))))
+        assertNull(editor.saveTeam(bs.copy(lanes = listOf(2, 4, 6))))
+        assertEquals(listOf(1, 3, 5), file.repository.snapshot().teams.single { it.id == aq.id }.lanes, "stored in the file")
+        // Ava is AQ's only swimmer: lane 3 (AQ's most central) even though lane 4 is free in a 6-lane pool.
+        assertEquals(3, session.heats(free.id, dev.neomeet.core.seeding.SeedingMethod.Standard).single().lanes.single().lane)
+        assertViewMatchesFile()
+        assertNull(file.verifyHistory())
+    }
+
     @Test fun teamWithAthletesCannotBeDeleted() {
         assertTrue(editor.teamDeleteBlocker(aq.id)!!.contains("2 athletes"))
         assertTrue(editor.deleteTeam(aq.id)!!.contains("2 athletes"))
