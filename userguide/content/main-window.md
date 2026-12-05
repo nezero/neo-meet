@@ -144,6 +144,23 @@ Lists every athlete in the meet, sorted by last name. Use **Add athlete**, or th
 
 Click an athlete to see their details on the right: team, age and birth date, and every event they're in, individually or on a relay (with their leg, or **Alternate**), in swimming order. For each swim it shows the seed time, heat and lane once seeded, and the result, place and team points once swum. Under a swim's result it shows how much time was dropped from the seed time (`−1.23 from seed`), the hardest [time standard](standards.md) achieved and any [record](records.md) broken. **Standards achieved** at the top counts the athlete's individual swims by standard. **Edit** opens the athlete for editing, and **History** lists every change made to them and their entries (see [History of one athlete or entry](meet-files.md#history-of-one-athlete-or-entry)).
 
+### Adding a swimmer to an event, or taking them out
+
+In an athlete's details:
+
+- **Add to event…** lists the individual events the athlete fits and isn't in yet (choose **Every event** to see all of them). Click an event, type the **Seed time** (or leave it empty for `NT`), and click **Add**. The window shows the same [warnings](entries.md#warnings) as the entry window.
+- **Remove** on a swim takes the athlete out of that event. An **Undo** button appears straight away.
+
+If the event has already been seeded, adding or removing a swimmer **clears its seeding**, so it can be seeded again with the right swimmers. Seed it again before printing the heat sheet. The window says so before you add anyone.
+
+Some swims can't change this way:
+
+- Once an event has been swum (it has results), its heats stay. A swimmer added then isn't in a heat yet: put them in an empty lane on the event's **Heat sheet**.
+- A swim with a result has no **Remove** button. Scratch it, or delete the result on the **Run** screen first.
+- Relays are changed on the relay entry, and [official](run.md#official-results) events can't change at all.
+
+The [entry grid](entries.md#entry-grid) follows the same rule: entering a swimmer in a seeded event, or taking them out, clears its seeding. Changing only a seed time doesn't.
+
 ![The Athletes screen](images/app/athletes.png)
 
 | Column | Meaning |

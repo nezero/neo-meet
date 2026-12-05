@@ -490,6 +490,52 @@ class MeetEditorTest {
         assertNull(file.verifyHistory())
     }
 
+    @Test fun addingOrRemovingASwimmerFromTheAthletesScreenClearsSeeding() {
+        val back = Event(EventId("back"), 3, EventGender.FEMALE, AgeGroup(11, 12), 100, Stroke.BACKSTROKE)
+        assertNull(editor.saveEvent(back))
+        editor.seedEvents(listOf(free.id), dev.onemeet.core.seeding.SeedingMethod.Standard)
+        assertTrue(session.isSeeded(free.id))
+
+        // Joining a seeded event clears its heats, so it's seeded again with everyone.
+        assertUndoable("Enter Mia Baker in event 1 (seeding cleared)") { editor.enterAthlete(mia.id, free.id, SwimTime.of(1, 10)) }
+        assertNull(editor.enterAthlete(mia.id, free.id, SwimTime.of(1, 10)))
+        assertTrue(!session.isSeeded(free.id))
+        assertEquals("Mia Baker is already entered in event 1", editor.enterAthlete(mia.id, free.id, null))
+        assertEquals("Event 2 is a relay. Enter a relay team instead.", editor.enterAthlete(mia.id, relay.id, null))
+
+        // An unseeded event just gets the entry.
+        assertNull(editor.enterAthlete(mia.id, back.id, null))
+        assertEquals("Enter Mia Baker in event 3", editor.undoDescription)
+
+        // Leaving a seeded event clears its heats too.
+        editor.seedEvents(listOf(free.id), dev.onemeet.core.seeding.SeedingMethod.Standard)
+        val miaFree = session.individualEntriesOf(mia.id).single { it.eventId == free.id }
+        assertUndoable("Remove Mia Baker from event 1 (seeding cleared)") { editor.withdrawEntry(miaFree.id) }
+        assertNull(editor.withdrawEntry(miaFree.id))
+        assertTrue(!session.isSeeded(free.id))
+        assertEquals("Removed Mia Baker from event 1 (seeding cleared)", editor.lastNotice?.notice)
+
+        // Once the event has been swum, the heats stay and a swim with a result can't be removed.
+        editor.seedEvents(listOf(free.id), dev.onemeet.core.seeding.SeedingMethod.Standard)
+        editor.saveResult(avaFree.id, SwimTime.of(1, 4), dev.onemeet.core.results.ResultStatus.OK)
+        assertNull(editor.enterAthlete(mia.id, free.id, null))
+        assertTrue(session.entriesFor(free.id).single { it.id == avaFree.id }.isSeeded, "the swum heats stay")
+        assertEquals("Ava Adams has a result in event 1, so the entry stays. Delete the result on the Run screen first.", editor.withdrawEntry(avaFree.id))
+        assertViewMatchesFile()
+        assertNull(file.verifyHistory())
+    }
+
+    @Test fun theEntryGridClearsSeedingOfEventsJoinedOrLeft() {
+        editor.seedEvents(listOf(free.id), dev.onemeet.core.seeding.SeedingMethod.Standard)
+        // A new seed time alone keeps the heats.
+        assertNull(editor.saveAthleteEntries(ava.id, listOf(free.id), mapOf(free.id to SwimTime.of(1, 2))))
+        assertTrue(session.isSeeded(free.id))
+        // Joining clears them.
+        assertNull(editor.saveAthleteEntries(mia.id, listOf(free.id), mapOf(free.id to null)))
+        assertTrue(!session.isSeeded(free.id))
+        assertNull(file.verifyHistory())
+    }
+
     @Test fun officialResultsAreLocked() {
         val miaFree = Entry(EntryId("m"), free.id, Swimmer.Individual(mia.id, aq.id), SwimTime.of(1, 10))
         editor.saveEntry(miaFree)

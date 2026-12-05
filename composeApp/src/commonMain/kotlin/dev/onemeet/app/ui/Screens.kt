@@ -584,6 +584,10 @@ fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
     var mode by remember { mutableStateOf<Mode<Athlete>>(Mode.Idle) }
     var grid by remember { mutableStateOf<GridStart?>(null) }
     grid?.let { g -> EntryGridDialog(editor, onClose = { grid = null }, start = g.athleteId) }
+    var addingTo by remember { mutableStateOf<dev.onemeet.core.model.AthleteId?>(null) }
+    addingTo?.let(session::athlete)?.let { a -> AddToEventDialog(editor, a) { addingTo = null } }
+    var refusedEntry by remember { mutableStateOf<String?>(null) }
+    refusedEntry?.let { MessageDialog("Couldn't remove the entry", it) { refusedEntry = null } }
     LaunchedEffect(navigator?.request) {
         val n = navigator ?: return@LaunchedEffect
         n.take<ScreenRequest.AddAthlete>()?.let { mode = Mode.Editing(null) }
@@ -631,7 +635,12 @@ fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
         }
         selectedId?.let(session::athlete)?.let { athlete ->
             VerticalDivider()
-            AthleteDetail(session, athlete, Modifier.width(560.dp).fillMaxHeight(), onEdit = { mode = Mode.Editing(athlete) }, onClose = { selectedId = null }, onEntries = { grid = GridStart(athlete.id) })
+            AthleteDetail(
+                session, athlete, Modifier.width(560.dp).fillMaxHeight(),
+                onEdit = { mode = Mode.Editing(athlete) }, onClose = { selectedId = null }, onEntries = { grid = GridStart(athlete.id) },
+                onAddToEvent = { addingTo = athlete.id },
+                onRemove = { entryId -> editor.withdrawEntry(entryId)?.let { refusedEntry = it } },
+            )
         }
     }
     when (val m = mode) {
@@ -658,7 +667,10 @@ fun AthletesScreen(editor: MeetEditor, navigator: Navigator? = null) {
 
 /** An athlete's details and every swim in the meet: event, seed, heat and lane, result, place and points. */
 @Composable
-private fun AthleteDetail(session: MeetSession, athlete: Athlete, modifier: Modifier, onEdit: () -> Unit, onClose: () -> Unit, onEntries: () -> Unit = {}) {
+private fun AthleteDetail(
+    session: MeetSession, athlete: Athlete, modifier: Modifier, onEdit: () -> Unit, onClose: () -> Unit, onEntries: () -> Unit = {},
+    onAddToEvent: () -> Unit = {}, onRemove: (dev.onemeet.core.model.EntryId) -> Unit = {},
+) {
     val swims = session.swimsOf(athlete.id)
     val team = session.team(athlete.teamId)
     Column(modifier.verticalScroll(rememberScrollState()).testTag("athleteDetail")) {
@@ -685,11 +697,19 @@ private fun AthleteDetail(session: MeetSession, athlete: Athlete, modifier: Modi
                 Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp).testTag("standardsAchieved"),
             )
         }
+        OutlinedButton(onClick = onAddToEvent, modifier = Modifier.padding(start = 24.dp, bottom = 8.dp).testTag("Add to event")) { Text("Add to event…") }
         HorizontalDivider()
         if (swims.isEmpty()) Text("Not entered in any event.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         swims.forEach { s ->
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp).testTag("swim ${s.event.number}")) {
-                Text("#${s.event.number}  ${eventLabel(s.event, session.meet.course)}" + (s.relayRole?.let { "  ($it)" } ?: ""), fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("#${s.event.number}  ${eventLabel(s.event, session.meet.course)}" + (s.relayRole?.let { "  ($it)" } ?: ""), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                    // Individual swims without a result can be taken out here; relays are changed on the relay entry.
+                    val swum = s.result?.let { it.status != dev.onemeet.core.results.ResultStatus.SCRATCHED } == true
+                    if (s.relayRole == null && !swum && !s.event.official) {
+                        TextButton(onClick = { onRemove(s.entry.id) }, modifier = Modifier.testTag("remove swim ${s.event.number}")) { Text("Remove") }
+                    }
+                }
                 val where = s.entry.heat?.let { h -> session.heatLabel(s.event, h, session.heats(s.event.id).size).substringBefore(" of") + ", lane ${s.entry.lane}" } ?: "Not seeded yet"
                 val seed = "Seed " + s.entry.seedTime.formatSeed() + (s.entry.seedCourse?.let { " ${it.code}" } ?: "")
                 val result = s.result?.let { r ->

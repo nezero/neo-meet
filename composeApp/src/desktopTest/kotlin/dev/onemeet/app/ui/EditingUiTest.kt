@@ -10,6 +10,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertAny
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -1017,6 +1019,33 @@ class EntryGridUiTest {
             // The next swimmer is shown.
             val next = editor.session.searchAthletes("")[1]
             onNodeWithTag("gridAthleteName").assertTextEquals(editor.session.nameOf(next))
+        }
+    }
+}
+
+@OptIn(ExperimentalTestApi::class)
+class AthleteEventsUiTest {
+    @Test fun addAndRemoveASwimFromTheAthletePanel() = runComposeUiTest {
+        MeetFile.inMemory(SampleMeet.create()).use { file ->
+            val editor = MeetEditor(RepositoryStore(file.repository))
+            val athlete = editor.session.searchAthletes("").first()
+            val open = editor.session.gridEvents(athlete).first { e -> editor.session.individualEntriesOf(athlete.id).none { it.eventId == e.id } }
+            editor.seedEvents(listOf(open.id), dev.onemeet.core.seeding.SeedingMethod.Standard)
+            setContent { App(editor) }
+            onNodeWithTag("nav Athletes").performClick()
+            onNodeWithTag("athleteSearch").performTextInput(athlete.lastName)
+            onNodeWithTag("athlete ${athlete.sortName}").performClick()
+            onNodeWithTag("Add to event").performClick()
+            onNodeWithTag("pick event ${open.number}").performScrollTo().performClick()
+            onNodeWithTag("Seed time").performTextInput("1:09.50")
+            onAllNodesWithTag("addWarning").assertAny(androidx.compose.ui.test.hasText("is seeded", substring = true))
+            onNodeWithTag("save").performClick()
+            val entry = editor.session.individualEntriesOf(athlete.id).single { it.eventId == open.id }
+            assertEquals(dev.onemeet.core.time.SwimTime.parse("1:09.50"), entry.seedTime)
+            assertTrue(!editor.session.isSeeded(open.id), "adding cleared the seeding")
+
+            onNodeWithTag("remove swim ${open.number}").performScrollTo().performClick()
+            assertTrue(editor.session.individualEntriesOf(athlete.id).none { it.eventId == open.id })
         }
     }
 }

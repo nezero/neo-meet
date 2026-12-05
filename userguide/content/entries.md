@@ -61,7 +61,7 @@ To enter many swimmers quickly from the keyboard, for example from a coach's pap
 
 As you type, each event shows the same [warnings](#warnings) as the entry window: age or gender outside the event, entry limits (counting the events entered in the grid), and qualifying times. Times that aren't times are marked in red, and nothing is saved until they're fixed.
 
-Each swimmer's changes are one action, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes them together. A swim that already has a result can't be removed from the grid. Entries made after the [entry deadline](#late-entries) are marked late. Relays are entered in the event's **Entries** tab.
+Each swimmer's changes are one action, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes them together. Entering a swimmer in an event that's already seeded, or taking them out, clears that event's seeding so it can be seeded again (not once it has been swum). A swim that already has a result can't be removed from the grid. Entries made after the [entry deadline](#late-entries) are marked late. Relays are entered in the event's **Entries** tab.
 
 ## Warnings
 

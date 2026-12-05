@@ -773,7 +773,7 @@ class MeetEditor(
      * The entry grid: sets [athleteId]'s individual entries in [events] to [entered] (event → seed time,
      * `null` = NT), as one action. New entries are added (late after the deadline), changed seed times saved
      * (in the meet's course), and entries in [events] that aren't in [entered] removed. A swim with a result
-     * can't be removed here.
+     * can't be removed here. Events the athlete joins or leaves lose their heats if not swum yet ([unseedsOnChange]).
      */
     fun saveAthleteEntries(athleteId: dev.onemeet.core.model.AthleteId, events: List<EventId>, entered: Map<EventId, dev.onemeet.core.time.SwimTime?>): String? {
         refresh()
@@ -801,11 +801,63 @@ class MeetEditor(
             return "${athlete.displayName} has a result in event ${session.event(it.eventId)?.number}, so that entry stays. Delete the result on the Run screen first."
         }
         if (saves.isEmpty() && removes.isEmpty()) return null
+        // Joining or leaving a seeded event that hasn't been swum clears its heats (a new seed time alone doesn't).
+        val joinedOrLeft = (saves.filter { it.eventId !in current } + removes).map { it.eventId }.distinct()
+        val removed = removes.map { it.id }.toSet()
+        val unseed = joinedOrLeft.flatMap(::unseedsOnChange).filter { it.id !in removed }
         return write("Entries of ${athlete.displayName}") {
             saves.forEach(store::saveEntry)
             removes.forEach { store.deleteEntry(it.id) }
+            unseed.forEach { store.saveEntry(it.seededAt(null, null)) }
         }
     }
+
+    /**
+     * Enters [athleteId] in the individual event [eventId] with [seedTime] (`null` = NT), from the Athletes
+     * screen, as one action. If the event is seeded but not swum yet, its heats are cleared so it's seeded
+     * again with the new swimmer ([unseedsOnChange]); once swum, the heats stay and the swimmer is unseeded.
+     */
+    fun enterAthlete(athleteId: dev.onemeet.core.model.AthleteId, eventId: EventId, seedTime: dev.onemeet.core.time.SwimTime?): String? {
+        refresh()
+        val athlete = session.athlete(athleteId) ?: return "That athlete no longer exists"
+        val event = session.event(eventId) ?: return "That event no longer exists"
+        if (event.isRelay) return "Event ${event.number} is a relay. Enter a relay team instead."
+        officialLock(eventId)?.let { return it }
+        if (session.individualEntriesOf(athleteId).any { it.eventId == eventId }) return "${athlete.displayName} is already entered in event ${event.number}"
+        val entry = Entry(newEntryId(), eventId, Swimmer.Individual(athleteId, athlete.teamId), seedTime, late = session.meet.isLate(today()))
+        val unseed = unseedsOnChange(eventId)
+        val action = "Enter ${athlete.displayName} in event ${event.number}" + if (unseed.isNotEmpty()) " (seeding cleared)" else ""
+        return write(action) {
+            store.saveEntry(entry)
+            unseed.forEach { store.saveEntry(it.seededAt(null, null)) }
+        }
+    }
+
+    /**
+     * Takes a swimmer out of an individual event from the Athletes screen, as one action with an Undo
+     * prompt. A seeded event that hasn't been swum loses its heats, as with [enterAthlete]. A swim with a
+     * result stays (scratch it or delete the result instead).
+     */
+    fun withdrawEntry(id: EntryId): String? {
+        refresh()
+        val entry = session.entries.firstOrNull { it.id == id } ?: return null
+        val event = session.event(entry.eventId) ?: return null
+        officialLock(event.id)?.let { return it }
+        val who = (entry.swimmer as? Swimmer.Individual)?.let { session.athlete(it.athleteId)?.displayName } ?: session.swimmerName(entry.swimmer)
+        session.resultOf(id)?.takeIf { it.status != dev.onemeet.core.results.ResultStatus.SCRATCHED }?.let {
+            return "$who has a result in event ${event.number}, so the entry stays. Delete the result on the Run screen first."
+        }
+        val unseed = unseedsOnChange(event.id).filter { it.id != id }
+        val cleared = if (unseed.isNotEmpty() || (entry.isSeeded && session.isSeeded(event.id) && !session.hasSwum(event.id))) " (seeding cleared)" else ""
+        return write("Remove $who from event ${event.number}$cleared", notice = "Removed $who from event ${event.number}$cleared") {
+            store.deleteEntry(id)
+            unseed.forEach { store.saveEntry(it.seededAt(null, null)) }
+        }
+    }
+
+    /** The entries whose heats are cleared when a swimmer joins or leaves [eventId]: all of them if it's seeded and not yet swum. */
+    fun unseedsOnChange(eventId: EventId): List<Entry> =
+        if (session.hasSwum(eventId)) emptyList() else session.entriesFor(eventId).filter { it.isSeeded }
 
     /** Deletes an entry with its result. */
     fun deleteEntry(id: EntryId): String? {
