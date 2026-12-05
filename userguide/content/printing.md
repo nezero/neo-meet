@@ -23,6 +23,17 @@ One Meet prints heat sheets, psych sheets, results, lane timer sheets, team scor
 5. Under **Save as**, choose **PDF**, **Web page** or **Spreadsheet (CSV)** if you want to save the report (see [Web pages and spreadsheets](#web-pages-and-spreadsheets)).
 6. Click **Print…** to choose a printer in your computer's print window, or **Save as PDF…** (or **Save as web page…**, **Save as spreadsheet…**) to choose where to save the file. A saved file opens straight away so you can check it.
 
+### Preview before printing
+
+Click **Preview…** in **Print or save** to see the pages exactly as they'll print, before using any paper:
+
+![Previewing the heat sheet of session 1](images/app/print-preview.png)
+
+- Scroll through the pages. The top says which page you're on, such as **Page 3 of 12**.
+- Click **Print…** or **Save as PDF…** to go ahead, or **Back** (or <kbd>Esc</kbd>) to return to **Print or save** with the same choices, for example to pick another session.
+- The preview is drawn from the same PDF that's printed, so the paper matches it page for page.
+- If you chose to save a web page or a spreadsheet, the preview still shows the printed pages. The file has the same headings and tables, without page breaks.
+
 ![The Print or save window](images/app/print-dialog.png)
 
 Printing and saving as PDF use the same layout, so the paper copy matches the PDF.

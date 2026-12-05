@@ -211,6 +211,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P0** Team scores report
 - [ ] **P1** Award labels (by place, age group), with Avery label templates
 - [ ] **P1** Meet summary, entries and check-in sheets, scratch sheets, DQ report, invoices
+- [x] **P1** Print preview: every page before printing or saving (Print or save → Preview…; drawn from the printed PDF)
 - [x] **P1** Print any per-event report for a single event (Print or save → One event; Print results… on the Run screen, Print… on the Events screen)
 - [x] **P1** Export any report as PDF, HTML or CSV (`ReportFormat`, `ReportHtml`, `ReportCsv`; Print or Save → Save as)
 - [ ] **P2** Report designer (choose columns, headers and logos)

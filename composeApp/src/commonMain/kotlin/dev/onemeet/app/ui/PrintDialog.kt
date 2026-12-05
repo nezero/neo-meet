@@ -34,6 +34,9 @@ fun PrintDialog(
     onDismiss: () -> Unit,
     /** What to start with, e.g. the results of one event from the Run screen. */
     initial: ReportRequest? = null,
+    initialFormat: dev.onemeet.app.reports.ReportFormat = dev.onemeet.app.reports.ReportFormat.PDF,
+    /** Shows the pages before printing or saving; `null` hides Preview. */
+    onPreview: ((ReportRequest, dev.onemeet.app.reports.ReportFormat) -> Unit)? = null,
 ) {
     OpenDialogs.Track()
     var kind by remember { mutableStateOf(initial?.kind ?: ReportKind.HEAT_SHEET) }
@@ -47,7 +50,7 @@ fun PrintDialog(
     var circle by remember { mutableStateOf(false) }
     var places by remember { mutableStateOf<Int?>(8) }
     var highPointPlaces by remember { mutableStateOf<Int?>(3) }
-    var format by remember { mutableStateOf(dev.onemeet.app.reports.ReportFormat.PDF) }
+    var format by remember { mutableStateOf(initialFormat) }
     val eventNumber = eventText.trim().toIntOrNull()
     val eventProblem = when {
         scope != PrintScope.OneEvent || !kind.perEvent -> null
@@ -105,8 +108,11 @@ fun PrintDialog(
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                onPreview?.let { preview ->
+                    TextButton(onClick = { preview(request(), format) }, enabled = eventProblem == null, modifier = Modifier.testTag("preview")) { Text("Preview…") }
+                }
                 TextButton(onClick = { onSave(request(), format) }, enabled = eventProblem == null, modifier = Modifier.testTag("saveReport")) {
-                    Text(if (format == dev.onemeet.app.reports.ReportFormat.PDF) "Save as PDF…" else "Save as ${format.label.lowercase().substringBefore(" (")}…")
+                    Text(saveLabel(format))
                 }
                 Button(onClick = { onPrint(request()) }, enabled = eventProblem == null, modifier = Modifier.testTag("print")) { Text("Print…") }
             }
@@ -128,3 +134,7 @@ sealed interface PrintScope {
 
 /** Opens Print or save from a screen with a report already chosen; `null` where printing isn't available (tests). */
 val LocalPrint = androidx.compose.runtime.staticCompositionLocalOf<((ReportRequest) -> Unit)?> { null }
+
+/** "Save as PDF…", "Save as web page…", "Save as spreadsheet…". */
+fun saveLabel(format: dev.onemeet.app.reports.ReportFormat): String =
+    if (format == dev.onemeet.app.reports.ReportFormat.PDF) "Save as PDF…" else "Save as ${format.label.lowercase().substringBefore(" (")}…"

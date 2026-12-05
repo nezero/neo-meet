@@ -971,6 +971,60 @@ class PrintOneEventTest {
 }
 
 @OptIn(ExperimentalTestApi::class)
+class PrintPreviewTest {
+    private class FakePages(override val pageCount: Int) : PagePreview {
+        override val aspectRatio = 8.5f / 11f
+        override suspend fun render(index: Int) = androidx.compose.ui.graphics.ImageBitmap(85, 110)
+    }
+
+    @Test fun previewKeepsTheChoices() = runComposeUiTest {
+        val session = dev.onemeet.app.MeetSession(SampleMeet.create())
+        var previewed: Pair<dev.onemeet.app.reports.ReportRequest, dev.onemeet.app.reports.ReportFormat>? = null
+        setContent { PrintDialog(session, onPrint = {}, onSave = { _, _ -> }, onDismiss = {}, onPreview = { r, f -> previewed = r to f }) }
+        onNodeWithTag("Report=Psych Sheet").performClick()
+        onNodeWithTag("Save as=Web page").performClick()
+        onNodeWithTag("preview").performClick()
+        assertEquals(dev.onemeet.app.reports.ReportRequest(dev.onemeet.app.reports.ReportKind.PSYCH_SHEET) to dev.onemeet.app.reports.ReportFormat.HTML, previewed)
+    }
+
+    @Test fun noPreviewButtonWithoutAPreview() = runComposeUiTest {
+        setContent { PrintDialog(dev.onemeet.app.MeetSession(SampleMeet.create()), onPrint = {}, onSave = { _, _ -> }, onDismiss = {}) }
+        onNodeWithTag("preview").assertDoesNotExist()
+    }
+
+    @Test fun showsThePagesThenPrintsSavesOrGoesBack() = runComposeUiTest {
+        var done = ""
+        setContent {
+            PrintPreviewDialog(
+                "Heat Sheet · Session 1", FakePages(3), "Save as PDF…",
+                onPrint = { done = "print" }, onSave = { done = "save" }, onBack = { done = "back" },
+            )
+        }
+        onNodeWithTag("previewPages").assertTextEquals("Page 1 of 3")
+        onNodeWithTag("previewPage 1").assertExists()
+        onNodeWithText("Preview: Heat Sheet · Session 1").assertExists()
+        onNodeWithTag("previewSave").assertTextEquals("Save as PDF…").performClick()
+        assertEquals("save", done)
+        onNodeWithTag("previewPrint").performClick()
+        assertEquals("print", done)
+        onNodeWithTag("previewBack").performClick()
+        assertEquals("back", done)
+        done = ""
+        onNodeWithTag("previewPageList").performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Escape) }
+        assertEquals("back", done, "Escape goes back")
+    }
+
+    @Test fun aWebPageSaysWhatItLeavesOut() = runComposeUiTest {
+        setContent {
+            PrintPreviewDialog("Results", FakePages(1), saveLabel(dev.onemeet.app.reports.ReportFormat.HTML), {}, {}, {}, note = previewNote(dev.onemeet.app.reports.ReportFormat.HTML))
+        }
+        onNodeWithTag("previewPages").assertTextEquals("1 page")
+        onNodeWithTag("previewSave").assertTextEquals("Save as web page…")
+        onNodeWithTag("previewNote").assertTextContains("without page breaks", substring = true)
+    }
+}
+
+@OptIn(ExperimentalTestApi::class)
 class ImportDialogTest {
     @Test fun showsWhatWillChange() = runComposeUiTest {
         val plan = dev.onemeet.app.edit.ImportPlan(

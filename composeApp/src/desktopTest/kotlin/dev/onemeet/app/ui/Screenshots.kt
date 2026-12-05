@@ -248,6 +248,20 @@ class Screenshots {
         }
     }
 
+    @Test fun printPreview() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            val session = dev.onemeet.app.MeetSession(SampleMeet.create())
+            val report = dev.onemeet.app.reports.Reports.build(session, dev.onemeet.app.reports.ReportRequest(dev.onemeet.app.reports.ReportKind.HEAT_SHEET, dev.onemeet.core.model.SessionId("S1")))
+            val pages = dev.onemeet.app.PdfPreview(report, org.apache.pdfbox.pdmodel.common.PDRectangle.LETTER)
+            setContent { OneMeetTheme { PrintPreviewDialog(report.title, pages, "Save as PDF…", {}, {}, {}) } }
+            waitUntil(timeoutMillis = 10_000) { onAllNodes(androidx.compose.ui.test.hasContentDescription("Page 1")).fetchSemanticsNodes().isNotEmpty() }
+            shot(out, "print-preview")
+            pages.close()
+        }
+    }
+
     @Test fun eventImportDialog() {
         val out = dir ?: return
         out.mkdirs()
@@ -443,7 +457,7 @@ class Screenshots {
         val out = dir ?: return
         out.mkdirs()
         runDesktopComposeUiTest(1280, 800) {
-            setContent { OneMeetTheme { PrintDialog(dev.onemeet.app.MeetSession(SampleMeet.create()), onPrint = {}, onSave = { _, _ -> }, onDismiss = {}) } }
+            setContent { OneMeetTheme { PrintDialog(dev.onemeet.app.MeetSession(SampleMeet.create()), onPrint = {}, onSave = { _, _ -> }, onDismiss = {}, onPreview = { _, _ -> }) } }
             onNodeWithTag("Report=Results").performClick()
             shot(out, "print-dialog")
         }

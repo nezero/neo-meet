@@ -143,6 +143,8 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         var historyOf by remember { mutableStateOf<dev.onemeet.app.ui.HistoryRequest?>(null) }
         var printing by remember { mutableStateOf(false) }
         var printFirst by remember { mutableStateOf<dev.onemeet.app.reports.ReportRequest?>(null) }
+        var printFormat by remember { mutableStateOf(dev.onemeet.app.reports.ReportFormat.PDF) }
+        var previewing by remember { mutableStateOf<PrintPreview?>(null) }
         var showingAbout by remember { mutableStateOf(false) }
         var showingHistory by remember { mutableStateOf(false) }
         var startingNext by remember { mutableStateOf(false) }
@@ -191,7 +193,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             }
             add(dev.onemeet.app.ui.Command("Import entries…", "File", "$mod+I", "hy3 cl2 sdif team manager") { importDialog() })
             add(dev.onemeet.app.ui.Command("Import events…", "File", keywords = "sch hy-tek meet manager timing console event list schedule set up") { importEventsDialog() })
-            add(dev.onemeet.app.ui.Command("Print or save…", "File", "$mod+P", "heat sheet psych results lane timer scores report pdf html web page csv spreadsheet export") { printFirst = null; printing = true })
+            add(dev.onemeet.app.ui.Command("Print or save…", "File", "$mod+P", "heat sheet psych results lane timer scores report pdf html web page csv spreadsheet export") { printFirst = null; printFormat = dev.onemeet.app.reports.ReportFormat.PDF; printing = true })
             add(dev.onemeet.app.ui.Command("Save as…", "File", "$mod+Shift+S", "rename move") {
                 chooseMeetFile(window, "Save As", save = true, suggestedName = controller.file?.path?.name, folder = meetFolder)?.let(controller::saveAs)
             })
@@ -227,7 +229,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 Separator()
                 Item("Import Entries…", shortcut = shortcut(Key.I), enabled = controller.file != null, onClick = ::importDialog)
                 Item("Import Events…", enabled = controller.file != null, onClick = ::importEventsDialog)
-                Item("Print or Save…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printFirst = null; printing = true }
+                Item("Print or Save…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printFirst = null; printFormat = dev.onemeet.app.reports.ReportFormat.PDF; printing = true }
                 Separator()
                 Item("Change History…", enabled = controller.file != null) { showingHistory = true }
                 Item("Restore from Backup…", enabled = controller.file != null) { restoring = controller.backupsOfOpenMeet() }
@@ -284,7 +286,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     windowCommands = windowCommands,
                     openHelp = { page -> UserGuide.openPage(page)?.let(controller::reportError) },
                     recordHistory = { historyOf = it },
-                    print = { request -> printFirst = request; printing = true },
+                    print = { request -> printFirst = request; printFormat = dev.onemeet.app.reports.ReportFormat.PDF; printing = true },
                     csvFiles = object : dev.onemeet.app.ui.CsvFiles {
                         override fun pickCsv(extensions: List<String>): Pair<String, String>? {
                             val dialog = FileDialog(window, "Import", FileDialog.LOAD)
@@ -388,29 +390,53 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             }
         }
 
+        fun printReport(request: dev.onemeet.app.reports.ReportRequest) {
+            val ed = editor ?: return
+            val report = Reports.build(ed.session, request)
+            runCatching { PdfReport().print(report, "${report.meetName} ${report.title}") }
+                .onFailure { controller.reportError("Couldn't print: ${it.message ?: it::class.simpleName}") }
+        }
+        fun saveReportAs(request: dev.onemeet.app.reports.ReportRequest, format: dev.onemeet.app.reports.ReportFormat) {
+            val ed = editor ?: return
+            val report = Reports.build(ed.session, request)
+            val stem = controller.file?.path?.name?.removeSuffix(".${MeetFile.EXTENSION}") ?: "Meet"
+            val ext = format.extension
+            chooseFile(window, "Save as ${format.label}", "$stem ${report.title.replace(" · ", " ")}.$ext", ext, meetFolder)?.let { path ->
+                runCatching { saveReport(report, format, path) }
+                    .onSuccess { runCatching { SystemOpener.openFile(path) } } // showing it is a bonus
+                    .onFailure { controller.reportError("Couldn't save the ${format.label}: ${it.message ?: it::class.simpleName}") }
+            }
+        }
+
         if (printing && editor != null) {
             OneMeetTheme {
                 PrintDialog(
                     editor.session,
-                    onPrint = { request ->
-                        printing = false
-                        val report = Reports.build(editor.session, request)
-                        runCatching { PdfReport().print(report, "${report.meetName} ${report.title}") }
-                            .onFailure { controller.reportError("Couldn't print: ${it.message ?: it::class.simpleName}") }
-                    },
-                    onSave = { request, format ->
-                        printing = false
-                        val report = Reports.build(editor.session, request)
-                        val stem = controller.file?.path?.name?.removeSuffix(".${MeetFile.EXTENSION}") ?: "Meet"
-                        val ext = format.extension
-                        chooseFile(window, "Save as ${format.label}", "$stem ${report.title.replace(" · ", " ")}.$ext", ext, meetFolder)?.let { path ->
-                            runCatching { saveReport(report, format, path) }
-                                .onSuccess { runCatching { SystemOpener.openFile(path) } } // showing it is a bonus
-                                .onFailure { controller.reportError("Couldn't save the ${format.label}: ${it.message ?: it::class.simpleName}") }
-                        }
-                    },
+                    onPrint = { request -> printing = false; printReport(request) },
+                    onSave = { request, format -> printing = false; saveReportAs(request, format) },
                     onDismiss = { printing = false },
                     initial = printFirst,
+                    initialFormat = printFormat,
+                    onPreview = { request, format ->
+                        printing = false
+                        runCatching { Reports.build(editor.session, request).let { r -> PrintPreview(request, format, r.title, PdfPreview(r)) } }
+                            .onSuccess { previewing = it }
+                            .onFailure { controller.reportError("Couldn't preview: ${it.message ?: it::class.simpleName}") }
+                    },
+                )
+            }
+        }
+
+        previewing?.let { p ->
+            androidx.compose.runtime.DisposableEffect(p) { onDispose { p.pages.close() } }
+            OneMeetTheme {
+                dev.onemeet.app.ui.PrintPreviewDialog(
+                    p.title, p.pages, dev.onemeet.app.ui.saveLabel(p.format),
+                    note = dev.onemeet.app.ui.previewNote(p.format),
+                    onPrint = { previewing = null; printReport(p.request) },
+                    onSave = { previewing = null; saveReportAs(p.request, p.format) },
+                    // Back to Print or save with the same choices.
+                    onBack = { previewing = null; printFirst = p.request; printFormat = p.format; printing = true },
                 )
             }
         }
@@ -595,3 +621,11 @@ private fun chooseMeetFile(parent: Frame, title: String, save: Boolean, suggeste
     val path = Path.of(dialog.directory, name)
     return if (save) MeetController.withMeetExtension(path) else path
 }
+
+/** A report being previewed: what was asked for, and its pages. */
+private class PrintPreview(
+    val request: dev.onemeet.app.reports.ReportRequest,
+    val format: dev.onemeet.app.reports.ReportFormat,
+    val title: String,
+    val pages: PdfPreview,
+)
