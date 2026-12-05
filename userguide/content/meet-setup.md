@@ -288,4 +288,6 @@ The estimate is rough, for planning:
 - Heats are 30 seconds apart, and events a minute apart.
 - Events that aren't seeded yet use the heats they would have now. The estimate changes as entries come in.
 
+Printed heat sheets show the same estimated start time for each event (see [What's on the pages](printing.md#whats-on-the-pages)).
+
 > **Tip:** Every change on this screen can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>, including deleting a session.

@@ -205,7 +205,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 
 ## 9. Reports and printing
 - [x] **P0** Psych sheet (entries ranked by seed time per event)
-- [ ] **P0** Heat sheet / meet program (by session, in 1 to 3 columns, with records and time standards). Done: by session, one column, records and seed-time standards; to do: 2–3 columns
+- [ ] **P0** Heat sheet / meet program (by session, in 1 to 3 columns, with records and time standards). Done: by session, one column, records and seed-time standards, estimated start time per event; to do: 2–3 columns
 - [x] **P0** Lane timer sheets (a page per lane, seeded heats, three watch columns)
 - [ ] **P0** Results (by event, by session, by team) with splits, DQ descriptions and exhibition marks. Done: by event for the meet or a session, DQ reasons, exhibition marks, by team (Results by Team printout); to do: splits
 - [ ] **P0** Team scores report

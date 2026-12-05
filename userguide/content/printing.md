@@ -40,6 +40,7 @@ Any report can also be saved as:
 
 - Every page shows the meet name, its dates, the report name, the session, and **Page 1 of 12** at the bottom.
 - Each session starts on a new page, with its day, warm-up and start times.
+- On heat sheets, each event shows when it should start, such as **Starts about 09:42**, worked out like the [estimated times](meet-setup.md#estimated-times) on the **Sessions** screen. It's only shown for sessions with a start time, and it's an estimate: the meet may run ahead or behind. Reseed or print again after late changes to update it.
 - Events appear in swimming order: each session's events in the order set on the **Sessions** screen. Events that aren't in a session come last. A meet without sessions is printed in event-number order.
 - A heat is never split across two pages. If it doesn't fit, it moves to the next page, under the event name marked **(continued)**. A long psych-sheet list carries on over the page with its column titles repeated.
 - Seed times from another course show its letter, e.g. `1:44.69 L` for long course meters. They're converted for seeding and ranking. Exhibition swims are marked with an `x` before the time.

@@ -22,7 +22,7 @@ The first preview of One Meet.
 - **Team contacts.** A team can have a coach, email and phone, printed on its invoice and entry list. See [Teams](meet-setup.md#teams).
 - **Event scoring.** An event can score double points, or none. See [Team scores](scores.md#how-points-are-worked-out).
 - **Next year's meet.** File → New Meet from This One starts a new meet with this one's settings, events, sessions, records and standards. See [Next year's meet](meet-files.md#next-years-meet).
-- **Estimated session times.** The Sessions screen estimates each session's length and end time, and when each event starts. See [Estimated times](meet-setup.md#estimated-times).
+- **Estimated session times.** The Sessions screen estimates each session's length and end time, and when each event starts. See [Estimated times](meet-setup.md#estimated-times). Printed heat sheets show each event's estimated start, such as **Starts about 09:42**.
 - **Athlete achievements.** The athlete details show the time dropped from each seed time, standards achieved and records broken. See [Athletes](main-window.md#athletes).
 - **History of one athlete or entry.** **History** on an athlete or an entry lists every change made to it, when, and on which computer. See [History of one athlete or entry](meet-files.md#history-of-one-athlete-or-entry).
 - **Preferences.** **File → Preferences…** chooses names as "Last, First" or "First Last", light or dark colours, and the course and lanes for new meets. See [Preferences](main-window.md#preferences).

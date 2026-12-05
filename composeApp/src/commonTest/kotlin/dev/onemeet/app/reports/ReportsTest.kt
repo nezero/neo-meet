@@ -56,13 +56,28 @@ class ReportsTest {
         val session = MeetSession(snapshot.copy(entries = snapshot.entries.filter { it.eventId != EventId("E1") } + seeded))
         val report = Reports.build(session, ReportRequest(ReportKind.HEAT_SHEET, SessionId("S1")))
         val headings = report.headings(2)
-        assertEquals(null, headings[0].detail, "event 1 is seeded")
-        assertEquals("Not seeded yet", headings[1].detail)
+        assertEquals("Starts about 09:00", headings[0].detail, "event 1 is seeded, and the session's first")
+        assertTrue(headings[1].detail!!.startsWith("Starts about ") && headings[1].detail!!.endsWith(" · Not seeded yet"), headings[1].detail)
         val i = report.blocks.indexOf(headings[0])
         assertEquals(Block.Note("Not in a heat: ${session.swimmerName(e1.last().swimmer)}"), report.blocks[i + 1])
         val heat = report.blocks[i + 2] as Block.Table
         assertEquals("Heat 1 of 1", heat.caption)
         assertEquals((1 until e1.size).map { "$it" }, heat.rows.map { it[0] })
+    }
+
+    @Test fun heatSheetsGiveEachEventsEstimatedStart() {
+        val report = Reports.build(sample, ReportRequest(ReportKind.HEAT_SHEET))
+        val s1 = sample.sessions.first()
+        val timeline = sample.timeline(s1)
+        val expected = sample.schedule.eventsOf(s1).map { "Starts about " + timeline.startOf(it.id, s1.startTime!!)!!.let { t -> "${t.hour.toString().padStart(2, '0')}:${t.minute.toString().padStart(2, '0')}" } }
+        val details = report.headings(2).take(expected.size).map { it.detail!!.substringBefore(" · ") }
+        assertEquals(expected, details)
+        assertEquals("Starts about 09:00", details.first())
+        assertTrue(details.zipWithNext().all { (a, b) -> a <= b }, "in swimming order")
+        // Only heat sheets, and only sessions with a start time.
+        assertTrue(Reports.build(sample, ReportRequest(ReportKind.PSYCH_SHEET)).headings(2).none { it.detail.orEmpty().startsWith("Starts") })
+        val noStart = MeetSession(SampleMeet.create().let { m -> m.copy(sessions = m.sessions.map { it.copy(startTime = null) }) })
+        assertTrue(Reports.build(noStart, ReportRequest(ReportKind.HEAT_SHEET)).headings(2).none { it.detail.orEmpty().startsWith("Starts") })
     }
 
     @Test fun oneSessionOnly() {

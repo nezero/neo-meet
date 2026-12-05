@@ -88,10 +88,11 @@ object Reports {
         if (request.kind == ReportKind.LANE_TIMER_SHEETS) {
             return Report(title, meet.name, dates, laneTimerSheets(session, groups(session, request.sessionId).flatMap { it.second }))
         }
+        val starts = if (request.kind == ReportKind.HEAT_SHEET) estimatedStarts(session) else emptyMap()
         val blocks = groups(session, request.sessionId).flatMap { (heading, events) ->
             listOfNotNull(heading) + events.flatMap { event ->
                 when (request.kind) {
-                    ReportKind.HEAT_SHEET -> heatSheet(session, event, method)
+                    ReportKind.HEAT_SHEET -> heatSheet(session, event, method, starts[event.id])
                     ReportKind.PSYCH_SHEET -> psychSheet(session, event)
                     ReportKind.RESULTS -> results(session, event)
                     ReportKind.LANE_TIMER_SHEETS, ReportKind.TEAM_SCORES, ReportKind.HIGH_POINT, ReportKind.ENTRIES_BY_TEAM, ReportKind.INVOICES, ReportKind.AWARD_LABELS,
@@ -114,8 +115,19 @@ object Reports {
         return sessions + unscheduled
     }
 
-    private fun eventHeading(session: MeetSession, event: Event, preview: Boolean = false): Block.Heading {
+    /**
+     * When each event of a session with a start time should start, from the Sessions screen's estimate
+     * (`MeetSession.timeline`). Events without swimmers have none.
+     */
+    fun estimatedStarts(session: MeetSession): Map<dev.onemeet.core.model.EventId, kotlinx.datetime.LocalTime> =
+        session.sessions.filter { it.startTime != null }.flatMap { s ->
+            val timeline = session.timeline(s)
+            timeline.events.filter { it.heats > 0 }.mapNotNull { slot -> timeline.startOf(slot.eventId, s.startTime!!)?.let { slot.eventId to it } }
+        }.toMap()
+
+    private fun eventHeading(session: MeetSession, event: Event, preview: Boolean = false, start: kotlinx.datetime.LocalTime? = null): Block.Heading {
         val detail = listOfNotNull(
+            start?.let { "Starts about ${it.display()}" },
             event.round.takeIf { it != Round.TIMED_FINAL }?.label,
             event.qualifyingTime?.let { "Qualifying time ${it.format()}" },
             event.cutoffTime?.let { "Slower than ${it.format()}" },
@@ -124,9 +136,9 @@ object Reports {
         return Block.Heading("Event ${event.number}  ${event.title(session.meet.course)}", detail)
     }
 
-    private fun heatSheet(session: MeetSession, event: Event, method: SeedingMethod): List<Block> {
+    private fun heatSheet(session: MeetSession, event: Event, method: SeedingMethod, start: kotlinx.datetime.LocalTime? = null): List<Block> {
         val heats = session.heats(event.id, method)
-        val heading = eventHeading(session, event, preview = heats.isNotEmpty() && !session.isSeeded(event.id))
+        val heading = eventHeading(session, event, preview = heats.isNotEmpty() && !session.isSeeded(event.id), start = start)
         val records = session.recordsFor(event).map { Block.Note(it.describe()) }
         val waiting = session.notInAHeat(event.id).takeIf { it.isNotEmpty() }
             ?.let { Block.Note("Not in a heat: " + it.joinToString(", ") { e -> session.swimmerName(e.swimmer) }) }
