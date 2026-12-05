@@ -1,6 +1,6 @@
 # Meet files
 
-Each meet is stored in **one file** ending in `.neomeet`. The file holds everything about the meet: setup, teams, athletes, events, entries and results.
+Each meet is stored in **one file** ending in `.onemeet`. The file holds everything about the meet: setup, teams, athletes, events, entries and results.
 
 ## Saving happens automatically
 
@@ -8,7 +8,7 @@ There's no Save command for the meet. Every change is written to the meet file a
 
 ## Creating a meet
 
-Choose **File → New Meet…**, then pick a folder and a file name. One Meet adds the `.neomeet` extension for you, creates an empty meet and opens **Meet setup**. See [Setting up a meet](meet-setup.md).
+Choose **File → New Meet…**, then pick a folder and a file name. One Meet adds the `.onemeet` extension for you, creates an empty meet and opens **Meet setup**. See [Setting up a meet](meet-setup.md).
 
 To practise, choose **File → New Meet from Sample Data…** instead. It creates a meet with made-up teams, athletes, events and entries.
 
@@ -26,7 +26,7 @@ One Meet won't overwrite an existing file. If you pick a name that's already tak
 
 You can open a meet in any of these ways:
 
-- Choose **File → Open…** and pick the `.neomeet` file.
+- Choose **File → Open…** and pick the `.onemeet` file.
 - Choose **File → Open Recent** and pick the meet. One Meet remembers your last eight meets.
 - On the welcome screen, click a meet under **Recent meets**.
 - Double-click the file in File Explorer, Finder or your file manager.
@@ -58,7 +58,7 @@ You can make a copy at any time, even in the middle of a session.
 
 A meet should only be open in one copy of One Meet at a time. If two copies change the same file, for example on two laptops sharing a network folder, changes can be lost.
 
-While a meet is open, One Meet keeps a small hidden file next to it, named like `.Winter Invite.neomeet.lock`, saying which computer has it open and since when. If you open a meet that's open somewhere else, One Meet tells you where and asks before opening it:
+While a meet is open, One Meet keeps a small hidden file next to it, named like `.Winter Invite.onemeet.lock`, saying which computer has it open and since when. If you open a meet that's open somewhere else, One Meet tells you where and asks before opening it:
 
 - **Cancel** leaves it alone. Close it on the other computer first, then open it here.
 - **Open anyway** opens it regardless. Only do this if you're sure it's no longer open there.
@@ -70,14 +70,14 @@ To see the same meet on two screens of one computer, use **Window → New Window
 ## Moving a meet to another laptop
 
 1. Close the meet (**File → Close Meet**) or quit One Meet.
-2. Copy the `.neomeet` file to a USB stick, a network drive or cloud storage.
+2. Copy the `.onemeet` file to a USB stick, a network drive or cloud storage.
 3. On the other laptop, open the file in One Meet.
 
 > **Warning:** Don't let two people work on copies of the same meet and expect the changes to merge. Each copy is separate. Choose one laptop as the main computer for the meet.
 
 ## Opening meets from older versions
 
-When you open a meet created by an older version of One Meet, it's upgraded to the current format automatically. Before upgrading, One Meet saves a copy of the original next to it, named like `Winter Invite.v1.neomeet`. You can delete that copy once you're happy with the upgrade.
+When you open a meet created by an older version of One Meet, it's upgraded to the current format automatically. Before upgrading, One Meet saves a copy of the original next to it, named like `Winter Invite.v1.onemeet`. You can delete that copy once you're happy with the upgrade.
 
 A meet saved by a **newer** version of One Meet can't be opened by an older version. One Meet tells you to update and leaves the file untouched.
 

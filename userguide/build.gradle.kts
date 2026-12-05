@@ -20,13 +20,13 @@ val buildUserGuide = tasks.register<JavaExec>("buildUserGuide") {
     description = "Builds the HTML user guide into build/site (fails on broken links)."
     val content = layout.projectDirectory.dir("content")
     val theme = layout.projectDirectory.dir("theme")
-    val version = providers.gradleProperty("neomeet.version")
+    val version = providers.gradleProperty("onemeet.version")
     inputs.dir(content)
     inputs.dir(theme)
     inputs.property("version", version)
     outputs.dir(siteDir)
     classpath = sourceSets.main.get().runtimeClasspath
-    mainClass.set("dev.neomeet.userguide.MainKt")
+    mainClass.set("dev.onemeet.userguide.MainKt")
     args(content.asFile.path, theme.asFile.path, siteDir.get().asFile.path, version.get())
 }
 

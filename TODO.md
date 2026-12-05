@@ -20,14 +20,14 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Schema versioning: `user_version` + committed schema snapshots, migrations verified in `check`, backup copy before upgrading, refuses files from newer versions
 - [x] Integrity in the database: foreign keys, CHECK constraints, unique athlete-per-event / relay-letter / event number+round
 - [x] Every write committed immediately (`synchronous=FULL`); failed multi-record writes roll back
-- [x] **P0** One SQLite file per meet (`.neomeet`): new, open, open recent, save copy as, close; reopens the last meet on start
+- [x] **P0** One SQLite file per meet (`.onemeet`): new, open, open recent, save copy as, close; reopens the last meet on start
 - [x] **P0** Editing screens write through `MeetRepository` and refresh the view (`MeetEditor`: cross-record rules, one transaction per edit, reload after every write)
 - [x] **P0** New empty meet (File → New Meet…) that opens meet setup first
 - [x] Headless Compose UI tests of the editing flows, and generated app screenshots
 - [x] **P1** Repository change notifications (Flow) so several windows stay in sync: `MeetRepository.revision`, editors follow it; Window → New Window; one shared undo list; saving a record deleted in another window is refused
 - [ ] **P2** Check several windows on a real display (Windows, macOS, Linux)
 - [x] **P1** "Save As" that moves the working file (File → Save As…, Ctrl+Shift+S; the old file is kept as it was; history, undo and the current screen come along)
-- [x] **P1** Warn when a meet file is already open in another One Meet instance (`MeetLock`: hidden `.Name.neomeet.lock` with an OS lock; "Open anyway" / Cancel)
+- [x] **P1** Warn when a meet file is already open in another One Meet instance (`MeetLock`: hidden `.Name.onemeet.lock` with an OS lock; "Open anyway" / Cancel)
 - [x] **P0** Change history ("binlog") in every meet file: each write is logged in the same transaction as a versioned JSON change, grouped into described actions; replay rebuilds the meet at any action or time; append-only (triggers); `verifyHistory`; `:data:meetHistory` debugging tool
 - [x] **P1** History screen in the app: browse actions (searchable), see what each changed in words, "restore to here" as a new file (File → Change History)
 - [x] **P2** Per-record history view (every change to one athlete or entry): History on the athlete details and on entry rows
@@ -51,9 +51,9 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Trimmed runtime (only the JDK modules the app needs)
 - [x] Windows per-user install (no admin rights needed on club/school laptops), stable upgrade UUID
 - [x] CI job that builds installers on Windows x64, macOS arm64 + x64 and Linux x64 (manual-only for now)
-- [x] `.neomeet` file association: double-click opens the meet (Windows/Linux arguments, macOS open-file event)
+- [x] `.onemeet` file association: double-click opens the meet (Windows/Linux arguments, macOS open-file event)
 - [x] **P0** Release workflow: on a `v*` tag, attach installers to a GitHub Release (`release` job in ci.yml; CI is still manual-only, so run it on the tag)
-- [x] **P0** App version from git tag (single source of truth) shown in an About dialog (`BuildInfo.VERSION` from `neomeet.version`; CI passes the `v*` tag)
+- [x] **P0** App version from git tag (single source of truth) shown in an About dialog (`BuildInfo.VERSION` from `onemeet.version`; CI passes the `v*` tag)
 - [ ] **P1** Windows code signing (no SmartScreen "unknown publisher" warning)
 - [ ] **P1** macOS signing + notarization (no Gatekeeper block)
 - [ ] **P1** Automatic update check with one-click download of the new installer

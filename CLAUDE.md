@@ -33,7 +33,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 | Module | Targets | Contents |
 |---|---|---|
 | `:core` | JVM, wasm | Pure domain logic: `model/` (incl. `Session`/`Schedule`), `time/`, `seeding/`, `results/`, `scoring/`, `validation/`. No I/O, no UI. |
-| `:data` | JVM | SQLDelight schema (`src/commonMain/sqldelight`), `MeetRepository` (row ↔ domain mapping + change history), `history/Change` (history record format), `MeetFile` (open/create/copy/rebuild `.neomeet` files, `jvmMain`), `tools/MeetHistoryTool` (CLI). |
+| `:data` | JVM | SQLDelight schema (`src/commonMain/sqldelight`), `MeetRepository` (row ↔ domain mapping + change history), `history/Change` (history record format), `MeetFile` (open/create/copy/rebuild `.onemeet` files, `jvmMain`), `tools/MeetHistoryTool` (CLI). |
 | `:composeApp` | JVM (`desktop`) | `commonMain`: `ui/` (screens, edit dialogs, form components, theme), `edit/` (`MeetEditor`, `MeetStore`, `Forms`), `reports/` (`Report` model, `Reports` builders), `MeetSession`, `SampleMeet`, `BackupSettings`. `desktopMain`: `Main.kt` (window, File/Edit/Window/Help menus), `MeetController`, `RepositoryStore`, `RecentMeets`, `Backups`, `BackupSettingsStore`, `PdfReport`, `UserGuide`. |
 | `:userguide` | JVM | Markdown → static HTML user guide generator. Content in `userguide/content/`, theme in `userguide/theme/`. |
 
@@ -51,7 +51,7 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 ./gradlew :composeApp:packageDistributionForCurrentOS
 ./gradlew :composeApp:suggestRuntimeModules      # after adding any JVM dependency (see below)
 ./gradlew :data:generateCommonMainMeetDbSchema   # after adding a schema migration
-./gradlew :data:meetHistory --args="log /abs/path/meet.neomeet"   # change history: log | record <id> | show <n> | verify | restore <n|time> <out>
+./gradlew :data:meetHistory --args="log /abs/path/meet.onemeet"   # change history: log | record <id> | show <n> | verify | restore <n|time> <out>
 ./gradlew :userguide:buildUserGuide              # user guide → userguide/build/site (fails on broken links)
 # Re-render the app screenshots used by the guide (headless; absolute path required):
 ./gradlew :composeApp:desktopTest --tests '*Screenshots*' -Pscreenshots=$PWD/userguide/content/images/app
@@ -77,9 +77,9 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - Randomness, such as seeding tie-breaks by lot, is injected as a `Random` parameter so tests can pin it.
 - "No time" (NT) is a `null` `SwimTime`, never a sentinel value. Times are stored as integer hundredths.
 - IDs are `@JvmInline value class`es (`AthleteId`, `TeamId`, `EventId`, `EntryId`) wrapping strings.
-- Package root: `dev.neomeet`.
-- **The product is called One Meet** (it was Neo Meet). Identifiers keep the old name on purpose: the `dev.neomeet` package, the `.neomeet` extension and `application_id` "NEOM", the installer `packageName = "NeoMeet"` (it names the install folder and the per-user data folder `…/NeoMeet/Backups`), the bundle ID, preference nodes and the `NeoMeet Backups` second-folder name. Renaming any of these strands existing meets, backups or settings and needs a migration plan.
-- The product version lives in `gradle.properties` (`neomeet.version`). It's used for the installers, the guide footer and the app itself: the `generateBuildInfo` task writes `BuildInfo.VERSION` (commonMain, generated under `build/generated/buildInfo`). `-Pneomeet.version=…` overrides it everywhere; CI does that from a `v*` tag. MSI/DMG require MAJOR ≥ 1.
+- Package root: `dev.onemeet`.
+- **The product is called One Meet** (it was Neo Meet until December 2026; it had only run on the dev machine, so nothing was migrated). Every identifier uses the new name: the `dev.onemeet` package, the `.onemeet` extension, `application_id` "ONEM", the installer `OneMeet` and its data folders, the preference nodes `dev/onemeet/…`. The old name is left only in SQL comments inside the frozen schema snapshots `databases/<N>.db` (never edit them) and in the GitHub repository's name (`neo-meet`).
+- The product version lives in `gradle.properties` (`onemeet.version`). It's used for the installers, the guide footer and the app itself: the `generateBuildInfo` task writes `BuildInfo.VERSION` (commonMain, generated under `build/generated/buildInfo`). `-Ponemeet.version=…` overrides it everywhere; CI does that from a `v*` tag. MSI/DMG require MAJOR ≥ 1.
 - **Crash log**: `CrashLog` (desktop) installs a default uncaught-exception handler in `main` that appends to `crash.log` in the data folder's `Logs` (kept under 1 MB) and leaves a marker; the next start shows "One Meet closed unexpectedly" once. Not yet seen with a real crash on a display.
 - Help → About One Meet (`AboutDialog`, details from `aboutInfo` in `Main.kt`; macOS uses `Desktop.setAboutHandler`) shows it, with "Copy details" for support.
 - Commits: the repo has a repo-local git identity. Work so far has been committed straight to `main` and pushed to `origin` (`git@github.com:nezero/neo-meet.git`).
@@ -161,26 +161,26 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 
 ## Automatic backups (`composeApp/desktopMain/Backups.kt`)
 
-- `BackupStore` writes `VACUUM INTO` copies to the per-user app-data folder (`BackupStore.defaultRoot()`; not next to the meet, so a failed USB stick doesn't take the backups with it), one folder per meet (`<name>-<sha256 of path, 8 hex>`), files `<name> yyyy-MM-dd HH.mm.ss a<last action id>.neomeet`, newest 20 kept.
+- `BackupStore` writes `VACUUM INTO` copies to the per-user app-data folder (`BackupStore.defaultRoot()`; not next to the meet, so a failed USB stick doesn't take the backups with it), one folder per meet (`<name>-<sha256 of path, 8 hex>`), files `<name> yyyy-MM-dd HH.mm.ss a<last action id>.onemeet`, newest 20 kept.
 - "Changed since the last backup" = the newest backup's `a<id>` differs from `repository.lastBatchId()`; no other state is needed.
 - `MeetController` backs up after opening, in `closeMeet()`, and via `backupIfChanged()` which `Main` calls every `backupSettings.intervalMinutes` on the UI thread. Failures are reported once per failing streak (separately for the second folder). Restoring copies the backup to a **new** file and opens it; never overwrite the open meet.
-- **Backup settings** (`BackupSettings`: interval 1–60 min, keep 1–200, optional second folder) are per computer, stored in the OS preferences (`PreferencesBackupSettings`, node `dev/neomeet/backups`), edited in `BackupSettingsDialog` (File → Backup Settings). The second folder gets its own `BackupStore` rooted at `<folder>/NeoMeet Backups`, checked independently (so it catches up after being reconnected). **Never create the chosen folder itself**: if it's missing (USB unplugged), fail instead, or a mount-point path would silently become a local folder.
+- **Backup settings** (`BackupSettings`: interval 1–60 min, keep 1–200, optional second folder) are per computer, stored in the OS preferences (`PreferencesBackupSettings`, node `dev/onemeet/backups`), edited in `BackupSettingsDialog` (File → Backup Settings). The second folder gets its own `BackupStore` rooted at `<folder>/OneMeet Backups`, checked independently (so it catches up after being reconnected). **Never create the chosen folder itself**: if it's missing (USB unplugged), fail instead, or a mount-point path would silently become a local folder.
 - Tests must pass a temp-dir `BackupStore` (the controller's default is `null` = no backups) and an `InMemoryBackupSettings` (the default), so they never write to the real user folder or preferences (the preferences store's own test uses a throwaway node it removes).
 
 ## Open in two places (`MeetLock`, desktop)
 
-- While a meet is open the controller holds a `MeetLock`: the hidden file `.Name.neomeet.lock` next to the meet (who/when) with an OS `FileLock` on a byte at `Long.MAX_VALUE - 1`, so the text stays readable on Windows. **Never lock the `.neomeet` file itself**: SQLite does its own locking, and on POSIX closing any other descriptor of the file drops SQLite's locks.
+- While a meet is open the controller holds a `MeetLock`: the hidden file `.Name.onemeet.lock` next to the meet (who/when) with an OS `FileLock` on a byte at `Long.MAX_VALUE - 1`, so the text stays readable on Windows. **Never lock the `.onemeet` file itself**: SQLite does its own locking, and on POSIX closing any other descriptor of the file drops SQLite's locks.
 - `MeetController.open` sets `alreadyOpen` instead of opening when another copy holds the lock; `openAnyway`/`cancelOpen` resolve it. Reopening the open meet keeps its lock; Save As moves it. Crashes free the lock (the OS drops it) but may leave the file.
 - In one JVM, a second lock throws `OverlappingFileLockException`, treated as "held", so tests can use two controllers. `MeetLockTest` also holds the lock from a real second process (`LockHolder`).
 
 ## Persistence rules (`:data`)
 
-- One meet = one SQLite file (`*.neomeet`). Every write is committed immediately; there is no save step.
-- The file header carries `application_id` = `0x4E454F4D` ("NEOM") and `user_version` = schema version. `MeetFile.open` rejects foreign files, refuses newer versions, and backs up before migrating.
+- One meet = one SQLite file (`*.onemeet`). Every write is committed immediately; there is no save step.
+- The file header carries `application_id` = `0x4F4E454D` ("ONEM") and `user_version` = schema version. `MeetFile.open` rejects foreign files, refuses newer versions, and backs up before migrating.
 - The rollback journal (`journal_mode=DELETE`) and `synchronous=FULL` are deliberate. Don't switch to WAL: the meet must stay a single self-contained file that can be copied safely.
 - **Upserts use `INSERT … ON CONFLICT(id) DO UPDATE`, never `INSERT OR REPLACE`.** REPLACE deletes the row, which cascades and silently wipes child entries and results. A test guards this.
 - Enums are stored by their `name` with `CHECK (… IN (…))` constraints. **Renaming or adding an enum constant is a schema change** and needs a migration.
-- SQLDelight's generated row classes (`Team`, `Event`, `Entry`, `Result`, …) clash with core names. Import them with aliases (`import dev.neomeet.data.db.Team as TeamRow`).
+- SQLDelight's generated row classes (`Team`, `Event`, `Entry`, `Result`, …) clash with core names. Import them with aliases (`import dev.onemeet.data.db.Team as TeamRow`).
 - **Schema changes:** never edit `data/src/commonMain/sqldelight/databases/<N>.db`. Update the `.sq` CREATE statements, add `<N>.sqm`, run `generateCommonMainMeetDbSchema`, and commit the new `<N+1>.db`. `check` verifies the migration. Full steps are in README.
 - **Change history (binlog).** Every write method of `MeetRepository` records a `Change` (`data/.../history/Change.kt`) in `change_log`, inside the same transaction, grouped per outermost transaction into a `change_batch` with a time and description. Rules:
   - **All writes go through `MeetRepository` write methods.** Never write tables with raw SQL (except migrations), or the history and `verifyHistory()` stop matching.
@@ -199,7 +199,7 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 
 - The installer bundles a **trimmed Java runtime** listed in `nativeDistributions.modules(...)` in `composeApp/build.gradle.kts`. After adding any JVM dependency or using a new JDK API, run `suggestRuntimeModules` and update the list. A missing module only shows up as a crash in the *installed* app (e.g. `java.prefs` for `RecentMeets`, `java.sql` for SQLite).
 - To check without a display, run code against exactly the bundled modules:
-  `java --limit-modules "$(grep MODULES composeApp/build/compose/binaries/main/app/NeoMeet/lib/runtime/release | cut -d'"' -f2 | tr ' ' ',')" -cp "composeApp/build/compose/binaries/main/app/NeoMeet/lib/app/*:<your classes>" <Main>`
+  `java --limit-modules "$(grep MODULES composeApp/build/compose/binaries/main/app/OneMeet/lib/runtime/release | cut -d'"' -f2 | tr ' ' ',')" -cp "composeApp/build/compose/binaries/main/app/OneMeet/lib/app/*:<your classes>" <Main>`
 - Never change the Windows `upgradeUuid`. Windows uses it to upgrade installs in place.
 - `composeApp` has a single target. JVM-only APIs (anything from `:data`, `java.*`) belong in `desktopMain`, not `commonMain`.
 - Installers can only be built on their own OS.
@@ -226,7 +226,7 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - **Dates** are typed and shown in the `DateStyle` preference (`:core` `time/DateStyle`: ISO, MONTH_FIRST, DAY_FIRST; year-first text always parses; default from the computer's country in `OsAppPreferences`). It's global state like the theme: `DateSetting.style` (set by `Main`), read by `Problems.date` and the forms' `of(...)`, and `LocalDate.shown()` for display. **Never show a `LocalDate` with `toString()`** in the UI or reports; use `shown()`. Tests that change `DateSetting.style` must restore it. Date boxes use `DateField` (calendar button, tag `pick <label>`; picker OK is `pickDate`). Stored files and CSV imports keep ISO. `:core` can't see the setting, so its messages with dates take a formatter: `Schedule.warnings(…, date)`, `MeetProblem.describe(date)` (`message` stays ISO, used in test tags).
 - Keyed `LazyColumn`s also keep their place when an item is inserted **above** the first visible one (e.g. adding a prelim of event 1): it's just off-screen. The Events screen therefore scrolls to the selected event when the selection changes (a saved or bulk-added event is selected); an event added elsewhere (another window, or code in a test) isn't, so tests scroll with `performScrollToIndex(0)` (tag `eventList`).
 - New meets default to today, named after the file, with the course and lanes from the preferences (SCY, 8 by default; `MeetController.emptyMeet`).
-- **Preferences** (`AppPreferences`: `NameFormat`, `ThemeChoice`, default course and lanes, `DateStyle`) are per computer like backup settings: `OsAppPreferences` (node `dev/neomeet/preferences`) in `Main`, `InMemoryAppPreferences` by default (tests). File → Preferences (`PreferencesDialog`). The theme goes through the global `ThemeSetting.choice` that `NeoMeetTheme` reads; the name format through `MeetEditor.nameFormat` → `MeetSession(snapshot, nameFormat)`, so show athletes with `session.nameOf(athlete)` / `swimmerName`, not `sortName` (sort by `sortName` still). Change descriptions and messages keep `displayName`.
+- **Preferences** (`AppPreferences`: `NameFormat`, `ThemeChoice`, default course and lanes, `DateStyle`) are per computer like backup settings: `OsAppPreferences` (node `dev/onemeet/preferences`) in `Main`, `InMemoryAppPreferences` by default (tests). File → Preferences (`PreferencesDialog`). The theme goes through the global `ThemeSetting.choice` that `OneMeetTheme` reads; the name format through `MeetEditor.nameFormat` → `MeetSession(snapshot, nameFormat)`, so show athletes with `session.nameOf(athlete)` / `swimmerName`, not `sortName` (sort by `sortName` still). Change descriptions and messages keep `displayName`.
 - **Next meet**: `:core` `MeetTemplate.from` copies settings, events (official mark dropped), sessions, records and standards, moving dates by the start-date shift (an age-up of Dec 31 stays Dec 31); `MeetController.createFromTemplate`, `NextMeetDialog` (File → New Meet from This One).
 - "New meet", "Save As" and "Save Copy As" refuse to overwrite an existing file, even after the OS dialog confirmed the replace.
 - **Save As** (`MeetController.saveAs`) = `saveCopyAs` (VACUUM INTO) + `load` of the new file, so it reuses open's path: the old file gets a last backup in `closeMeet`, the new one its own backup folder, and both stay in recent. The old file is deliberately **not deleted**. Every window gets a new editor (they're keyed on the editor/file); `Main` keeps each window's screen in `shownScreen` (`App(initialScreen, onScreenChange)`) so the view doesn't jump. File dialogs start in the open meet's folder.

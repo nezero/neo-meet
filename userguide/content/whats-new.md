@@ -4,7 +4,7 @@
 
 The first preview of One Meet.
 
-- **Meet files.** Each meet is one `.neomeet` file that saves automatically as you work. You can open recent meets, save a copy at any time, rename or move the meet with **File → Save As…**, and double-click a meet file to open it. See [Meet files](meet-files.md).
+- **Meet files.** Each meet is one `.onemeet` file that saves automatically as you work. You can open recent meets, save a copy at any time, rename or move the meet with **File → Save As…**, and double-click a meet file to open it. See [Meet files](meet-files.md).
 - **Set up a whole meet.** Create an empty meet with **File → New Meet…**, then edit the meet setup and add, change and delete teams, athletes and events. Every change is saved to the meet file straight away. See [Setting up a meet](meet-setup.md).
 - **Undo and redo.** Every change can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>, including deletions, and deleting something shows an **Undo** button straight away. Undo is saved in the meet file, so it still works after closing and reopening the meet. See [Undo and backups](undo-backups.md).
 - **Automatic backups.** The open meet is backed up on this computer when it's opened, every few minutes while it changes, and when it's closed. **File → Backup Settings…** sets how often and how many, and can copy every backup to a second folder such as a USB stick. **File → Restore from Backup…** brings one back as a new file.

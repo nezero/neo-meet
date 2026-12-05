@@ -26,7 +26,7 @@ kotlin {
 sqldelight {
     databases {
         create("MeetDb") {
-            packageName.set("dev.neomeet.data.db")
+            packageName.set("dev.onemeet.data.db")
             dialect(libs.sqldelight.dialect)
             // Committed snapshots of every released schema version; migrations (.sqm) are verified against them.
             schemaOutputDirectory.set(file("src/commonMain/sqldelight/databases"))
@@ -36,11 +36,11 @@ sqldelight {
 }
 
 // Debugging aid: inspect, verify and rebuild a meet file from its change history.
-//   ./gradlew :data:meetHistory --args="log /path/to/meet.neomeet"
+//   ./gradlew :data:meetHistory --args="log /path/to/meet.onemeet"
 tasks.register<JavaExec>("meetHistory") {
     group = "one meet"
     description = "Inspect a meet file's change history (log, record, show, verify, restore). Use absolute paths."
     val main = kotlin.jvm().compilations.getByName("main")
     classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
-    mainClass.set("dev.neomeet.data.tools.MeetHistoryToolKt")
+    mainClass.set("dev.onemeet.data.tools.MeetHistoryToolKt")
 }

@@ -17,7 +17,7 @@ No internet connection is needed to install or run One Meet.
 
 ## Windows
 
-1. Double-click the `NeoMeet-<version>.msi` file.
+1. Double-click the `OneMeet-<version>.msi` file.
 2. Follow the installer. You can choose the install folder.
 3. Start **One Meet** from the Start menu.
 
@@ -27,7 +27,7 @@ One Meet installs for your user account only, so you **don't need administrator 
 
 ## macOS
 
-1. Open the `NeoMeet-<version>.dmg` file.
+1. Open the `OneMeet-<version>.dmg` file.
 2. Drag **One Meet** into the **Applications** folder.
 3. Start One Meet from Applications or Launchpad.
 
@@ -38,20 +38,20 @@ One Meet installs for your user account only, so you **don't need administrator 
 On Debian or Ubuntu, install the `.deb` package:
 
 ```
-sudo apt install ./neomeet_<version>_amd64.deb
+sudo apt install ./onemeet_<version>_amd64.deb
 ```
 
 On Fedora or openSUSE, install the `.rpm` package:
 
 ```
-sudo dnf install ./NeoMeet-<version>.x86_64.rpm
+sudo dnf install ./OneMeet-<version>.x86_64.rpm
 ```
 
 One Meet then appears in your applications menu.
 
 ## Opening meets by double-clicking
 
-The installer links `.neomeet` files to One Meet. Double-click a meet file in File Explorer, Finder or your file manager, and it opens in One Meet.
+The installer links `.onemeet` files to One Meet. Double-click a meet file in File Explorer, Finder or your file manager, and it opens in One Meet.
 
 ## Upgrading
 

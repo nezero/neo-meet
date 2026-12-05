@@ -1,0 +1,32 @@
+-- Version 1 → 2: add the change history (see ChangeLog.sq). Existing meets get a baseline batch
+-- when first opened (MeetFile.open).
+
+-- One row per user action (one transaction), e.g. "Delete athlete Ava Adams".
+CREATE TABLE change_batch (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    -- Unix time in milliseconds (UTC).
+    at INTEGER NOT NULL,
+    description TEXT NOT NULL,
+    -- Meet-file schema version the batch was written with.
+    schema_version INTEGER NOT NULL
+);
+
+-- Every write of a batch, in order. payload is the JSON of a dev.onemeet.data.history.Change.
+CREATE TABLE change_log (
+    seq INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    batch_id INTEGER NOT NULL REFERENCES change_batch (id),
+    op TEXT NOT NULL,
+    -- Id of the record written (team, athlete, event or entry id; NULL for the meet), for per-record history.
+    record_id TEXT,
+    payload TEXT NOT NULL
+);
+
+CREATE INDEX change_log_batch ON change_log (batch_id);
+CREATE INDEX change_log_record ON change_log (record_id);
+
+-- History is append-only.
+CREATE TRIGGER change_log_no_update BEFORE UPDATE ON change_log BEGIN SELECT RAISE(ABORT, 'Change history is append-only'); END;
+CREATE TRIGGER change_log_no_delete BEFORE DELETE ON change_log BEGIN SELECT RAISE(ABORT, 'Change history is append-only'); END;
+CREATE TRIGGER change_batch_no_update BEFORE UPDATE ON change_batch BEGIN SELECT RAISE(ABORT, 'Change history is append-only'); END;
+CREATE TRIGGER change_batch_no_delete BEFORE DELETE ON change_batch BEGIN SELECT RAISE(ABORT, 'Change history is append-only'); END;
+

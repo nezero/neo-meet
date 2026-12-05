@@ -16,7 +16,7 @@ Type any words in any order: `girls free 100` finds Girls 11-12 100 Yard Freesty
 
 ## Several windows
 
-To see two screens at once, for example the **Events** screen on one monitor and **Athletes** on another, choose **Window → New Window** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>). The new window shows the same meet, and its title has a number, such as **Spring Invitational.neomeet (2) — One Meet**.
+To see two screens at once, for example the **Events** screen on one monitor and **Athletes** on another, choose **Window → New Window** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>). The new window shows the same meet, and its title has a number, such as **Spring Invitational.onemeet (2) — One Meet**.
 
 - A change made in one window shows up in the others straight away.
 - **Edit → Undo** in any window undoes the meet's last change, whichever window it was made in. The **Undo** button that appears after a deletion only undoes that deletion, and does nothing once something else has changed since.
@@ -57,7 +57,7 @@ When no meet is open, the welcome screen offers:
 
 
 - **New meet…** to create an empty meet (see [Setting up a meet](meet-setup.md)),
-- **Open meet…** to choose a `.neomeet` file,
+- **Open meet…** to choose a `.onemeet` file,
 - **Try One Meet with sample data…** to create a practice meet (see [Your first meet](first-meet.md)),
 - **Recent meets**, your last eight meets with the folder each one is in.
 

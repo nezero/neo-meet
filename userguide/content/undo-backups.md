@@ -50,9 +50,9 @@ Backups are kept **on this computer**, not next to the meet file. If the meet is
 
 | Computer | Backups folder |
 |---|---|
-| Windows | `%LOCALAPPDATA%\NeoMeet\Backups` (usually `C:\Users\you\AppData\Local\NeoMeet\Backups`) |
-| macOS | `~/Library/Application Support/NeoMeet/Backups` |
-| Linux | `~/.local/share/NeoMeet/backups` |
+| Windows | `%LOCALAPPDATA%\OneMeet\Backups` (usually `C:\Users\you\AppData\Local\OneMeet\Backups`) |
+| macOS | `~/Library/Application Support/OneMeet/Backups` |
+| Linux | `~/.local/share/OneMeet/backups` |
 
 Each meet has its own folder inside, named after the meet file. To open it, choose **File → Open Backups Folder**.
 
@@ -74,11 +74,11 @@ Choose **File → Backup Settings…** to change how backups are made. The setti
 
 Backups on this computer are lost if the laptop itself fails or is stolen. A second backup folder on a USB stick, an external drive or a network drive protects against that.
 
-When you choose a second folder, One Meet creates a folder called **NeoMeet Backups** inside it, and saves each backup there as well as on this computer.
+When you choose a second folder, One Meet creates a folder called **OneMeet Backups** inside it, and saves each backup there as well as on this computer.
 
 - If the drive isn't connected, One Meet tells you once and carries on making backups on this computer. When the drive is back, the next check (within the backup interval) catches it up with the latest backup, even if nothing has changed since.
 - Backups in the second folder are listed in **File → Restore from Backup…** too, marked "second backup folder".
-- On another computer, open a backup straight from the **NeoMeet Backups** folder with **File → Open…** (copy it somewhere else first, see the tip below).
+- On another computer, open a backup straight from the **OneMeet Backups** folder with **File → Open…** (copy it somewhere else first, see the tip below).
 
 > **Tip:** Use a different drive from the one the meet file is on. If the meet file is on the USB stick, a second folder on the same stick doesn't add much.
 

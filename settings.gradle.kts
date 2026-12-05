@@ -1,4 +1,4 @@
-rootProject.name = "neo-meet"
+rootProject.name = "one-meet"
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 

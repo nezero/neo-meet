@@ -14,7 +14,7 @@ The details are in a log file, `crash.log`, in One Meet's data folder (the messa
 
 ## "… is not a One Meet file"
 
-The file you tried to open isn't a One Meet meet. It might be a different kind of file renamed to `.neomeet`, a file from another program, or a damaged copy.
+The file you tried to open isn't a One Meet meet. It might be a different kind of file renamed to `.onemeet`, a file from another program, or a damaged copy.
 
 - Check that you picked the right file.
 - If a copy came from a USB stick or a download, copy it again. It may not have copied completely.

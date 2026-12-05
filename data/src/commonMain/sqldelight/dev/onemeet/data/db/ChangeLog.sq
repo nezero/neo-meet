@@ -1,0 +1,66 @@
+-- The meet's change history (a logical "binlog"). Every write made through MeetRepository is
+-- recorded here in the same transaction as the write itself, so data and history never disagree.
+-- Replaying change_log in seq order onto an empty meet rebuilds the meet at any point in time.
+
+-- One row per user action (one transaction), e.g. "Delete athlete Ava Adams".
+CREATE TABLE change_batch (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    -- Unix time in milliseconds (UTC).
+    at INTEGER NOT NULL,
+    description TEXT NOT NULL,
+    -- Meet-file schema version the batch was written with.
+    schema_version INTEGER NOT NULL,
+    -- Added in schema 12: where the action was made, e.g. "One Meet 1.2.0 on LAPTOP-7"; NULL if unknown.
+    origin TEXT
+);
+
+-- Every write of a batch, in order. payload is the JSON of a dev.onemeet.data.history.Change.
+CREATE TABLE change_log (
+    seq INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    batch_id INTEGER NOT NULL REFERENCES change_batch (id),
+    op TEXT NOT NULL,
+    -- Id of the record written (team, athlete, event or entry id; NULL for the meet), for per-record history.
+    record_id TEXT,
+    payload TEXT NOT NULL
+);
+
+CREATE INDEX change_log_batch ON change_log (batch_id);
+CREATE INDEX change_log_record ON change_log (record_id);
+
+-- History is append-only.
+CREATE TRIGGER change_log_no_update BEFORE UPDATE ON change_log BEGIN SELECT RAISE(ABORT, 'Change history is append-only'); END;
+CREATE TRIGGER change_log_no_delete BEFORE DELETE ON change_log BEGIN SELECT RAISE(ABORT, 'Change history is append-only'); END;
+CREATE TRIGGER change_batch_no_update BEFORE UPDATE ON change_batch BEGIN SELECT RAISE(ABORT, 'Change history is append-only'); END;
+CREATE TRIGGER change_batch_no_delete BEFORE DELETE ON change_batch BEGIN SELECT RAISE(ABORT, 'Change history is append-only'); END;
+
+insertBatch:
+INSERT INTO change_batch (at, description, schema_version, origin) VALUES (?, ?, ?, ?);
+
+insertChange:
+INSERT INTO change_log (batch_id, op, record_id, payload) VALUES (?, ?, ?, ?);
+
+lastInsertRowId:
+SELECT last_insert_rowid();
+
+batches:
+SELECT b.id, b.at, b.description, b.schema_version, b.origin, count(c.seq) AS changes
+FROM change_batch b LEFT JOIN change_log c ON c.batch_id = b.id
+GROUP BY b.id ORDER BY b.id;
+
+changesUpTo:
+SELECT * FROM change_log WHERE batch_id <= :lastBatch ORDER BY seq;
+
+changesOfBatch:
+SELECT * FROM change_log WHERE batch_id = ? ORDER BY seq;
+
+changesForRecord:
+SELECT * FROM change_log WHERE record_id = ? ORDER BY seq;
+
+lastBatchAtOrBefore:
+SELECT max(id) AS last_id FROM change_batch WHERE at <= ?;
+
+lastBatchId:
+SELECT max(id) AS last_id FROM change_batch;
+
+countBatches:
+SELECT count(*) FROM change_batch;
