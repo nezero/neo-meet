@@ -59,8 +59,8 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 
 - A JDK 17+ is required. If `java` isn't found, point `JAVA_HOME` at a JDK. There may be no system JDK on the dev machine.
 - The dev machine may have no display (`DISPLAY` unset), so `:composeApp:run` can't be used there. Compose UI tests and screenshots **do** work headless (see "Editing and UI tests" below), so check UI changes that way. Native things (menus, file dialogs, the window itself) can't be checked headless; say so when they change.
-- GitHub Actions is **manual-only** (`workflow_dispatch`). Builds and tests are run locally. Run `./gradlew check` before every commit.
-- **Releasing:** tag `vX.Y.Z` on main, push the tag, then run the CI workflow on that tag (Actions → CI → Run workflow → pick the tag). The installers get version X.Y.Z, and the `release` job publishes a GitHub Release with them attached. Not yet run for real.
+- GitHub Actions is **manual-only** (`workflow_dispatch`). Builds and tests are run locally. Run `./gradlew check` before every commit. Run workflow asks for **platform** (`all`, one of `windows-x64`/`macos-arm64`/`macos-x64`/`linux-x64`, or `none (tests only)`) and **tests** (run `check` first; off = package straight away). The `plan` job turns the choice into the `package` matrix (`fromJSON`); the macOS Intel runner is `macos-15-intel` (`macos-13` was retired).
+- **Releasing:** tag `vX.Y.Z` on main, push the tag, then run the CI workflow on that tag (Actions → CI → Run workflow → pick the tag). The installers get version X.Y.Z, and the `release` job publishes a GitHub Release with them attached. It only runs with platform `all`, so a release always has every installer. Not yet run for real.
 
 ### Checking the real app (when there is a display)
 

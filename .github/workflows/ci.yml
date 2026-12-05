@@ -6,9 +6,52 @@ name: CI
 #   pull_request:
 on:
   workflow_dispatch: # manual runs only (Actions tab → CI → Run workflow)
+    inputs:
+      platform:
+        description: Which installers to build
+        type: choice
+        default: all
+        options:
+          - all
+          - windows-x64
+          - macos-arm64
+          - macos-x64
+          - linux-x64
+          - none (tests only)
+      tests:
+        description: Run ./gradlew check first
+        type: boolean
+        default: true
 
 jobs:
+  # Turns the platform choice into the package job's matrix.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+      any: ${{ steps.pick.outputs.any }}
+    steps:
+      - id: pick
+        env:
+          PLATFORM: ${{ inputs.platform || 'all' }}
+        run: |
+          ALL='[
+            {"os":"windows-latest","name":"windows-x64"},
+            {"os":"macos-latest","name":"macos-arm64"},
+            {"os":"macos-15-intel","name":"macos-x64"},
+            {"os":"ubuntu-latest","name":"linux-x64"}
+          ]'
+          case "$PLATFORM" in
+            all) PICKED="$ALL" ;;
+            none*) PICKED='[]' ;;
+            *) PICKED=$(jq -c --arg n "$PLATFORM" 'map(select(.name == $n))' <<< "$ALL") ;;
+          esac
+          echo "matrix={\"include\":$(jq -c . <<< "$PICKED")}" >> "$GITHUB_OUTPUT"
+          echo "any=$(jq 'length > 0' <<< "$PICKED")" >> "$GITHUB_OUTPUT"
+          echo "Packaging: $(jq -r 'map(.name) | join(", ")' <<< "$PICKED")"
+
   check:
+    if: ${{ inputs.tests != false }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,19 +65,12 @@ jobs:
 
   # Installers can only be built on their own OS, so package on each one.
   package:
-    needs: check
+    needs: [plan, check]
+    # Runs after the tests pass, or straight away when they were switched off.
+    if: ${{ !cancelled() && needs.plan.outputs.any == 'true' && (needs.check.result == 'success' || needs.check.result == 'skipped') }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            name: windows-x64
-          - os: macos-latest
-            name: macos-arm64
-          - os: macos-13
-            name: macos-x64
-          - os: ubuntu-latest
-            name: linux-x64
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -57,10 +93,11 @@ jobs:
           if-no-files-found: error
 
   # On a v* tag (run the workflow on the tag, or re-enable the tag trigger above), publish a GitHub
-  # Release named after the tag with every installer attached. On branches this job is skipped.
+  # Release named after the tag with every installer attached. Skipped on branches, and when only
+  # some platforms were built (a release needs all of them).
   release:
     needs: package
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: ${{ !cancelled() && needs.package.result == 'success' && startsWith(github.ref, 'refs/tags/v') && (inputs.platform || 'all') == 'all' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
