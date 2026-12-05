@@ -11,7 +11,7 @@ Coaches usually send their entries as a file from Hy-Tek Team Manager (or anothe
 
 ## Import a file
 
-1. Set up the meet's events first (see [Setting up a meet](meet-setup.md#events)). Entries are matched to events that are already in the meet.
+1. Set up the meet's events first (see [Setting up a meet](meet-setup.md#events), or [import them from Hy-Tek Meet Manager](meet-setup.md#importing-events-from-hy-tek-meet-manager)). Entries are matched to events that are already in the meet.
 2. Choose **File → Import Entries…** (<kbd>Ctrl</kbd>+<kbd>I</kbd>) and pick the file.
 3. Neo Meet shows what the file would change before saving anything:
 

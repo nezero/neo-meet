@@ -312,6 +312,17 @@ class MeetEditor(
 
     // --- Importing ------------------------------------------------------------------------------
 
+    /** Adds the events of an event schedule (see [EventImport.plan]) as one undoable action. */
+    fun importEvents(plan: EventImportPlan): String? {
+        refresh()
+        if (plan.isEmpty) return null
+        val taken = session.events.map { it.number to it.round }.toSet()
+        plan.newEvents.firstOrNull { (it.number to it.round) in taken }?.let { return "Event ${it.number} (${it.round.label}) already exists" }
+        return write("Import ${plural(plan.newEvents.size, "event")} from ${plan.source}") {
+            plan.newEvents.forEach(store::saveEvent)
+        }
+    }
+
     /** Applies an entry-file import (see [EntryImport.plan]) as one undoable action. */
     fun importEntries(plan: ImportPlan): String? {
         refresh()

@@ -18,7 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import dev.neomeet.app.edit.EventImportPlan
 import dev.neomeet.app.edit.ImportPlan
+import dev.neomeet.core.model.Course
+import dev.neomeet.core.model.Round
 
 /** Shows what importing an entry file will change, before anything is saved. */
 @Composable
@@ -56,5 +59,43 @@ fun ImportDialog(plan: ImportPlan, onImport: () -> Unit, onDismiss: () -> Unit) 
         },
         confirmButton = { Button(onClick = onImport, enabled = !plan.isEmpty, modifier = Modifier.testTag("import")) { Text("Import") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Shows the events an event schedule file will add, before anything is saved. */
+@Composable
+fun EventImportDialog(plan: EventImportPlan, course: Course, onImport: () -> Unit, onDismiss: () -> Unit) {
+    OpenDialogs.Track()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Import events from ${plan.source}") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (plan.isEmpty) {
+                    Text("There are no new events to import.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Text("New events: ${plan.newEvents.size}", Modifier.testTag("importSummary"))
+                    ScrollingText(plan.newEvents.joinToString("\n") { e -> "#${e.number}  ${e.title(course)}" + if (e.round == Round.TIMED_FINAL) "" else " (${e.round.label})" }, "importEvents")
+                }
+                plan.notes.forEach { Text(it, Modifier.testTag("importNote"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary) }
+                if (plan.skipped.isNotEmpty()) {
+                    Text("Not imported (${plan.skipped.size}):", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
+                    ScrollingText(plan.skipped.joinToString("\n"), "importSkipped")
+                }
+            }
+        },
+        confirmButton = { Button(onClick = onImport, enabled = !plan.isEmpty, modifier = Modifier.testTag("import")) { Text("Import") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun ScrollingText(text: String, tag: String) {
+    Text(
+        text,
+        Modifier.fillMaxWidth().heightIn(max = 220.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
+            .verticalScroll(rememberScrollState()).padding(8.dp).testTag(tag),
+        style = MaterialTheme.typography.bodySmall,
     )
 }

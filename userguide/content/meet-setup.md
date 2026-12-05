@@ -210,6 +210,34 @@ In metre pools the 500, 1000 and 1650 free become the 400, 800 and 1500, and in 
 
 The line at the bottom says how many events will be created and how they're numbered. Events the meet already has (same gender, ages, distance, stroke and round) are left out and don't use up a number. The whole set is one change, so a single <kbd>Ctrl</kbd>+<kbd>Z</kbd> removes it again.
 
+### Importing events from Hy-Tek Meet Manager
+
+If the meet was set up in Hy-Tek Meet Manager, bring its events across instead of typing them:
+
+1. In Meet Manager, choose **Set-up → Timing Console Interface**, pick **Generic Network File Sharing**, and download the event setups. Meet Manager writes a file called `generic.sch` in its database folder.
+2. In Neo Meet, set the meet's course first (see [Meet setup](#meet-setup)), then choose **File → Import Events…** and pick the `.sch` file.
+3. Neo Meet lists the events it will add, with anything it can't add and why:
+
+   ![The events a generic.sch file will add](images/app/event-import-dialog.png)
+
+4. Click **Import**. It's one change, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> removes them all again.
+
+What comes across:
+
+- Each event keeps its **number**, gender (`X` in the file is mixed), distance, stroke, and whether it's a relay.
+- **Age groups:** Meet Manager usually leaves the file's age columns empty, so Neo Meet reads the age group from the event's name: `12-13`, `16+`, `10 & Under`, `15 & Over`. An event whose name has no age group is open.
+- **Prelims and finals:** an event listed for prelims becomes a prelim and a final with the same number. Every other event is a timed final.
+- **Relays** always have four swimmers in Neo Meet. A relay named for more, like `8x50M Free`, is added as a four-swimmer relay of the same total distance, and the list says so.
+
+Some things aren't brought across:
+
+- **Event numbers already in the meet** are skipped, so importing the file twice adds nothing.
+- **Distances that don't fit the pool** (a 25 in a 50 m pool) are skipped.
+- **The course** isn't in the file. If the event names say another course (for example `SC Meter` in a yards meet), the list warns you. Distances are added as they are either way.
+- **Sessions, seeding rules and qualifying times** aren't in the file. Arrange the events into sessions afterwards.
+
+> **Note:** Hy-Tek doesn't publish the layout of `generic.sch`. Neo Meet reads it the way Meet Manager wrote it in the files tried so far, so check the list before clicking **Import**.
+
 ## Sessions
 
 A session is a block of the meet with its own warm-up and start time, such as **Saturday Morning**. Each session holds its events in the order they're swum. Add your events first, then arrange them into sessions on the **Sessions** screen.

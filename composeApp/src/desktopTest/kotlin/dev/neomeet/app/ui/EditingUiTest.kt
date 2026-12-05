@@ -932,6 +932,28 @@ class ImportDialogTest {
 }
 
 @OptIn(ExperimentalTestApi::class)
+class EventImportDialogTest {
+    @Test fun showsTheEventsToAdd() = runComposeUiTest {
+        val meet = dev.neomeet.core.model.Meet("T", kotlinx.datetime.LocalDate(2026, 12, 5), course = dev.neomeet.core.model.Course.SCY, pool = dev.neomeet.core.model.PoolConfig(8))
+        val sch = dev.neomeet.core.io.HytekSchedule.read(
+            "1;Female 9-10 50 SC Meter Freestyle;1;F;0;109;50;A;I;F\n2;Open / Male 9-10 50 SC Meter Freestyle;1;M;0;109;50;A;I;F\n2;Again;1;M;0;109;50;A;I;F\n",
+        )
+        var n = 0
+        val plan = dev.neomeet.app.edit.EventImport.plan(dev.neomeet.app.MeetSession(dev.neomeet.core.model.MeetSnapshot(meet)), sch, "generic.sch") { "e${++n}" }
+        var imported = false
+        setContent { dev.neomeet.app.ui.EventImportDialog(plan, meet.course, onImport = { imported = true }, onDismiss = {}) }
+        onNodeWithTag("importSummary").assertTextEquals("New events: 2")
+        onNodeWithTag("importEvents").assertTextEquals("#1  Girls 9-10 50 Yard Freestyle\n#2  Boys 9-10 50 Yard Freestyle")
+        onNodeWithTag("importSkipped").assertTextEquals("Event 2 Again: the file has this event twice")
+        onNodeWithTag("importNote").assertTextEquals(
+            "The event names in the file are for SCM, but this meet is SCY. Distances are added as they are; change the meet's course in Edit meet if it's wrong.",
+        )
+        onNodeWithTag("import").performClick()
+        assertTrue(imported)
+    }
+}
+
+@OptIn(ExperimentalTestApi::class)
 class PreferencesDialogTest {
     @Test fun choosesAndSavesPreferences() = runComposeUiTest {
         var saved: dev.neomeet.app.AppPreferences? = null

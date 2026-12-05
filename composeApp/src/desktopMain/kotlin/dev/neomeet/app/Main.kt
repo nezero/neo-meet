@@ -164,6 +164,19 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             }
         }
 
+        var importingEvents by remember { mutableStateOf<dev.neomeet.app.edit.EventImportPlan?>(null) }
+        fun importEventsDialog() {
+            val current = controller.editor ?: return
+            val path = chooseFile(window, "Import Events", meetFolder, listOf("sch")) ?: return
+            try {
+                val text = String(java.nio.file.Files.readAllBytes(path), java.nio.charset.StandardCharsets.ISO_8859_1)
+                val file = dev.neomeet.core.io.HytekSchedule.read(text)
+                importingEvents = dev.neomeet.app.edit.EventImport.plan(current.session, file, path.name) { dev.neomeet.app.edit.randomId() }
+            } catch (e: Exception) {
+                controller.reportError("Couldn't read ${path.name}: ${e.message ?: e::class.simpleName}")
+            }
+        }
+
         val editor = if (number == 1) controller.editor else remember(controller.file) { controller.newEditor() }
         // Undo/redo shortcuts must not change the meet underneath an open dialog (in any window).
         val canEdit = editor != null && !OpenDialogs.any && controller.error == null && controller.alreadyOpen == null && restoring == null
@@ -176,6 +189,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 ed.redoDescription?.let { add(dev.neomeet.app.ui.Command("Redo $it", "Edit", if (isWindows) "Ctrl+Y" else "$mod+Shift+Z") { ed.redo()?.let(controller::reportError) }) }
             }
             add(dev.neomeet.app.ui.Command("Import entries…", "File", "$mod+I", "hy3 cl2 sdif team manager") { importDialog() })
+            add(dev.neomeet.app.ui.Command("Import events…", "File", keywords = "sch hy-tek meet manager timing console event list schedule set up") { importEventsDialog() })
             add(dev.neomeet.app.ui.Command("Print or save…", "File", "$mod+P", "heat sheet psych results lane timer scores report pdf html web page csv spreadsheet export") { printing = true })
             add(dev.neomeet.app.ui.Command("Save as…", "File", "$mod+Shift+S", "rename move") {
                 chooseMeetFile(window, "Save As", save = true, suggestedName = controller.file?.path?.name, folder = meetFolder)?.let(controller::saveAs)
@@ -211,6 +225,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 }
                 Separator()
                 Item("Import Entries…", shortcut = shortcut(Key.I), enabled = controller.file != null, onClick = ::importDialog)
+                Item("Import Events…", enabled = controller.file != null, onClick = ::importEventsDialog)
                 Item("Print or Save…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printing = true }
                 Separator()
                 Item("Change History…", enabled = controller.file != null) { showingHistory = true }
@@ -353,6 +368,20 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                         editor?.importEntries(plan)?.let(controller::reportError)
                     },
                     onDismiss = { importing = null },
+                )
+            }
+        }
+
+        importingEvents?.let { plan ->
+            NeoMeetTheme {
+                dev.neomeet.app.ui.EventImportDialog(
+                    plan,
+                    course = editor?.session?.meet?.course ?: dev.neomeet.core.model.Course.SCY,
+                    onImport = {
+                        importingEvents = null
+                        editor?.importEvents(plan)?.let(controller::reportError)
+                    },
+                    onDismiss = { importingEvents = null },
                 )
             }
         }
@@ -513,6 +542,17 @@ private fun chooseImportFile(parent: Frame, folder: Path?): Path? {
     folder?.let { dialog.directory = it.toString() }
     dialog.setFilenameFilter { _, name -> EntryFileLoader.extensions.any { name.endsWith(".$it", ignoreCase = true) } }
     dialog.file = EntryFileLoader.extensions.joinToString(";") { "*.$it" } // the filter is ignored on Windows
+    dialog.isVisible = true
+    val name = dialog.file ?: return null
+    return Path.of(dialog.directory, name)
+}
+
+/** Native open dialog for files with one of [extensions]. Returns `null` if cancelled. */
+private fun chooseFile(parent: Frame, title: String, folder: Path?, extensions: List<String>): Path? {
+    val dialog = FileDialog(parent, title, FileDialog.LOAD)
+    folder?.let { dialog.directory = it.toString() }
+    dialog.setFilenameFilter { _, name -> extensions.any { name.endsWith(".$it", ignoreCase = true) } }
+    dialog.file = extensions.joinToString(";") { "*.$it" } // the filter is ignored on Windows
     dialog.isVisible = true
     val name = dialog.file ?: return null
     return Path.of(dialog.directory, name)

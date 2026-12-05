@@ -137,6 +137,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P0** Entry editor per event: add / edit / remove individual and relay entries, eligible-athlete picker, live eligibility warnings (warn, don't block)
 - [x] **P0** Entry grid: fast keyboard entry of athletes × events with live validation (Athletes → Entry grid: one swimmer at a time, a seed-time box per event)
 - [x] **P0** Import entries from Hy-Tek Team Manager files (`.hy3`, `.cl2`/SDIF, `.zip` entry bundles): File → Import Entries; matching, update on re-import
+- [x] **P1** Import events from Hy-Tek Meet Manager's timing-console event list (`generic.sch`): File → Import Events (`HytekSchedule`, `EventImport`); age groups from the names; tested on two real files
 - [ ] **P1** Check the importers against real Team Manager / SDIF exports (built from the SDIF v3 spec and the hytek-parser layouts; no real files tested yet)
 - [x] **P0** Scratches (before seeding, and deck scratches after seeding): Scratch/Unscratch on entries, SCR on the Run screen
 - [ ] **P2** "Scratch rule" penalties (missed check-in/declared false start bars an athlete from later events)

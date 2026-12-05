@@ -248,6 +248,19 @@ class Screenshots {
         }
     }
 
+    @Test fun eventImportDialog() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            val meet = dev.neomeet.core.model.Meet("Winter Invitational", kotlinx.datetime.LocalDate(2026, 12, 5), course = dev.neomeet.core.model.Course.SCM, pool = dev.neomeet.core.model.PoolConfig(8))
+            val text = String(javaClass.getResourceAsStream("/schedules/generic_relays_named.sch")!!.readBytes(), Charsets.ISO_8859_1)
+            var n = 0
+            val plan = dev.neomeet.app.edit.EventImport.plan(dev.neomeet.app.MeetSession(dev.neomeet.core.model.MeetSnapshot(meet)), dev.neomeet.core.io.HytekSchedule.read(text), "generic.sch") { "e${++n}" }
+            setContent { NeoMeetTheme { EventImportDialog(plan, meet.course, {}, {}) } }
+            shot(out, "event-import-dialog")
+        }
+    }
+
     /** First pages of a results report and a lane timer sheet, with event 1 seeded and swum. */
     @Test fun resultsAndLaneSheetPages() {
         val out = dir ?: return
