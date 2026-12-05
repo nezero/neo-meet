@@ -13,7 +13,7 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
- * Writes errors Neo Meet couldn't handle to `crash.log` in its data folder, so they can be sent to
+ * Writes errors One Meet couldn't handle to `crash.log` in its data folder, so they can be sent to
  * support, and remembers that the last run ended in one so the next start can say so.
  */
 class CrashLog(val folder: Path, private val now: () -> LocalDateTime = LocalDateTime::now) {
@@ -26,7 +26,7 @@ class CrashLog(val folder: Path, private val now: () -> LocalDateTime = LocalDat
             folder.createDirectories()
             val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
             val report = buildString {
-                appendLine("=== ${now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))} · Neo Meet ${BuildInfo.VERSION}")
+                appendLine("=== ${now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))} · One Meet ${BuildInfo.VERSION}")
                 appendLine("${System.getProperty("os.name")} ${System.getProperty("os.version")} (${System.getProperty("os.arch")}), Java ${System.getProperty("java.version")}, thread $thread")
                 append(trace)
             }

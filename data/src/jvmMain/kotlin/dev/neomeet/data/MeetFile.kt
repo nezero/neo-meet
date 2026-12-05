@@ -20,9 +20,9 @@ sealed class MeetFileException(message: String, cause: Throwable? = null) : Exce
     class NotFound(path: Path) : MeetFileException("Meet file not found: $path")
     class AlreadyExists(path: Path) : MeetFileException("A file already exists at $path")
     class NotAMeetFile(path: Path, cause: Throwable? = null) :
-        MeetFileException("${path.name} is not a Neo Meet file", cause)
+        MeetFileException("${path.name} is not a One Meet file", cause)
     class TooNew(path: Path, val fileVersion: Long, val supportedVersion: Long) :
-        MeetFileException("${path.name} was saved by a newer version of Neo Meet (file format $fileVersion, this app supports $supportedVersion). Please update Neo Meet.")
+        MeetFileException("${path.name} was saved by a newer version of One Meet (file format $fileVersion, this app supports $supportedVersion). Please update One Meet.")
 }
 
 /**

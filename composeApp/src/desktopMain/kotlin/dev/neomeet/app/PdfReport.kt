@@ -81,7 +81,7 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
         (report.blocks.singleOrNull() as? Block.Labels)?.let { labels ->
             drawLabels(doc, labels.labels)
             doc.documentInformation.title = "${report.meetName} – ${report.title}"
-            doc.documentInformation.creator = "Neo Meet"
+            doc.documentInformation.creator = "One Meet"
             return doc
         }
         val pages = paginate(report.blocks)
@@ -95,7 +95,7 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
                 }
             }
             doc.documentInformation.title = "${report.meetName} – ${report.title}"
-            doc.documentInformation.creator = "Neo Meet"
+            doc.documentInformation.creator = "One Meet"
         } catch (e: Throwable) {
             doc.close()
             throw e
@@ -245,7 +245,7 @@ class PdfReport(private val pageSize: PDRectangle = defaultPageSize()) {
         line(out, top - headerHeight + 4f)
         val bottom = margin
         line(out, bottom + footerHeight - 8f)
-        text(out, regular, 8f, "Neo Meet", left, bottom + 2f, 100f)
+        text(out, regular, 8f, "One Meet", left, bottom + 2f, 100f)
         textRight(out, regular, 8f, "Page $page of $pages", right, bottom + 2f)
     }
 

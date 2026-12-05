@@ -22,7 +22,7 @@ class CrashLogTest {
         assertNull(log.takeUnseen())
         log.record(IllegalStateException("boom"), "AWT-EventQueue-0")
         val report = log.takeUnseen()!!
-        assertTrue(report.startsWith("=== 2026-12-12 09:14:02 · Neo Meet ${BuildInfo.VERSION}"), report)
+        assertTrue(report.startsWith("=== 2026-12-12 09:14:02 · One Meet ${BuildInfo.VERSION}"), report)
         assertTrue("thread AWT-EventQueue-0" in report && "IllegalStateException: boom" in report)
         assertNull(log.takeUnseen(), "shown once")
         log.record(RuntimeException("again"), "main")

@@ -6,7 +6,7 @@ index.md | Welcome
 installing.md
 first-meet.md
 
-# Using Neo Meet
+# Using One Meet
 meet-files.md
 main-window.md
 meet-setup.md

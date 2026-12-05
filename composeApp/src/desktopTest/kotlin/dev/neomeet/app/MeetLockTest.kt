@@ -16,7 +16,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Holds a meet's lock in a separate process, like a second copy of Neo Meet, until its input closes. */
+/** Holds a meet's lock in a separate process, like a second copy of One Meet, until its input closes. */
 object LockHolder {
     @JvmStatic fun main(args: Array<String>) {
         val result = MeetLock.acquire(Path.of(args[0]), LocalDateTime.of(2026, 12, 12, 9, 14))
@@ -66,11 +66,11 @@ class MeetLockTest {
     @Test fun holderDescriptions() {
         assertEquals("on LAPTOP-7 (coach), since 2026-12-12 09:14", MeetLock.Holder("LAPTOP-7", "coach", "2026-12-12 09:14").describe())
         assertEquals("on LAPTOP-7", MeetLock.Holder("LAPTOP-7", null, null).describe())
-        assertEquals("in another copy of Neo Meet", MeetLock.Holder(null, null, null).describe())
+        assertEquals("in another copy of One Meet", MeetLock.Holder(null, null, null).describe())
     }
 }
 
-/** Two controllers stand for two copies of Neo Meet. */
+/** Two controllers stand for two copies of One Meet. */
 @OptIn(kotlin.io.path.ExperimentalPathApi::class)
 class AlreadyOpenTest {
     private val dir: Path = createTempDirectory("neomeet-open-twice")

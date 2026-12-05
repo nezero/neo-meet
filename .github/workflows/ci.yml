@@ -72,7 +72,7 @@ jobs:
         run: find installers -type f
       - uses: softprops/action-gh-release@v2
         with:
-          name: Neo Meet ${{ github.ref_name }}
+          name: One Meet ${{ github.ref_name }}
           files: installers/**/*
           fail_on_unmatched_files: true
           generate_release_notes: true

@@ -1,10 +1,10 @@
-# Neo Meet
+# One Meet
 
 A fast, lightweight and easy-to-use swim meet manager. It covers the job Hy-Tek Meet Manager does:
 meet setup, entries, seeding, running the meet, scoring, reports and results exchange. It is written
 in Kotlin with Compose Multiplatform.
 
-Neo Meet is a **desktop app**. It installs on any Windows, macOS or Linux laptop with a bundled Java
+One Meet is a **desktop app**. It installs on any Windows, macOS or Linux laptop with a bundled Java
 runtime (no separate Java install) and runs fully offline. Mobile is not a goal for now.
 
 See [TODO.md](TODO.md) for the feature roadmap. The end-user guide is written in `userguide/content/`.

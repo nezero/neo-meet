@@ -1,6 +1,6 @@
 # Heat sheets and seeding
 
-Seeding puts swimmers into heats and lanes based on their entry (seed) times. Neo Meet follows the standard rules used in competitive swimming. To see it, go to the **Events** screen, select an event and click the **Heat sheet** tab. To print the whole meet's heat sheet or save it as a PDF, see [Printing and PDFs](printing.md).
+Seeding puts swimmers into heats and lanes based on their entry (seed) times. One Meet follows the standard rules used in competitive swimming. To see it, go to the **Events** screen, select an event and click the **Heat sheet** tab. To print the whole meet's heat sheet or save it as a PDF, see [Printing and PDFs](printing.md).
 
 ## Reading a heat sheet
 
@@ -99,7 +99,7 @@ Within each heat, the fastest swimmer gets the **centre lane** and the others sp
 | 8 lanes | 4, 5, 3, 6, 2, 7, 1, 8 |
 | 10 lanes | 5, 6, 4, 7, 3, 8, 2, 9, 1, 10 |
 
-If some lanes aren't used for racing (for example the outside lanes of a 10-lane pool), Neo Meet seeds as if the pool only had the lanes in use.
+If some lanes aren't used for racing (for example the outside lanes of a 10-lane pool), One Meet seeds as if the pool only had the lanes in use.
 
 ## Swimmers without a time
 
@@ -111,6 +111,6 @@ When swimmers have exactly the same seed time, their order is **decided by lot**
 
 ## Times from other courses
 
-A swimmer may enter with a time from a different course, for example a long course time in a short course yards meet. For seeding, Neo Meet converts that time to the meet's course so that everyone is compared fairly. The heat sheet still shows the **original** time with its course letter.
+A swimmer may enter with a time from a different course, for example a long course time in a short course yards meet. For seeding, One Meet converts that time to the meet's course so that everyone is compared fairly. The heat sheet still shows the **original** time with its course letter.
 
 > **Note:** The conversion uses standard approximate factors. They're fine for seeding but aren't an official conversion table. Official conversion tables are planned.

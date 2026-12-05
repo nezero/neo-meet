@@ -21,7 +21,7 @@ object UserGuide {
 
     /** Opens one page of the guide (at a section, after '#'). Returns an error message, or `null`. */
     fun openPage(page: String): String? {
-        val uri = pageUri(page) ?: return "The user guide isn't included in this build of Neo Meet."
+        val uri = pageUri(page) ?: return "The user guide isn't included in this build of One Meet."
         return try {
             SystemOpener.browse(uri)
             null
@@ -32,7 +32,7 @@ object UserGuide {
 
     /** Opens the guide in the default browser. Returns an error message, or `null` on success. */
     fun open(page: Path? = indexPage()): String? {
-        page ?: return "The user guide isn't included in this build of Neo Meet."
+        page ?: return "The user guide isn't included in this build of One Meet."
         return try {
             SystemOpener.browse(page.toUri())
             null

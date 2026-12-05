@@ -343,7 +343,7 @@ class Screenshots {
         out.mkdirs()
         runDesktopComposeUiTest(1280, 800) {
             MeetFile.inMemory(SampleMeet.create()).use { file ->
-                file.repository.origin = "Neo Meet 1.0.0 on CLUB-LAPTOP"
+                file.repository.origin = "One Meet 1.0.0 on CLUB-LAPTOP"
                 val editor = MeetEditor(RepositoryStore(file.repository))
                 editor.saveTeam(dev.neomeet.core.model.Team(dev.neomeet.core.model.TeamId("nm"), "NM", "Neo Mariners"))
                 editor.deleteAthlete(editor.session.athletes.first().id)

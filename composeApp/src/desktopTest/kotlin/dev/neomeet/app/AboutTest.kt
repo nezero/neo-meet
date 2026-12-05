@@ -31,7 +31,7 @@ class AboutTest {
         val info = aboutInfo(MeetController(InMemoryRecentMeets()))
         assertEquals(BuildInfo.VERSION, info.version)
         assertTrue(info.details.contains("Meet file format" to "${MeetFile.SCHEMA_VERSION}"))
-        assertTrue(info.asText().startsWith("Neo Meet ${BuildInfo.VERSION}\nMeet file format: "))
+        assertTrue(info.asText().startsWith("One Meet ${BuildInfo.VERSION}\nMeet file format: "))
     }
 
     @Test fun copyDetailsPutsThemOnTheClipboard() = runComposeUiTest {
@@ -44,7 +44,7 @@ class AboutTest {
         setContent { CompositionLocalProvider(LocalClipboardManager provides clipboard) { AboutDialog(info) {} } }
         onNodeWithTag("aboutVersion").assertTextEquals("Version 9.8.7")
         onNodeWithTag("copyDetails").performClick()
-        assertEquals("Neo Meet 9.8.7\nJava: 21", copied)
+        assertEquals("One Meet 9.8.7\nJava: 21", copied)
         onNodeWithText("Copied. Paste the details into your email or report.").assertExists()
     }
 }

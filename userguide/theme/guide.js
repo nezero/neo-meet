@@ -1,4 +1,4 @@
-// Neo Meet user guide: mobile menu and offline full-text search (index in search-index.js).
+// One Meet user guide: mobile menu and offline full-text search (index in search-index.js).
 (function () {
   "use strict";
 

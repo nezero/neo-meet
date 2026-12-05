@@ -47,7 +47,7 @@ fun RestoreBackupDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Neo Meet backs up this meet automatically while you work. Restoring saves the backup as a new " +
+                    "One Meet backs up this meet automatically while you work. Restoring saves the backup as a new " +
                         "meet file and opens it; the current meet file isn't changed.",
                     style = MaterialTheme.typography.bodyMedium,
                 )

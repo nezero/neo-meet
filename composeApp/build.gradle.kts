@@ -103,25 +103,25 @@ compose.desktop {
             packageVersion = providers.gradleProperty("neomeet.version").get()
             appResourcesRootDir.set(appResourcesDir)
             description = "Swim meet manager"
-            vendor = "Neo Meet"
+            vendor = "One Meet"
 
             // Bundle only the JDK modules we use, which keeps the installer small.
             // Re-run `./gradlew :composeApp:suggestRuntimeModules` after adding dependencies.
             // java.sql: SQLite JDBC driver. java.prefs: recent meets list.
             modules("java.instrument", "java.prefs", "java.sql", "jdk.unsupported")
 
-            // Double-clicking a meet file opens it in Neo Meet.
+            // Double-clicking a meet file opens it in One Meet.
             fileAssociation(
                 mimeType = "application/x-neomeet",
                 extension = "neomeet",
-                description = "Neo Meet file",
+                description = "One Meet file",
             )
 
             windows {
                 // Never change this: Windows uses it to upgrade an existing install in place.
                 upgradeUuid = "5d5cdc5c-552b-4172-8d2b-d5d01c343739"
                 perUserInstall = true // installs without admin rights (school/club laptops)
-                menuGroup = "Neo Meet"
+                menuGroup = "One Meet"
                 shortcut = true
                 dirChooser = true
             }

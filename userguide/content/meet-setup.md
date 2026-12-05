@@ -18,7 +18,7 @@ Every add and edit window works the same way:
 
 1. Choose **File → New Meet…** (<kbd>Ctrl</kbd>+<kbd>N</kbd>, or <kbd>⌘</kbd>+<kbd>N</kbd> on a Mac). You can also click **New meet…** on the welcome screen.
 2. Pick a folder and a file name, for example `Spring Open`, and click **Save**.
-3. Neo Meet creates `Spring Open.neomeet` and opens **Meet setup**. The meet is named after the file and starts today, with the course and number of lanes set in **File → Preferences…** (see [Preferences](main-window.md#preferences)). Change anything you need and click **Save**.
+3. One Meet creates `Spring Open.neomeet` and opens **Meet setup**. The meet is named after the file and starts today, with the course and number of lanes set in **File → Preferences…** (see [Preferences](main-window.md#preferences)). Change anything you need and click **Save**.
 
 ## Meet setup
 
@@ -215,8 +215,8 @@ The line at the bottom says how many events will be created and how they're numb
 If the meet was set up in Hy-Tek Meet Manager, bring its events across instead of typing them:
 
 1. In Meet Manager, choose **Set-up → Timing Console Interface**, pick **Generic Network File Sharing**, and download the event setups. Meet Manager writes a file called `generic.sch` in its database folder.
-2. In Neo Meet, set the meet's course first (see [Meet setup](#meet-setup)), then choose **File → Import Events…** and pick the `.sch` file.
-3. Neo Meet lists the events it will add, with anything it can't add and why:
+2. In One Meet, set the meet's course first (see [Meet setup](#meet-setup)), then choose **File → Import Events…** and pick the `.sch` file.
+3. One Meet lists the events it will add, with anything it can't add and why:
 
    ![The events a generic.sch file will add](images/app/event-import-dialog.png)
 
@@ -225,9 +225,9 @@ If the meet was set up in Hy-Tek Meet Manager, bring its events across instead o
 What comes across:
 
 - Each event keeps its **number**, gender (`X` in the file is mixed), distance, stroke, and whether it's a relay.
-- **Age groups:** Meet Manager usually leaves the file's age columns empty, so Neo Meet reads the age group from the event's name: `12-13`, `16+`, `10 & Under`, `15 & Over`. An event whose name has no age group is open.
+- **Age groups:** Meet Manager usually leaves the file's age columns empty, so One Meet reads the age group from the event's name: `12-13`, `16+`, `10 & Under`, `15 & Over`. An event whose name has no age group is open.
 - **Prelims and finals:** an event listed for prelims becomes a prelim and a final with the same number. Every other event is a timed final.
-- **Relays** always have four swimmers in Neo Meet. A relay named for more, like `8x50M Free`, is added as a four-swimmer relay of the same total distance, and the list says so.
+- **Relays** always have four swimmers in One Meet. A relay named for more, like `8x50M Free`, is added as a four-swimmer relay of the same total distance, and the list says so.
 
 Some things aren't brought across:
 
@@ -236,7 +236,7 @@ Some things aren't brought across:
 - **The course** isn't in the file. If the event names say another course (for example `SC Meter` in a yards meet), the list warns you. Distances are added as they are either way.
 - **Sessions, seeding rules and qualifying times** aren't in the file. Arrange the events into sessions afterwards.
 
-> **Note:** Hy-Tek doesn't publish the layout of `generic.sch`. Neo Meet reads it the way Meet Manager wrote it in the files tried so far, so check the list before clicking **Import**.
+> **Note:** Hy-Tek doesn't publish the layout of `generic.sch`. One Meet reads it the way Meet Manager wrote it in the files tried so far, so check the list before clicking **Import**.
 
 ## Sessions
 
@@ -274,13 +274,13 @@ The session lists its events in swimming order. Use the arrows on an event's row
 
 ### Renumbering events
 
-Once the events are in swimming order, click **Renumber events in swimming order…** at the bottom of the session list. Events get the numbers 1, 2, 3… in the order they're swum: through session 1, then session 2 and so on. Events that aren't in a session come last. A prelim and its final share a number, so they keep sharing one. Neo Meet tells you how many events will change before it does anything, and you can undo it.
+Once the events are in swimming order, click **Renumber events in swimming order…** at the bottom of the session list. Events get the numbers 1, 2, 3… in the order they're swum: through session 1, then session 2 and so on. Events that aren't in a session come last. A prelim and its final share a number, so they keep sharing one. One Meet tells you how many events will change before it does anything, and you can undo it.
 
 The bottom of the session list shows how many events aren't in any session yet. Once a meet has sessions, the **Events** screen shows which session each event is in.
 
 ### Estimated times
 
-Under the session's title, Neo Meet estimates how long the session takes and, if the session has a start time, when it ends. Each event shows when it's expected to start (`~09:13`), or how long after the start of the session (`+12 min`) when there's no start time.
+Under the session's title, One Meet estimates how long the session takes and, if the session has a start time, when it ends. Each event shows when it's expected to start (`~09:13`), or how long after the start of the session (`+12 min`) when there's no start time.
 
 The estimate is rough, for planning:
 

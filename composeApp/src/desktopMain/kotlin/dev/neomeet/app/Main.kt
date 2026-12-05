@@ -48,7 +48,7 @@ private val isWindows = System.getProperty("os.name").lowercase().contains("win"
 private fun shortcut(key: Key, shift: Boolean = false) = KeyShortcut(key, ctrl = !isMac, meta = isMac, shift = shift)
 
 fun main(args: Array<String>) {
-    // Errors Neo Meet can't handle are written to a log for support; the next start says so.
+    // Errors One Meet can't handle are written to a log for support; the next start says so.
     val crashLog = CrashLog(CrashLog.defaultFolder()).apply { install() }
     val lastCrash = crashLog.takeUnseen()
     app(args, crashLog, lastCrash)
@@ -145,7 +145,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         var showingAbout by remember { mutableStateOf(false) }
         var showingHistory by remember { mutableStateOf(false) }
         var startingNext by remember { mutableStateOf(false) }
-        // On macOS the app menu's "About Neo Meet" item opens the same dialog.
+        // On macOS the app menu's "About One Meet" item opens the same dialog.
         androidx.compose.runtime.DisposableEffect(Unit) {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_ABOUT)) {
                 Desktop.getDesktop().setAboutHandler { showingAbout = true }
@@ -203,7 +203,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             if (controller.file != null) add(dev.neomeet.app.ui.Command("New meet from this one…", "File", keywords = "template next year copy events clone") { startingNext = true })
             add(dev.neomeet.app.ui.Command("User guide", "Help", "F1", "help manual") { openUserGuide() })
             add(dev.neomeet.app.ui.Command("Keyboard shortcuts", "Help", keywords = "keys cheat sheet") { openShortcuts() })
-            add(dev.neomeet.app.ui.Command("About Neo Meet", "Help", keywords = "version") { showingAbout = true })
+            add(dev.neomeet.app.ui.Command("About One Meet", "Help", keywords = "version") { showingAbout = true })
         }
 
         MenuBar {
@@ -256,7 +256,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 Item("User Guide", shortcut = KeyShortcut(Key.F1), onClick = ::openUserGuide)
                 Item("Keyboard Shortcuts", onClick = ::openShortcuts)
                 Separator()
-                Item("About Neo Meet", onClick = { showingAbout = true })
+                Item("About One Meet", onClick = { showingAbout = true })
             }
         }
 
@@ -443,11 +443,11 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
                 AlertDialog(
                     onDismissRequest = notice.onDismiss,
-                    title = { Text("Neo Meet closed unexpectedly") },
+                    title = { Text("One Meet closed unexpectedly") },
                     text = {
                         Text(
-                            "Sorry: last time, Neo Meet ran into an error it couldn't handle and closed. Your meet is safe: every change is saved as soon as it's made, and there are automatic backups.\n\n" +
-                                "The details were written to ${notice.logFile}. If it happens again, please send them to whoever supports your Neo Meet installation (Copy details puts them on the clipboard).",
+                            "Sorry: last time, One Meet ran into an error it couldn't handle and closed. Your meet is safe: every change is saved as soon as it's made, and there are automatic backups.\n\n" +
+                                "The details were written to ${notice.logFile}. If it happens again, please send them to whoever supports your One Meet installation (Copy details puts them on the clipboard).",
                         )
                     },
                     confirmButton = { TextButton(onClick = notice.onDismiss) { Text("OK") } },
@@ -462,8 +462,8 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             NeoMeetTheme {
                 ConfirmDialog(
                     "This meet is already open",
-                    "\"${pending.path.name}\" is open in Neo Meet ${pending.holder.describe()}.\n\n" +
-                        "If two copies of Neo Meet change the same meet, changes can be lost. Close it there first. " +
+                    "\"${pending.path.name}\" is open in One Meet ${pending.holder.describe()}.\n\n" +
+                        "If two copies of One Meet change the same meet, changes can be lost. Close it there first. " +
                         "Open it here anyway only if you're sure it's no longer open there.",
                     "Open anyway",
                     onConfirm = controller::openAnyway,

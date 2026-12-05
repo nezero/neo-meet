@@ -12,7 +12,7 @@ Guidance for Claude Code (and humans) working in this repository.
 
 ## What this is
 
-Neo Meet is a swim meet manager meant to rival Hy-Tek Meet Manager. It should be lightweight, fast,
+One Meet is a swim meet manager meant to rival Hy-Tek Meet Manager. It should be lightweight, fast,
 intuitive and user friendly. **It is a desktop app first**: it must install and run offline on any
 Windows, macOS or Linux laptop. Mobile is out of scope for now.
 
@@ -78,9 +78,10 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - "No time" (NT) is a `null` `SwimTime`, never a sentinel value. Times are stored as integer hundredths.
 - IDs are `@JvmInline value class`es (`AthleteId`, `TeamId`, `EventId`, `EntryId`) wrapping strings.
 - Package root: `dev.neomeet`.
+- **The product is called One Meet** (it was Neo Meet). Identifiers keep the old name on purpose: the `dev.neomeet` package, the `.neomeet` extension and `application_id` "NEOM", the installer `packageName = "NeoMeet"` (it names the install folder and the per-user data folder `…/NeoMeet/Backups`), the bundle ID, preference nodes and the `NeoMeet Backups` second-folder name. Renaming any of these strands existing meets, backups or settings and needs a migration plan.
 - The product version lives in `gradle.properties` (`neomeet.version`). It's used for the installers, the guide footer and the app itself: the `generateBuildInfo` task writes `BuildInfo.VERSION` (commonMain, generated under `build/generated/buildInfo`). `-Pneomeet.version=…` overrides it everywhere; CI does that from a `v*` tag. MSI/DMG require MAJOR ≥ 1.
-- **Crash log**: `CrashLog` (desktop) installs a default uncaught-exception handler in `main` that appends to `crash.log` in the data folder's `Logs` (kept under 1 MB) and leaves a marker; the next start shows "Neo Meet closed unexpectedly" once. Not yet seen with a real crash on a display.
-- Help → About Neo Meet (`AboutDialog`, details from `aboutInfo` in `Main.kt`; macOS uses `Desktop.setAboutHandler`) shows it, with "Copy details" for support.
+- **Crash log**: `CrashLog` (desktop) installs a default uncaught-exception handler in `main` that appends to `crash.log` in the data folder's `Logs` (kept under 1 MB) and leaves a marker; the next start shows "One Meet closed unexpectedly" once. Not yet seen with a real crash on a display.
+- Help → About One Meet (`AboutDialog`, details from `aboutInfo` in `Main.kt`; macOS uses `Desktop.setAboutHandler`) shows it, with "Copy details" for support.
 - Commits: the repo has a repo-local git identity. Work so far has been committed straight to `main` and pushed to `origin` (`git@github.com:nezero/neo-meet.git`).
 
 ## Editing and UI tests (`:composeApp`)
@@ -187,7 +188,7 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
   - `Change` JSON is a **stored format**: never rename/remove `@SerialName`s or properties; new properties need defaults. Records are separate from `:core` classes on purpose. Keep `Change.op` equal to the JSON `type` (a test checks it).
   - History is append-only (triggers). `MeetFile.rebuildAt/snapshotAt/restoreTo` replay it; `verifyHistory()` replays everything and compares with the tables. Tests that change the meet should end with `assertNull(file.verifyHistory())` where practical.
   - A meet without history (format 1) gets a baseline batch (`BASELINE_DESCRIPTION`) when first opened.
-  - Each batch records its `origin` ("Neo Meet <version> on <computer>", schema v12) from `MeetRepository.origin`, which `MeetController` sets on open; replays keep the original origin. `ChangeDescriber` turns changes into words with names (taken from the whole history, so deleted records keep theirs); File → Change History (`HistoryDialog`, desktop) uses it, and `MeetController.restoreFromHistory` writes and opens a new file.
+  - Each batch records its `origin` ("One Meet <version> on <computer>", schema v12) from `MeetRepository.origin`, which `MeetController` sets on open; replays keep the original origin. `ChangeDescriber` turns changes into words with names (taken from the whole history, so deleted records keep theirs); File → Change History (`HistoryDialog`, desktop) uses it, and `MeetController.restoreFromHistory` writes and opens a new file.
   - **Per-record history**: `MeetRepository.changesFor(id)` / `changesForAthlete(id)` (the athlete plus every entry ever saved with them as swimmer, leg or alternate); `RecordHistoryDialog` (desktop). Screens ask through `LocalRecordHistory` (`HistoryRequest`, set from `App(recordHistory = …)`; `null` hides the History buttons).
   - Deleted athletes' personal data stays in the history. Purging is a TODO; mention it when relevant.
 - **SQLDelight JDBC gotcha:** on a *file* database the driver gives each statement its own connection unless it runs inside the driver's transaction (`MeetDb(driver).transaction { }`). Raw `BEGIN`/`COMMIT` via `driver.execute` does **not** make a transaction. Migrations and initialisation use the driver transaction for that reason.

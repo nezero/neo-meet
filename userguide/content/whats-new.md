@@ -2,7 +2,7 @@
 
 ## Version 1.0.0 (preview)
 
-The first preview of Neo Meet.
+The first preview of One Meet.
 
 - **Meet files.** Each meet is one `.neomeet` file that saves automatically as you work. You can open recent meets, save a copy at any time, rename or move the meet with **File → Save As…**, and double-click a meet file to open it. See [Meet files](meet-files.md).
 - **Set up a whole meet.** Create an empty meet with **File → New Meet…**, then edit the meet setup and add, change and delete teams, athletes and events. Every change is saved to the meet file straight away. See [Setting up a meet](meet-setup.md).
@@ -11,9 +11,9 @@ The first preview of Neo Meet.
 - **Check meet.** Finds duplicate athletes (and merges them), lane clashes, ineligible swimmers, entry-limit breaches and loose ends. See [Checking the meet](main-window.md#checking-the-meet).
 - **Command palette.** <kbd>Ctrl</kbd>+<kbd>K</kbd> finds and runs any command, and jumps to any event, athlete, team or session. See [Command palette](main-window.md#command-palette).
 - **Several windows.** **Window → New Window** opens the meet in another window, for example to keep events on one screen and athletes on another. Changes show up in every window straight away. See [Several windows](main-window.md#several-windows).
-- **Protection against opening a meet twice.** If a meet is already open in another copy of Neo Meet, for example on another laptop sharing the folder, Neo Meet says where and asks before opening it. See [A meet open in two places](meet-files.md#a-meet-open-in-two-places).
+- **Protection against opening a meet twice.** If a meet is already open in another copy of One Meet, for example on another laptop sharing the folder, One Meet says where and asks before opening it. See [A meet open in two places](meet-files.md#a-meet-open-in-two-places).
 - **Change history.** Every meet file records every change, when and on which computer it was made. **File → Change History…** shows them, and saves a copy of the meet as it was at any earlier moment. See [Change history](meet-files.md#change-history).
-- **Add many events at once.** Type the age groups and swims (`8&U, 9-10` and `50 free, 100 back`) and Neo Meet creates every combination for girls and boys, numbered in order. See [Adding several events at once](meet-setup.md#adding-several-events-at-once).
+- **Add many events at once.** Type the age groups and swims (`8&U, 9-10` and `50 free, 100 back`) and One Meet creates every combination for girls and boys, numbered in order. See [Adding several events at once](meet-setup.md#adding-several-events-at-once).
 - **Import events from Hy-Tek Meet Manager.** **File → Import Events…** reads the `generic.sch` event list Meet Manager writes for timing consoles, with age groups taken from the event names. See [Importing events from Hy-Tek Meet Manager](meet-setup.md#importing-events-from-hy-tek-meet-manager).
 - **Import entries.** Read coaches' entry files from Hy-Tek Team Manager (`.hy3`, `.zip`) or SDIF (`.cl2`), with a summary of what will change first. Importing a corrected file again updates the entries. See [Importing entries](importing.md).
 - **Award labels.** Print a label for each placed swimmer on standard 3 × 10 (Letter) or 3 × 7 (A4) label sheets. See [Award labels](printing.md#award-labels).
@@ -56,8 +56,8 @@ The first preview of Neo Meet.
 - **Entries.** Enter athletes and relay teams with seed times in any course, and mark exhibition swims. Name each relay's swimmers leg by leg, with alternates. Warnings flag age group, gender, entry limit and qualifying time problems without blocking you. Entry limits can be set for the whole meet, per day, per session, for relays and for events in all (individual and relay, as in high school). See [Entries](entries.md).
 - **Events, athletes and teams.** Browse every event with its entry count, search athletes by name or team (and see each athlete's swims, results and points), and see each team's size. See [The main window](main-window.md).
 - **Heat sheet preview.** Standard and circle seeding, centre-out lane assignment, at least three swimmers in the first heat, ties decided by lot, and conversion of times from other courses. See [Heat sheets and seeding](heat-sheets.md).
-- **Crash reports.** If Neo Meet ever closes because of an error, the details are kept in a log, and the next start says so and offers to copy them for support.
-- **About Neo Meet** (in the **Help** menu) shows the version, and **Copy details** copies what support needs to know.
+- **Crash reports.** If One Meet ever closes because of an error, the details are kept in a log, and the next start says so and offers to copy them for support.
+- **About One Meet** (in the **Help** menu) shows the version, and **Copy details** copies what support needs to know.
 - **Built-in user guide.** Press <kbd>F1</kbd>, or click **Help** in the screen bar, to open this guide at the page about the screen you're on. It works offline.
 - **Windows, macOS and Linux.** Installers include everything needed to run, and on Windows no administrator rights are required.
 

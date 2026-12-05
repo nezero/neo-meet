@@ -30,7 +30,7 @@ class MeetControllerTest {
 
     @Test fun startsWithNoMeet() {
         assertNull(controller.session)
-        assertEquals("Neo Meet", controller.title)
+        assertEquals("One Meet", controller.title)
     }
 
     @Test fun createFromSampleWritesFileAndOpensIt() {
@@ -38,7 +38,7 @@ class MeetControllerTest {
         controller.createFromSample(path)
         assertTrue(path.exists())
         assertEquals(SampleMeet.create().entries.size, controller.session!!.entries.size)
-        assertEquals("sample.neomeet — Neo Meet", controller.title)
+        assertEquals("sample.neomeet — One Meet", controller.title)
         assertEquals(listOf(path), controller.recent)
     }
 
@@ -83,7 +83,7 @@ class MeetControllerTest {
         val bad = meetPath("bad").also { it.writeText("not a meet") }
 
         controller.open(bad)
-        assertTrue(controller.error!!.contains("not a Neo Meet file"))
+        assertTrue(controller.error!!.contains("not a One Meet file"))
         assertEquals(good, controller.file!!.path)
         assertEquals(listOf(good), controller.recent)
 
@@ -196,7 +196,7 @@ class MeetControllerTest {
         controller.saveAs(moved)
         assertNull(controller.error)
         assertEquals(moved, controller.file!!.path!!.toAbsolutePath())
-        assertEquals("moved.neomeet — Neo Meet", controller.title)
+        assertEquals("moved.neomeet — One Meet", controller.title)
         assertEquals(listOf(moved, original), controller.recent)
         val editor = controller.editor!!
         assertEquals("Delete athlete ${athlete.displayName}", editor.undoDescription, "undo comes along")
@@ -256,7 +256,7 @@ class MeetControllerTest {
         controller.editor!!.deleteAthlete(athlete.id)
         val batches = controller.file!!.repository.batches()
         assertEquals(ThisComputer.origin, batches.last().origin)
-        assertTrue(ThisComputer.origin.startsWith("Neo Meet ${BuildInfo.VERSION}"))
+        assertTrue(ThisComputer.origin.startsWith("One Meet ${BuildInfo.VERSION}"))
 
         val before = meetPath("before delete")
         controller.restoreFromHistory(batches[batches.size - 2].id, before)

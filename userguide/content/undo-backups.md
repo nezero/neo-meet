@@ -1,6 +1,6 @@
 # Undo and backups
 
-Neo Meet protects your work in three ways:
+One Meet protects your work in three ways:
 
 | Protection | What it's for |
 |---|---|
@@ -17,7 +17,7 @@ Every change you save can be undone: adding, editing or deleting a team, athlete
 
 Undo goes back one change at a time, newest first, up to the last 100 changes. Making a new change after undoing clears **Redo**.
 
-Undo and Redo are saved in the meet file, so they still work after you close the meet, quit Neo Meet or restart the computer. When you open the meet again, **Edit → Undo** offers the last change you made.
+Undo and Redo are saved in the meet file, so they still work after you close the meet, quit One Meet or restart the computer. When you open the meet again, **Edit → Undo** offers the last change you made.
 
 Undo puts back everything the change touched. For example, undoing **Delete athlete** brings back the athlete, their entries and their places on relays. Undoing **Delete event** brings back the event with all its entries and results.
 
@@ -30,7 +30,7 @@ When you delete something, a message appears at the bottom of the window, for ex
 ### Things to know
 
 - Undo travels with the meet file. If you copy the meet to another computer, you can undo there too. A restored backup has the undo list it had when the backup was made.
-- If the meet was changed in a way Neo Meet can't undo safely, the undo list is cleared when the meet is opened, and **Undo** is greyed out.
+- If the meet was changed in a way One Meet can't undo safely, the undo list is cleared when the meet is opened, and **Undo** is greyed out.
 - Undo and Redo are switched off while an editing window is open. Finish or cancel the window first.
 - With [several windows](main-window.md#several-windows) open, they share one undo list: **Edit → Undo** undoes the meet's last change, whichever window made it.
 - While you're typing in a text box, such as the athlete search, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes your typing only. Click outside the box, or use **Edit → Undo**, to undo a change to the meet.
@@ -38,11 +38,11 @@ When you delete something, a message appears at the bottom of the window, for ex
 
 ## Automatic backups
 
-While a meet is open, Neo Meet saves a backup copy of it:
+While a meet is open, One Meet saves a backup copy of it:
 
 - when you open the meet,
 - every 5 minutes, if anything has changed (you can change how often, see [Backup settings](#backup-settings)),
-- when you close the meet or quit Neo Meet.
+- when you close the meet or quit One Meet.
 
 The **Meet** screen shows when the last backup was made, under **Automatic backup**.
 
@@ -74,9 +74,9 @@ Choose **File → Backup Settings…** to change how backups are made. The setti
 
 Backups on this computer are lost if the laptop itself fails or is stolen. A second backup folder on a USB stick, an external drive or a network drive protects against that.
 
-When you choose a second folder, Neo Meet creates a folder called **NeoMeet Backups** inside it, and saves each backup there as well as on this computer.
+When you choose a second folder, One Meet creates a folder called **NeoMeet Backups** inside it, and saves each backup there as well as on this computer.
 
-- If the drive isn't connected, Neo Meet tells you once and carries on making backups on this computer. When the drive is back, the next check (within the backup interval) catches it up with the latest backup, even if nothing has changed since.
+- If the drive isn't connected, One Meet tells you once and carries on making backups on this computer. When the drive is back, the next check (within the backup interval) catches it up with the latest backup, even if nothing has changed since.
 - Backups in the second folder are listed in **File → Restore from Backup…** too, marked "second backup folder".
 - On another computer, open a backup straight from the **NeoMeet Backups** folder with **File → Open…** (copy it somewhere else first, see the tip below).
 
@@ -89,7 +89,7 @@ When you choose a second folder, Neo Meet creates a folder called **NeoMeet Back
 3. Click the backup you want and click **Restore as new file…**.
 4. Choose a name and folder for the restored meet and click **Save**.
 
-Neo Meet saves the backup as a new meet file and opens it. The meet you had open isn't changed, so nothing is lost if you pick the wrong backup.
+One Meet saves the backup as a new meet file and opens it. The meet you had open isn't changed, so nothing is lost if you pick the wrong backup.
 
 ![Choosing a backup to restore](images/app/restore-dialog.png)
 

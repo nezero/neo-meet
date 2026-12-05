@@ -1,7 +1,7 @@
-# Neo Meet — Feature Roadmap
+# One Meet — Feature Roadmap
 
 This is the feature backlog for a lightweight, fast, intuitive alternative to Hy-Tek Meet Manager.
-**Neo Meet is a desktop app first**: it must install and run on any Windows, macOS or Linux laptop,
+**One Meet is a desktop app first**: it must install and run on any Windows, macOS or Linux laptop,
 fully offline. Mobile is out of scope for now (see section 13).
 It covers the work of running a swim meet end to end: setup, entries, seeding, running the meet,
 scoring, reports and data exchange.
@@ -27,7 +27,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] **P1** Repository change notifications (Flow) so several windows stay in sync: `MeetRepository.revision`, editors follow it; Window → New Window; one shared undo list; saving a record deleted in another window is refused
 - [ ] **P2** Check several windows on a real display (Windows, macOS, Linux)
 - [x] **P1** "Save As" that moves the working file (File → Save As…, Ctrl+Shift+S; the old file is kept as it was; history, undo and the current screen come along)
-- [x] **P1** Warn when a meet file is already open in another Neo Meet instance (`MeetLock`: hidden `.Name.neomeet.lock` with an OS lock; "Open anyway" / Cancel)
+- [x] **P1** Warn when a meet file is already open in another One Meet instance (`MeetLock`: hidden `.Name.neomeet.lock` with an OS lock; "Open anyway" / Cancel)
 - [x] **P0** Change history ("binlog") in every meet file: each write is logged in the same transaction as a versioned JSON change, grouped into described actions; replay rebuilds the meet at any action or time; append-only (triggers); `verifyHistory`; `:data:meetHistory` debugging tool
 - [x] **P1** History screen in the app: browse actions (searchable), see what each changed in words, "restore to here" as a new file (File → Change History)
 - [x] **P2** Per-record history view (every change to one athlete or entry): History on the athlete details and on entry rows

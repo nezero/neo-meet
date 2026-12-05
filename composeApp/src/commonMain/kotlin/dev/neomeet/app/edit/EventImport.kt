@@ -47,7 +47,7 @@ object EventImport {
             events += event
             val swimmers = s.relaySwimmers
             if (swimmers != null && swimmers != 4) {
-                notes += "Event ${s.number} is a relay of $swimmers swimmers in the file. Neo Meet relays have 4, so it's added as ${event.title(course)}."
+                notes += "Event ${s.number} is a relay of $swimmers swimmers in the file. One Meet relays have 4, so it's added as ${event.title(course)}."
             }
         }
         val otherCourses = file.events.mapNotNull { it.namedCourse }.distinct().filter { it != course }

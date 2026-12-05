@@ -58,7 +58,7 @@ data class ChangeBatch(
     val description: String,
     val schemaVersion: Long,
     val changeCount: Long,
-    /** Where the action was made, e.g. "Neo Meet 1.2.0 on LAPTOP-7" (schema 12 on); `null` if unknown. */
+    /** Where the action was made, e.g. "One Meet 1.2.0 on LAPTOP-7" (schema 12 on); `null` if unknown. */
     val origin: String? = null,
 )
 
@@ -82,7 +82,7 @@ class MeetRepository(driver: SqlDriver, private val clock: () -> Long) {
 
     /** The action being recorded by the outermost open transaction. Created in the database on its first write. */
     /**
-     * Recorded with every new action: which app and computer made it, e.g. "Neo Meet 1.2.0 on LAPTOP-7".
+     * Recorded with every new action: which app and computer made it, e.g. "One Meet 1.2.0 on LAPTOP-7".
      * The app sets it after opening a meet; tools leave it `null`.
      */
     var origin: String? = null

@@ -13,7 +13,7 @@ import kotlin.io.path.copyTo
 import kotlin.io.path.exists
 import kotlin.system.exitProcess
 
-private const val USAGE = """Neo Meet change-history tool. Never modifies the meet file (it works on a copy).
+private const val USAGE = """One Meet change-history tool. Never modifies the meet file (it works on a copy).
 
   log     <meet>                      every action: number, time, description, number of changes
   record  <meet> <record-id>          every change to one team, athlete, event or entry

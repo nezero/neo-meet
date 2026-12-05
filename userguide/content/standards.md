@@ -1,6 +1,6 @@
 # Time standards
 
-Time standards (cuts) are the times swimmers aim for: motivational standards such as B, BB, A… AAAA, or qualifying times for a championship. Neo Meet shows which standard each swim achieves.
+Time standards (cuts) are the times swimmers aim for: motivational standards such as B, BB, A… AAAA, or qualifying times for a championship. One Meet shows which standard each swim achieves.
 
 ## The Time Standards window
 

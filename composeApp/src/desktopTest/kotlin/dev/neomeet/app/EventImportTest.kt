@@ -64,7 +64,7 @@ class EventImportTest {
         assertEquals("Mixed 400 Meter Freestyle Relay", byNumber.getValue(51).title(Course.SCM))
         assertEquals(AgeGroup(12, 13), byNumber.getValue(5).ageGroup)
         assertEquals(
-            listOf("Event 51 is a relay of 8 swimmers in the file. Neo Meet relays have 4, so it's added as Mixed 400 Meter Freestyle Relay."),
+            listOf("Event 51 is a relay of 8 swimmers in the file. One Meet relays have 4, so it's added as Mixed 400 Meter Freestyle Relay."),
             plan.notes,
         )
         assertNull(ed.importEvents(plan))

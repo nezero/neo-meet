@@ -1,19 +1,19 @@
 # Importing entries
 
-Coaches usually send their entries as a file from Hy-Tek Team Manager (or another team program), or as a spreadsheet. Neo Meet reads them, so nobody has to type the entries in.
+Coaches usually send their entries as a file from Hy-Tek Team Manager (or another team program), or as a spreadsheet. One Meet reads them, so nobody has to type the entries in.
 
 ## Which files
 
 - **`.hy3`**: Hy-Tek's own entry file.
 - **`.cl2`** or **`.sd3`**: SDIF, the USA Swimming standard format that most team programs can export.
-- **`.zip`**: an entry bundle from Team Manager. Neo Meet uses the `.hy3` inside, or the `.cl2` if there's no `.hy3`.
+- **`.zip`**: an entry bundle from Team Manager. One Meet uses the `.hy3` inside, or the `.cl2` if there's no `.hy3`.
 - **`.csv`**: a spreadsheet saved as CSV, with one individual entry per line (see [Spreadsheet entries](#spreadsheet-entries)).
 
 ## Import a file
 
 1. Set up the meet's events first (see [Setting up a meet](meet-setup.md#events), or [import them from Hy-Tek Meet Manager](meet-setup.md#importing-events-from-hy-tek-meet-manager)). Entries are matched to events that are already in the meet.
 2. Choose **File → Import Entries…** (<kbd>Ctrl</kbd>+<kbd>I</kbd>) and pick the file.
-3. Neo Meet shows what the file would change before saving anything:
+3. One Meet shows what the file would change before saving anything:
 
    ![What an import will change](images/app/import-dialog.png)
 
@@ -79,4 +79,4 @@ The summary lists anything that wasn't imported, and why. Common reasons:
 - **"no birth date in the file"**: a new swimmer needs a birth date to work out their age. Add the swimmer by hand, or ask the coach for a complete file.
 - **"left off relay"**: the swimmer is on another team, or already on another relay in that event.
 
-> **Note:** Neo Meet reads entries only. Importing results, and exporting files for other programs, are planned.
+> **Note:** One Meet reads entries only. Importing results, and exporting files for other programs, are planned.

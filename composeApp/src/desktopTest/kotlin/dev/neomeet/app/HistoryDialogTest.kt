@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 class HistoryDialogTest {
     @Test fun listsActionsAndRestoresOne() = runComposeUiTest {
         MeetFile.inMemory(SampleMeet.create()).use { file ->
-            file.repository.origin = "Neo Meet 1.0 on TEST-PC"
+            file.repository.origin = "One Meet 1.0 on TEST-PC"
             val editor = MeetEditor(RepositoryStore(file.repository))
             editor.saveTeam(dev.neomeet.core.model.Team(dev.neomeet.core.model.TeamId("nm"), "NM", "Neo Mariners"))
             var restored: ChangeBatch? = null

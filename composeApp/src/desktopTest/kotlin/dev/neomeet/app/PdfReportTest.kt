@@ -57,7 +57,7 @@ class PdfReportTest {
         val pages = pagesOf(Reports.build(session, ReportRequest(ReportKind.HEAT_SHEET)))
         assertTrue(pages.size > 4, "${pages.size} pages")
         pages.forEachIndexed { i, text ->
-            assertTrue("Neo Meet Winter Invitational" in text && "Heat Sheet" in text, "header on page ${i + 1}")
+            assertTrue("One Meet Winter Invitational" in text && "Heat Sheet" in text, "header on page ${i + 1}")
             assertTrue("Page ${i + 1} of ${pages.size}" in text, "footer on page ${i + 1}")
         }
         assertTrue("Session 1: Saturday Morning" in pages.first())

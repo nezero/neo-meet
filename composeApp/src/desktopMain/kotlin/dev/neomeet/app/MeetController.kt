@@ -88,21 +88,21 @@ class MeetController(
     private var backupFailing = false
     private var secondBackupFailing = false
 
-    val title: String get() = file?.path?.let { "${it.name} — Neo Meet" } ?: "Neo Meet"
+    val title: String get() = file?.path?.let { "${it.name} — One Meet" } ?: "One Meet"
 
-    /** A meet that another copy of Neo Meet has open, waiting for the user to choose [openAnyway] or [cancelOpen]. */
+    /** A meet that another copy of One Meet has open, waiting for the user to choose [openAnyway] or [cancelOpen]. */
     data class AlreadyOpen(val path: Path, val holder: MeetLock.Holder)
 
     var alreadyOpen: AlreadyOpen? by mutableStateOf(null)
         private set
 
-    /** Marks the open meet as ours, so other copies of Neo Meet can warn. `null` if no lock could be made. */
+    /** Marks the open meet as ours, so other copies of One Meet can warn. `null` if no lock could be made. */
     private var lock: MeetLock? = null
 
-    /** Opens a meet. If another copy of Neo Meet has it open, sets [alreadyOpen] instead and waits. */
+    /** Opens a meet. If another copy of One Meet has it open, sets [alreadyOpen] instead and waits. */
     fun open(path: Path) = load(path, askIfOpenElsewhere = true) { MeetFile.open(path) }
 
-    /** Opens the meet in [alreadyOpen] even though another copy of Neo Meet has it open. */
+    /** Opens the meet in [alreadyOpen] even though another copy of One Meet has it open. */
     fun openAnyway() {
         val pending = alreadyOpen ?: return
         alreadyOpen = null

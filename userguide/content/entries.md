@@ -65,7 +65,7 @@ Each swimmer's changes are one action, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes th
 
 ## Warnings
 
-While you fill in an entry, Neo Meet checks it and shows a warning when:
+While you fill in an entry, One Meet checks it and shows a warning when:
 
 - the athlete is outside the event's age group, or doesn't match its gender,
 - the athlete already has the meet's maximum number of individual events, for the whole meet, for that day, or for that session (see [Meet setup](meet-setup.md#meet-setup) and [Sessions](meet-setup.md#sessions)),

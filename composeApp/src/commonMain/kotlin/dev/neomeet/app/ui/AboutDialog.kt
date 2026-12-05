@@ -20,10 +20,10 @@ import androidx.compose.ui.unit.dp
 /** The version and the details support needs, which [AboutDialog] shows and can copy. */
 data class AboutInfo(val version: String, val details: List<Pair<String, String>>) {
     /** Plain text to paste into an email or bug report. */
-    fun asText(): String = (listOf("Neo Meet $version") + details.map { (k, v) -> "$k: $v" }).joinToString("\n")
+    fun asText(): String = (listOf("One Meet $version") + details.map { (k, v) -> "$k: $v" }).joinToString("\n")
 }
 
-/** Help → About Neo Meet: the version, and "Copy details" for support. */
+/** Help → About One Meet: the version, and "Copy details" for support. */
 @Composable
 fun AboutDialog(info: AboutInfo, onDismiss: () -> Unit) {
     OpenDialogs.Track()
@@ -31,7 +31,7 @@ fun AboutDialog(info: AboutInfo, onDismiss: () -> Unit) {
     var copied by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Neo Meet") },
+        title = { Text("One Meet") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Version ${info.version}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("aboutVersion"))

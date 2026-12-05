@@ -37,7 +37,7 @@ object SampleMeet {
     fun create(seed: Int = 2026): MeetSnapshot {
         val random = Random(seed)
         val meet = Meet(
-            name = "Neo Meet Winter Invitational",
+            name = "One Meet Winter Invitational",
             startDate = LocalDate(2026, 12, 12),
             endDate = LocalDate(2026, 12, 13),
             course = Course.SCY,

@@ -38,7 +38,7 @@ sqldelight {
 // Debugging aid: inspect, verify and rebuild a meet file from its change history.
 //   ./gradlew :data:meetHistory --args="log /path/to/meet.neomeet"
 tasks.register<JavaExec>("meetHistory") {
-    group = "neo meet"
+    group = "one meet"
     description = "Inspect a meet file's change history (log, record, show, verify, restore). Use absolute paths."
     val main = kotlin.jvm().compilations.getByName("main")
     classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)

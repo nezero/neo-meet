@@ -1,6 +1,6 @@
 # Printing and PDFs
 
-Neo Meet prints heat sheets, psych sheets, results, lane timer sheets, team scores, entry lists, invoices and award labels straight to any printer, or saves them as PDF files to email, post online or print later.
+One Meet prints heat sheets, psych sheets, results, lane timer sheets, team scores, entry lists, invoices and award labels straight to any printer, or saves them as PDF files to email, post online or print later.
 
 ## Print or save a report
 

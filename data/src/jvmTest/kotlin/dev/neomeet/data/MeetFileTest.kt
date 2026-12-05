@@ -116,11 +116,11 @@ class MeetFileTest {
 
     @Test fun actionsRecordWhereTheyWereMadeAndReplaysKeepIt() = MeetFile.inMemory(TestData.snapshot).use { file ->
         assertEquals(null, file.repository.batches().single().origin, "tools leave it unknown")
-        file.repository.origin = "Neo Meet 9.9 on TEST-PC"
+        file.repository.origin = "One Meet 9.9 on TEST-PC"
         file.repository.saveTeam(TestData.sharks.copy(name = "Renamed"))
-        assertEquals("Neo Meet 9.9 on TEST-PC", file.repository.batches().last().origin)
+        assertEquals("One Meet 9.9 on TEST-PC", file.repository.batches().last().origin)
         file.rebuildAt(file.repository.batches().last().id).use { copy ->
-            assertEquals(listOf(null, "Neo Meet 9.9 on TEST-PC"), copy.repository.batches().map { it.origin }, "a rebuilt copy keeps each action's origin")
+            assertEquals(listOf(null, "One Meet 9.9 on TEST-PC"), copy.repository.batches().map { it.origin }, "a rebuilt copy keeps each action's origin")
         }
     }
 

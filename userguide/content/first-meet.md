@@ -1,14 +1,14 @@
 # Your first meet
 
-This walkthrough creates a practice meet filled with sample data, so you can explore Neo Meet without typing anything in. When you're ready to set up a real meet, see [Setting up a meet](meet-setup.md).
+This walkthrough creates a practice meet filled with sample data, so you can explore One Meet without typing anything in. When you're ready to set up a real meet, see [Setting up a meet](meet-setup.md).
 
 ## 1. Create a meet from sample data
 
-1. Start Neo Meet. The welcome screen appears.
-2. Click **Try Neo Meet with sample data…**. (From the menus, it's **File → New Meet from Sample Data…**.)
+1. Start One Meet. The welcome screen appears.
+2. Click **Try One Meet with sample data…**. (From the menus, it's **File → New Meet from Sample Data…**.)
 3. Pick a folder and a name, for example `Practice Meet`, and click **Save**.
 
-Neo Meet creates the file `Practice Meet.neomeet` and opens it. The sample meet has four teams, 96 athletes and 24 events in a short course yards pool with eight lanes, swum in two sessions: Saturday morning and Sunday morning.
+One Meet creates the file `Practice Meet.neomeet` and opens it. The sample meet has four teams, 96 athletes and 24 events in a short course yards pool with eight lanes, swum in two sessions: Saturday morning and Sunday morning.
 
 ## 2. Look at the meet overview
 
@@ -37,6 +37,6 @@ The new team appears in the list, and it's already saved in the meet file. Try a
 
 ## 6. Close and reopen
 
-Close Neo Meet. There's nothing to save, because every change is saved as you go. When you start Neo Meet again, it reopens the meet you had open.
+Close One Meet. There's nothing to save, because every change is saved as you go. When you start One Meet again, it reopens the meet you had open.
 
 > **Tip:** The practice meet is an ordinary file. Delete it when you're done, or keep it to try things out without touching a real meet.

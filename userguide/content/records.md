@@ -1,6 +1,6 @@
 # Records
 
-Neo Meet keeps the records swimmers are trying to beat (meet records, pool records, team records, or any other list) and flags a swim that breaks one as soon as its time is entered.
+One Meet keeps the records swimmers are trying to beat (meet records, pool records, team records, or any other list) and flags a swim that breaks one as soon as its time is entered.
 
 ## The Records window
 

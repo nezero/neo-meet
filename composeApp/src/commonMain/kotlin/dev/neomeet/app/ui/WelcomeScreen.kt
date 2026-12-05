@@ -37,7 +37,7 @@ fun WelcomeScreen(
         Surface(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(Modifier.width(480.dp).padding(24.dp)) {
-                    Text("Neo Meet", style = MaterialTheme.typography.displaySmall)
+                    Text("One Meet", style = MaterialTheme.typography.displaySmall)
                     Text(
                         "Each meet is saved as one .neomeet file. Changes are saved as you go.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -48,8 +48,8 @@ fun WelcomeScreen(
                         Button(onClick = onNew) { Text("New meet…") }
                         OutlinedButton(onClick = onOpen) { Text("Open meet…") }
                     }
-                    TextButton(onClick = onNewSample) { Text("Try Neo Meet with sample data…") }
-                    TextButton(onClick = onOpenGuide) { Text("New to Neo Meet? Open the user guide (F1)") }
+                    TextButton(onClick = onNewSample) { Text("Try One Meet with sample data…") }
+                    TextButton(onClick = onOpenGuide) { Text("New to One Meet? Open the user guide (F1)") }
                     if (recent.isNotEmpty()) {
                         Spacer(Modifier.height(32.dp))
                         Text("Recent meets", style = MaterialTheme.typography.titleMedium)

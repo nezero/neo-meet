@@ -1,6 +1,6 @@
 # Team scores
 
-Neo Meet adds up team points as results come in. The **Scores** screen shows the standings at any moment, and the [high-point swimmers](#high-point-awards) of each age group.
+One Meet adds up team points as results come in. The **Scores** screen shows the standings at any moment, and the [high-point swimmers](#high-point-awards) of each age group.
 
 ![Team scores after six events](images/app/scores.png)
 

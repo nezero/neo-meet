@@ -17,7 +17,7 @@ You can also add a finals event yourself with **Round** set to **Finals**; choos
 
 ## Seed the finals
 
-When every prelims swim has a result (a time, or NS, DQ and so on), select the prelims event and click **Seed finals**. Neo Meet:
+When every prelims swim has a result (a time, or NS, DQ and so on), select the prelims event and click **Seed finals**. One Meet:
 
 - takes the fastest swimmers by place in the prelims, as many as the finals hold;
 - enters them in the finals with their prelims time as the seed time;
@@ -49,7 +49,7 @@ If swimmers tie for the last place in the finals (in the prelims, or in the semi
 2. Put it in a session if you like, and enter its results on the **Run** screen like any other event.
 3. Click **Seed finals** again. The swim-off's order decides who takes the last places.
 
-If the swim-off is tied as well, Neo Meet says so: hold another, or move swimmers by hand. Swim-offs don't count towards team scores.
+If the swim-off is tied as well, One Meet says so: hold another, or move swimmers by hand. Swim-offs don't count towards team scores.
 
 ## Places in the finals
 

@@ -10,7 +10,7 @@ CREATE TABLE change_batch (
     description TEXT NOT NULL,
     -- Meet-file schema version the batch was written with.
     schema_version INTEGER NOT NULL,
-    -- Added in schema 12: where the action was made, e.g. "Neo Meet 1.2.0 on LAPTOP-7"; NULL if unknown.
+    -- Added in schema 12: where the action was made, e.g. "One Meet 1.2.0 on LAPTOP-7"; NULL if unknown.
     origin TEXT
 );
 

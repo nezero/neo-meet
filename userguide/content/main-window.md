@@ -16,19 +16,19 @@ Type any words in any order: `girls free 100` finds Girls 11-12 100 Yard Freesty
 
 ## Several windows
 
-To see two screens at once, for example the **Events** screen on one monitor and **Athletes** on another, choose **Window → New Window** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>). The new window shows the same meet, and its title has a number, such as **Spring Invitational.neomeet (2) — Neo Meet**.
+To see two screens at once, for example the **Events** screen on one monitor and **Athletes** on another, choose **Window → New Window** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>). The new window shows the same meet, and its title has a number, such as **Spring Invitational.neomeet (2) — One Meet**.
 
 - A change made in one window shows up in the others straight away.
 - **Edit → Undo** in any window undoes the meet's last change, whichever window it was made in. The **Undo** button that appears after a deletion only undoes that deletion, and does nothing once something else has changed since.
 - While an editing window is open in one window, Undo and Redo are switched off in all of them.
 - Opening or closing a meet does it in every window.
-- **Window → Close Window** closes just that window. Closing the last window quits Neo Meet.
+- **Window → Close Window** closes just that window. Closing the last window quits One Meet.
 
-> **Note:** If two windows edit the same record at the same time, the one saved last wins. If you edit something that was deleted in another window, Neo Meet won't save it, so the deleted record doesn't come back by accident (see [Troubleshooting](troubleshooting.md#-was-deleted-in-another-window-so-these-changes-cant-be-saved)).
+> **Note:** If two windows edit the same record at the same time, the one saved last wins. If you edit something that was deleted in another window, One Meet won't save it, so the deleted record doesn't come back by accident (see [Troubleshooting](troubleshooting.md#-was-deleted-in-another-window-so-these-changes-cant-be-saved)).
 
 ## Preferences
 
-**File → Preferences…** sets how Neo Meet works on this computer. The settings aren't saved in the meet file, so another laptop running the same meet keeps its own.
+**File → Preferences…** sets how One Meet works on this computer. The settings aren't saved in the meet file, so another laptop running the same meet keeps its own.
 
 | Preference | Choices |
 |---|---|
@@ -58,7 +58,7 @@ When no meet is open, the welcome screen offers:
 
 - **New meet…** to create an empty meet (see [Setting up a meet](meet-setup.md)),
 - **Open meet…** to choose a `.neomeet` file,
-- **Try Neo Meet with sample data…** to create a practice meet (see [Your first meet](first-meet.md)),
+- **Try One Meet with sample data…** to create a practice meet (see [Your first meet](first-meet.md)),
 - **Recent meets**, your last eight meets with the folder each one is in.
 
 ## Meet

@@ -23,17 +23,17 @@ object ThisComputer {
             ?: runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull()
     }
 
-    /** Recorded with every change made here, e.g. "Neo Meet 1.2.0 on LAPTOP-7". */
-    val origin: String get() = "Neo Meet ${BuildInfo.VERSION}" + (name?.let { " on $it" } ?: "")
+    /** Recorded with every change made here, e.g. "One Meet 1.2.0 on LAPTOP-7". */
+    val origin: String get() = "One Meet ${BuildInfo.VERSION}" + (name?.let { " on $it" } ?: "")
 }
 
 /**
- * Marks a meet file as open in this copy of Neo Meet, so another copy (on this computer, or on another
+ * Marks a meet file as open in this copy of One Meet, so another copy (on this computer, or on another
  * one sharing the folder) can warn before opening it too: two copies writing one meet would lose changes.
  *
  * It's a small hidden file next to the meet (`.Name.neomeet.lock`) saying who has it open, with an
  * operating-system lock held while the meet is open. The meet file itself is never locked this way,
- * because SQLite does its own locking and a second lock on the same file can break it. If Neo Meet
+ * because SQLite does its own locking and a second lock on the same file can break it. If One Meet
  * crashes, the operating system drops the lock, so the next open simply takes over.
  */
 class MeetLock private constructor(private val path: Path, private val channel: FileChannel, private val lock: FileLock) : AutoCloseable {
@@ -44,13 +44,13 @@ class MeetLock private constructor(private val path: Path, private val channel: 
         fun describe(): String = listOfNotNull(
             computer?.let { "on $it" + (user?.let { u -> " ($u)" } ?: "") },
             since?.let { "since $it" },
-        ).joinToString(", ").ifEmpty { "in another copy of Neo Meet" }
+        ).joinToString(", ").ifEmpty { "in another copy of One Meet" }
     }
 
     sealed interface Result {
         data class Acquired(val lock: MeetLock) : Result
 
-        /** Another copy of Neo Meet has the meet open. */
+        /** Another copy of One Meet has the meet open. */
         data class Held(val holder: Holder) : Result
 
         /** No lock could be made (e.g. a read-only folder). The meet can still be opened, unprotected. */
@@ -69,7 +69,7 @@ class MeetLock private constructor(private val path: Path, private val channel: 
 
         fun lockFileFor(meet: Path): Path = meet.toAbsolutePath().resolveSibling(".${meet.name}.lock")
 
-        /** Locks [meet] for this copy of Neo Meet, or says who already has it open. */
+        /** Locks [meet] for this copy of One Meet, or says who already has it open. */
         fun acquire(meet: Path, now: LocalDateTime = LocalDateTime.now()): Result {
             val path = lockFileFor(meet)
             val channel = try {
