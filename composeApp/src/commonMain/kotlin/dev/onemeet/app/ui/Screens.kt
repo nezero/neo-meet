@@ -229,10 +229,23 @@ fun EventsScreen(editor: MeetEditor, navigator: Navigator? = null) {
                 }
             }
             HorizontalDivider()
-            Row(Modifier.padding(4.dp)) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(Modifier.padding(4.dp)) {
                 TextButton(onClick = { addingSeries = true }, modifier = Modifier.testTag("Add several events")) { Text("Add several…") }
                 TextButton(onClick = { seedingMany = true }, enabled = session.events.isNotEmpty(), modifier = Modifier.testTag("Seed events")) { Text("Seed events…") }
                 TextButton(onClick = { purging = true }, enabled = session.events.isNotEmpty(), modifier = Modifier.testTag("Purge")) { Text("Purge…") }
+                LocalPrint.current?.let { print ->
+                    val selected = selectedId?.let(session::event)
+                    TextButton(
+                        onClick = {
+                            val e = selected ?: return@TextButton
+                            val kind = if (session.events.any { it.number == e.number && session.hasSwum(it.id) }) dev.onemeet.app.reports.ReportKind.RESULTS else dev.onemeet.app.reports.ReportKind.HEAT_SHEET
+                            print(dev.onemeet.app.reports.ReportRequest(kind, eventNumber = e.number))
+                        },
+                        enabled = selected != null,
+                        modifier = Modifier.testTag("printEvent"),
+                    ) { Text("Print…") }
+                }
             }
         }
         VerticalDivider()

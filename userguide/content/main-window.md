@@ -104,7 +104,7 @@ Select an event to see it on the right:
 - **Entries** lists everyone entered. Add, change and remove entries here (see [Entries](entries.md)).
 - **Heat sheet** shows the heats and lanes (see [Heat sheets and seeding](heat-sheets.md)).
 
-**Add event**, **Edit event** and **Delete event** are described in [Setting up a meet](meet-setup.md#events). Once the meet has sessions, the line under the event's name also says which session it's in.
+**Add event**, **Edit event** and **Delete event** are described in [Setting up a meet](meet-setup.md#events). **Print…** under the event list prints the selected event: its results, or its heat sheet before it's swum (see [Printing one event](printing.md#printing-one-event)). Once the meet has sessions, the line under the event's name also says which session it's in.
 
 ### Purging results, seeding or entries
 

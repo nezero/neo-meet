@@ -173,7 +173,15 @@ private fun RunEvent(editor: MeetEditor, event: Event, onNextEvent: () -> Unit) 
         }
         // When every lane has a result, the referee makes them official (locking them) and moves on.
         val allIn = editor.missingResults(event.id).isEmpty()
+        val print = LocalPrint.current
         Row(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (print != null) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { print(dev.onemeet.app.reports.ReportRequest(dev.onemeet.app.reports.ReportKind.RESULTS, eventNumber = event.number)) },
+                    enabled = session.hasSwum(event.id),
+                    modifier = Modifier.padding(end = 16.dp).testTag("printEventResults"),
+                ) { Text("Print results…") }
+            }
             if (event.official) {
                 Text("✓ Results official", Modifier.testTag("officialMark"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                 androidx.compose.material3.TextButton(onClick = { failure = editor.setOfficial(event.id, false) }, modifier = Modifier.padding(start = 12.dp).testTag("takeBackOfficial")) {

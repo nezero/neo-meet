@@ -18,7 +18,7 @@ One Meet prints heat sheets, psych sheets, results, lane timer sheets, team scor
    - **Invoices**: what each team owes in entry fees.
    - **Award Labels**: a sticky label for each placed swimmer.
    - **High-Point Labels**: a sticky label for each of the top high-point swimmers.
-3. If the meet has [sessions](meet-setup.md#sessions), choose **Whole meet** or one session.
+3. For heat sheets, psych sheets, results, lane timer sheets and award labels, choose which **Events**: **Whole meet**, one [session](meet-setup.md#sessions), or **One event**. For one event, type its **Event number**; the event's name appears underneath. A prelim and its final share a number, so both are printed.
 4. For a heat sheet, choose the **Seeding**: **Standard**, or **Circle seed fastest 3 heats** (see [Heat sheets and seeding](heat-sheets.md)).
 5. Under **Save as**, choose **PDF**, **Web page** or **Spreadsheet (CSV)** if you want to save the report (see [Web pages and spreadsheets](#web-pages-and-spreadsheets)).
 6. Click **Print…** to choose a printer in your computer's print window, or **Save as PDF…** (or **Save as web page…**, **Save as spreadsheet…**) to choose where to save the file. A saved file opens straight away so you can check it.
@@ -26,6 +26,15 @@ One Meet prints heat sheets, psych sheets, results, lane timer sheets, team scor
 ![The Print or save window](images/app/print-dialog.png)
 
 Printing and saving as PDF use the same layout, so the paper copy matches the PDF.
+
+### Printing one event
+
+To post or hand out the results of a single event straight after it's swum:
+
+- On the **Run** screen, click **Print results…** under the event. It's available once the event has results.
+- On the **Events** screen, select the event and click **Print…** under the event list. It opens on that event's results, or its heat sheet if it hasn't been swum yet.
+
+Both open **Print or save** with the event already chosen, so you can still change the report or save it instead.
 
 ## Web pages and spreadsheets
 

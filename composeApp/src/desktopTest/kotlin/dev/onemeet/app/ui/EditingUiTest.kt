@@ -916,6 +916,61 @@ class PrintDialogTest {
 }
 
 @OptIn(ExperimentalTestApi::class)
+class PrintOneEventTest {
+    @Test fun printsOneEventByNumber() = runComposeUiTest {
+        val session = dev.onemeet.app.MeetSession(SampleMeet.create())
+        var printed: dev.onemeet.app.reports.ReportRequest? = null
+        setContent { PrintDialog(session, onPrint = { printed = it }, onSave = { _, _ -> }, onDismiss = {}) }
+        onNodeWithTag("Report=Results").performClick()
+        onNodeWithTag("Events=One event").performClick()
+        onNodeWithTag("print").assertIsNotEnabled()
+        onNodeWithTag("Event number").performTextInput("99")
+        onNodeWithText("There's no event 99").assertExists()
+        onNodeWithTag("print").assertIsNotEnabled()
+        onNodeWithTag("Event number").performTextClearance()
+        onNodeWithTag("Event number").performTextInput("3")
+        onNodeWithTag("printEventTitle").assertTextEquals("Girls 11-12 100 Yard Freestyle")
+        onNodeWithTag("print").assertIsEnabled().performClick()
+        assertEquals(dev.onemeet.app.reports.ReportRequest(dev.onemeet.app.reports.ReportKind.RESULTS, eventNumber = 3), printed)
+        // Reports of the whole meet don't offer a choice of events.
+        onNodeWithTag("Report=Team Scores").performClick()
+        onNodeWithTag("Events=One event").assertDoesNotExist()
+        onNodeWithTag("print").assertIsEnabled()
+    }
+
+    @Test fun startsWithWhatTheScreenAskedFor() = runComposeUiTest {
+        val session = dev.onemeet.app.MeetSession(SampleMeet.create())
+        var printed: dev.onemeet.app.reports.ReportRequest? = null
+        val asked = dev.onemeet.app.reports.ReportRequest(dev.onemeet.app.reports.ReportKind.RESULTS, eventNumber = 5)
+        setContent { PrintDialog(session, onPrint = { printed = it }, onSave = { _, _ -> }, onDismiss = {}, initial = asked) }
+        onNodeWithTag("Event number").assertTextContains("5")
+        onNodeWithTag("print").performClick()
+        assertEquals(asked, printed)
+    }
+
+    @Test fun theRunScreenPrintsTheEventsResults() = runComposeUiTest {
+        MeetFile.inMemory(SampleMeet.create()).use { file ->
+            val editor = MeetEditor(RepositoryStore(file.repository))
+            val e1 = dev.onemeet.core.model.EventId("E1")
+            editor.seedEvents(listOf(e1), dev.onemeet.core.seeding.SeedingMethod.Standard)
+            var asked: dev.onemeet.app.reports.ReportRequest? = null
+            setContent { dev.onemeet.app.App(editor, print = { asked = it }) }
+            onNodeWithTag("nav Run").performClick()
+            onNodeWithTag("printEventResults").assertIsNotEnabled()
+            runOnIdle {
+                val lane = editor.session.heats(e1).first().lanes.first()
+                assertNull(editor.saveResult(lane.entry.id, dev.onemeet.core.time.SwimTime(80_00), dev.onemeet.core.results.ResultStatus.OK))
+            }
+            onNodeWithTag("printEventResults").assertIsEnabled().performClick()
+            assertEquals(dev.onemeet.app.reports.ReportRequest(dev.onemeet.app.reports.ReportKind.RESULTS, eventNumber = 1), asked)
+            onNodeWithTag("nav Events").performClick()
+            onNodeWithTag("printEvent").performClick()
+            assertEquals(dev.onemeet.app.reports.ReportRequest(dev.onemeet.app.reports.ReportKind.RESULTS, eventNumber = 1), asked, "event 1 is selected and has results")
+        }
+    }
+}
+
+@OptIn(ExperimentalTestApi::class)
 class ImportDialogTest {
     @Test fun showsWhatWillChange() = runComposeUiTest {
         val plan = dev.onemeet.app.edit.ImportPlan(

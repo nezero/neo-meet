@@ -49,6 +49,10 @@ enum class ReportKind(val title: String) {
 
     /** Award labels for the top high-point swimmers of each gender and age group. */
     HIGH_POINT_LABELS("High-Point Labels"),
+    ;
+
+    /** Made event by event, so it can be printed for one session or one event ([ReportRequest.eventNumber]). */
+    val perEvent: Boolean get() = this in listOf(HEAT_SHEET, PSYCH_SHEET, RESULTS, LANE_TIMER_SHEETS, AWARD_LABELS)
 }
 
 /** What to print: which report, for the whole meet or one session, and how heats are seeded. */
@@ -62,6 +66,8 @@ data class ReportRequest(
     val labelPlaces: Int? = 8,
     /** High-point labels only: the swimmers ranked 1 to this in each category get one (`null` = every one). */
     val highPointPlaces: Int? = 3,
+    /** Only the events with this number (every round of it); `null` = as [sessionId] says. Reports of the whole meet ignore it. */
+    val eventNumber: Int? = null,
 )
 
 /** Builds the meet's printable reports from a [MeetSession]. */
@@ -69,7 +75,8 @@ object Reports {
     fun build(session: MeetSession, request: ReportRequest): Report {
         val meet = session.meet
         val dates = if (meet.endDate == meet.startDate) meet.startDate.shown() else "${meet.startDate.shown()} – ${meet.endDate.shown()}"
-        val title = request.kind.title + (request.sessionId?.let { id -> session.session(id)?.let { " · Session ${it.number}" } } ?: "")
+        val title = request.kind.title + (request.sessionId?.let { id -> session.session(id)?.let { " · Session ${it.number}" } } ?: "") +
+            (request.eventNumber?.takeIf { request.kind.perEvent }?.let { " · Event $it" } ?: "")
         val method = if (request.circleSeed) SeedingMethod.Circle(3) else SeedingMethod.Standard
         if (request.kind == ReportKind.TEAM_SCORES) return Report(title, meet.name, dates, teamScores(session))
         if (request.kind == ReportKind.HIGH_POINT) return Report(title, meet.name, dates, highPoint(session))
@@ -78,7 +85,7 @@ object Reports {
         if (request.kind == ReportKind.STANDARDS_ACHIEVED) return Report(title, meet.name, dates, standardsAchieved(session))
         if (request.kind == ReportKind.INVOICES) return Report(title, meet.name, dates, invoices(session))
         if (request.kind == ReportKind.AWARD_LABELS) {
-            val labels = groups(session, request.sessionId).flatMap { it.second }.flatMap { awardLabels(session, it, request.labelPlaces) }
+            val labels = groups(session, request.sessionId, request.eventNumber).flatMap { it.second }.flatMap { awardLabels(session, it, request.labelPlaces) }
             return Report(title, meet.name, dates, listOf(if (labels.isEmpty()) Block.Note("There are no placed results yet.") else Block.Labels(labels)))
         }
         if (request.kind == ReportKind.HIGH_POINT_LABELS) {
@@ -86,10 +93,10 @@ object Reports {
             return Report(title, meet.name, dates, listOf(if (labels.isEmpty()) Block.Note("No swimmer has high points yet.") else Block.Labels(labels)))
         }
         if (request.kind == ReportKind.LANE_TIMER_SHEETS) {
-            return Report(title, meet.name, dates, laneTimerSheets(session, groups(session, request.sessionId).flatMap { it.second }))
+            return Report(title, meet.name, dates, laneTimerSheets(session, groups(session, request.sessionId, request.eventNumber).flatMap { it.second }))
         }
         val starts = if (request.kind == ReportKind.HEAT_SHEET) estimatedStarts(session) else emptyMap()
-        val blocks = groups(session, request.sessionId).flatMap { (heading, events) ->
+        val blocks = groups(session, request.sessionId, request.eventNumber).flatMap { (heading, events) ->
             listOfNotNull(heading) + events.flatMap { event ->
                 when (request.kind) {
                     ReportKind.HEAT_SHEET -> heatSheet(session, event, method, starts[event.id])
@@ -100,19 +107,25 @@ object Reports {
                 }
             }
         }.dropHeadingsWithoutContent()
-        val empty = if (request.kind == ReportKind.RESULTS) "There are no results yet." else "There are no events to print."
+        val empty = when {
+            request.eventNumber != null && session.events.none { it.number == request.eventNumber } -> "There's no event ${request.eventNumber}."
+            request.kind == ReportKind.RESULTS && request.eventNumber != null -> "Event ${request.eventNumber} has no results yet."
+            request.kind == ReportKind.RESULTS -> "There are no results yet."
+            else -> "There are no events to print."
+        }
         return Report(title, meet.name, dates, blocks.ifEmpty { listOf(Block.Note(empty)) })
     }
 
     /** Events in swimming order, under their session's heading (when the meet has sessions). */
-    private fun groups(session: MeetSession, only: SessionId?): List<Pair<Block.Heading?, List<Event>>> {
+    private fun groups(session: MeetSession, only: SessionId?, eventNumber: Int? = null): List<Pair<Block.Heading?, List<Event>>> {
         val schedule = session.schedule
-        if (schedule.sessions.isEmpty()) return listOf(null to session.events.sortedWith(compareBy({ it.number }, { it.round })))
+        fun List<Event>.picked() = if (eventNumber == null) this else filter { it.number == eventNumber }
+        if (schedule.sessions.isEmpty()) return listOf(null to session.events.sortedWith(compareBy({ it.number }, { it.round })).picked())
         val sessions = schedule.sessions.filter { only == null || it.id == only }
-            .map { Block.Heading(it.title, it.whenText(), level = 1) to schedule.eventsOf(it) }
-        val unscheduled = schedule.unscheduled.takeIf { only == null && it.isNotEmpty() }
+            .map { Block.Heading(it.title, it.whenText(), level = 1) to schedule.eventsOf(it).picked() }
+        val unscheduled = schedule.unscheduled.picked().takeIf { only == null && it.isNotEmpty() }
             ?.let { listOf(Block.Heading("Events not in a session", level = 1) to it) }.orEmpty()
-        return sessions + unscheduled
+        return (sessions + unscheduled).filter { eventNumber == null || it.second.isNotEmpty() }
     }
 
     /**

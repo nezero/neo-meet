@@ -3,6 +3,8 @@ package dev.onemeet.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -21,19 +23,42 @@ import dev.onemeet.app.reports.ReportRequest
 import dev.onemeet.core.model.Session
 
 /**
- * Chooses a report (heat sheet or psych sheet), for the whole meet or one session, then prints it
- * ([onPrint]) or saves it as a PDF ([onSavePdf]). Both close the dialog.
+ * Chooses a report, for the whole meet, one session or one event (reports made event by event), then
+ * prints it ([onPrint]) or saves it as a PDF, web page or CSV ([onSave]). Both close the dialog.
  */
 @Composable
-fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSave: (ReportRequest, dev.onemeet.app.reports.ReportFormat) -> Unit, onDismiss: () -> Unit) {
+fun PrintDialog(
+    session: MeetSession,
+    onPrint: (ReportRequest) -> Unit,
+    onSave: (ReportRequest, dev.onemeet.app.reports.ReportFormat) -> Unit,
+    onDismiss: () -> Unit,
+    /** What to start with, e.g. the results of one event from the Run screen. */
+    initial: ReportRequest? = null,
+) {
     OpenDialogs.Track()
-    var kind by remember { mutableStateOf(ReportKind.HEAT_SHEET) }
-    var only by remember { mutableStateOf<Session?>(null) }
+    var kind by remember { mutableStateOf(initial?.kind ?: ReportKind.HEAT_SHEET) }
+    // Which events: the whole meet (null), a session, or one event (by number).
+    var scope by remember {
+        mutableStateOf<PrintScope>(
+            initial?.eventNumber?.let { PrintScope.OneEvent } ?: initial?.sessionId?.let(session::session)?.let { PrintScope.OfSession(it) } ?: PrintScope.WholeMeet,
+        )
+    }
+    var eventText by remember { mutableStateOf(initial?.eventNumber?.toString().orEmpty()) }
     var circle by remember { mutableStateOf(false) }
     var places by remember { mutableStateOf<Int?>(8) }
     var highPointPlaces by remember { mutableStateOf<Int?>(3) }
     var format by remember { mutableStateOf(dev.onemeet.app.reports.ReportFormat.PDF) }
-    fun request() = ReportRequest(kind, only?.id, circle && kind == ReportKind.HEAT_SHEET, places, highPointPlaces)
+    val eventNumber = eventText.trim().toIntOrNull()
+    val eventProblem = when {
+        scope != PrintScope.OneEvent || !kind.perEvent -> null
+        eventNumber == null -> "Type an event number"
+        session.events.none { it.number == eventNumber } -> "There's no event $eventNumber"
+        else -> null
+    }
+    fun request() = ReportRequest(
+        kind, (scope as? PrintScope.OfSession)?.session?.id, circle && kind == ReportKind.HEAT_SHEET, places, highPointPlaces,
+        eventNumber = eventNumber.takeIf { scope == PrintScope.OneEvent && kind.perEvent },
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -41,8 +66,14 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSave: 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ChoiceChips("Report", ReportKind.entries, kind, { it.title }, { kind = it })
-                if (session.sessions.isNotEmpty()) {
-                    ChoiceChips("Events", listOf<Session?>(null) + session.sessions, only, { it?.let { s -> "Session ${s.number}" } ?: "Whole meet" }, { only = it })
+                if (kind.perEvent) {
+                    val scopes = listOf(PrintScope.WholeMeet) + session.sessions.map { PrintScope.OfSession(it) } + PrintScope.OneEvent
+                    ChoiceChips("Events", scopes, scope, { it.label }, { scope = it })
+                    if (scope == PrintScope.OneEvent) {
+                        val title = eventNumber?.let { n -> session.events.filter { it.number == n }.minByOrNull { it.round }?.title(session.meet.course) }
+                        FormField("Event number", eventText, { eventText = it.filter(Char::isDigit) }, eventProblem, {}, Modifier.width(200.dp), hint = "e.g. 12")
+                        title?.let { Text(it, Modifier.testTag("printEventTitle"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
                 }
                 if (kind == ReportKind.AWARD_LABELS) {
                     ChoiceChips("Labels for", listOf<Int?>(3, 6, 8, null), places, { it?.let { n -> "Places 1–$n" } ?: "Every place" }, { places = it })
@@ -74,12 +105,26 @@ fun PrintDialog(session: MeetSession, onPrint: (ReportRequest) -> Unit, onSave: 
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { onSave(request(), format) }, modifier = Modifier.testTag("saveReport")) {
+                TextButton(onClick = { onSave(request(), format) }, enabled = eventProblem == null, modifier = Modifier.testTag("saveReport")) {
                     Text(if (format == dev.onemeet.app.reports.ReportFormat.PDF) "Save as PDF…" else "Save as ${format.label.lowercase().substringBefore(" (")}…")
                 }
-                Button(onClick = { onPrint(request()) }, modifier = Modifier.testTag("print")) { Text("Print…") }
+                Button(onClick = { onPrint(request()) }, enabled = eventProblem == null, modifier = Modifier.testTag("print")) { Text("Print…") }
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
+
+/** Which events a per-event report covers. */
+sealed interface PrintScope {
+    val label: String
+
+    data object WholeMeet : PrintScope { override val label = "Whole meet" }
+
+    data class OfSession(val session: Session) : PrintScope { override val label = "Session ${session.number}" }
+
+    data object OneEvent : PrintScope { override val label = "One event" }
+}
+
+/** Opens Print or save from a screen with a report already chosen; `null` where printing isn't available (tests). */
+val LocalPrint = androidx.compose.runtime.staticCompositionLocalOf<((ReportRequest) -> Unit)?> { null }

@@ -142,6 +142,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         var editingPreferences by remember { mutableStateOf(false) }
         var historyOf by remember { mutableStateOf<dev.onemeet.app.ui.HistoryRequest?>(null) }
         var printing by remember { mutableStateOf(false) }
+        var printFirst by remember { mutableStateOf<dev.onemeet.app.reports.ReportRequest?>(null) }
         var showingAbout by remember { mutableStateOf(false) }
         var showingHistory by remember { mutableStateOf(false) }
         var startingNext by remember { mutableStateOf(false) }
@@ -190,7 +191,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             }
             add(dev.onemeet.app.ui.Command("Import entries…", "File", "$mod+I", "hy3 cl2 sdif team manager") { importDialog() })
             add(dev.onemeet.app.ui.Command("Import events…", "File", keywords = "sch hy-tek meet manager timing console event list schedule set up") { importEventsDialog() })
-            add(dev.onemeet.app.ui.Command("Print or save…", "File", "$mod+P", "heat sheet psych results lane timer scores report pdf html web page csv spreadsheet export") { printing = true })
+            add(dev.onemeet.app.ui.Command("Print or save…", "File", "$mod+P", "heat sheet psych results lane timer scores report pdf html web page csv spreadsheet export") { printFirst = null; printing = true })
             add(dev.onemeet.app.ui.Command("Save as…", "File", "$mod+Shift+S", "rename move") {
                 chooseMeetFile(window, "Save As", save = true, suggestedName = controller.file?.path?.name, folder = meetFolder)?.let(controller::saveAs)
             })
@@ -226,7 +227,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 Separator()
                 Item("Import Entries…", shortcut = shortcut(Key.I), enabled = controller.file != null, onClick = ::importDialog)
                 Item("Import Events…", enabled = controller.file != null, onClick = ::importEventsDialog)
-                Item("Print or Save…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printing = true }
+                Item("Print or Save…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printFirst = null; printing = true }
                 Separator()
                 Item("Change History…", enabled = controller.file != null) { showingHistory = true }
                 Item("Restore from Backup…", enabled = controller.file != null) { restoring = controller.backupsOfOpenMeet() }
@@ -283,6 +284,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     windowCommands = windowCommands,
                     openHelp = { page -> UserGuide.openPage(page)?.let(controller::reportError) },
                     recordHistory = { historyOf = it },
+                    print = { request -> printFirst = request; printing = true },
                     csvFiles = object : dev.onemeet.app.ui.CsvFiles {
                         override fun pickCsv(extensions: List<String>): Pair<String, String>? {
                             val dialog = FileDialog(window, "Import", FileDialog.LOAD)
@@ -408,6 +410,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                         }
                     },
                     onDismiss = { printing = false },
+                    initial = printFirst,
                 )
             }
         }

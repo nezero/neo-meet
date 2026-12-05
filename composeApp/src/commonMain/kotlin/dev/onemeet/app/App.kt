@@ -86,7 +86,12 @@ fun App(
     csvFiles: dev.onemeet.app.ui.CsvFiles? = null,
     /** Shows a record's change history; `null` hides the History buttons. */
     recordHistory: ((dev.onemeet.app.ui.HistoryRequest) -> Unit)? = null,
-) = androidx.compose.runtime.CompositionLocalProvider(dev.onemeet.app.ui.LocalRecordHistory provides recordHistory) {
+    /** Opens Print or save with a report already chosen (e.g. one event's results); `null` hides those buttons. */
+    print: ((dev.onemeet.app.reports.ReportRequest) -> Unit)? = null,
+) = androidx.compose.runtime.CompositionLocalProvider(
+    dev.onemeet.app.ui.LocalRecordHistory provides recordHistory,
+    dev.onemeet.app.ui.LocalPrint provides print,
+) {
     OneMeetTheme {
         Surface(
             Modifier.fillMaxSize().onPreviewKeyEvent { e ->

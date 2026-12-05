@@ -80,6 +80,21 @@ class ReportsTest {
         assertTrue(Reports.build(noStart, ReportRequest(ReportKind.HEAT_SHEET)).headings(2).none { it.detail.orEmpty().startsWith("Starts") })
     }
 
+    @Test fun oneEventOnly() {
+        val heat = Reports.build(sample, ReportRequest(ReportKind.HEAT_SHEET, eventNumber = 3))
+        assertEquals("Heat Sheet · Event 3", heat.title)
+        assertEquals(listOf("Event 3  Girls 11-12 100 Yard Freestyle"), heat.headings(2).map { it.text })
+        assertEquals(listOf("Session 1: Saturday Morning"), heat.headings(1).map { it.text }, "under its session")
+        assertEquals(sample.entriesFor(EventId("E3")).size, heat.tables().sumOf { it.rows.size })
+
+        val none = Reports.build(sample, ReportRequest(ReportKind.RESULTS, eventNumber = 3))
+        assertEquals("Results · Event 3", none.title)
+        assertEquals(listOf<Block>(Block.Note("Event 3 has no results yet.")), none.blocks)
+        assertEquals(listOf<Block>(Block.Note("There's no event 99.")), Reports.build(sample, ReportRequest(ReportKind.HEAT_SHEET, eventNumber = 99)).blocks)
+        // Reports of the whole meet ignore it.
+        assertEquals("Team Scores", Reports.build(sample, ReportRequest(ReportKind.TEAM_SCORES, eventNumber = 3)).title)
+    }
+
     @Test fun oneSessionOnly() {
         val report = Reports.build(sample, ReportRequest(ReportKind.PSYCH_SHEET, SessionId("S2")))
         assertEquals("Psych Sheet · Session 2", report.title)

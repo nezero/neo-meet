@@ -61,6 +61,8 @@ When every lane of the event has a time or a code (NS, DQ…), and the referee h
 
 Official results can't be typed over, scratched, moved, reseeded or removed. To correct one, open the event and click **Take back** next to **✓ Results official**, correct it, then make the results official again. Both steps can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
 
+To print or post this event's results, click **Print results…** under the event (see [Printing one event](printing.md#printing-one-event)).
+
 ## Mistakes
 
 Every result is a change like any other, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the last one. A DQ with a reason is two changes: the DQ, then its reason. You can also click a box, correct it and press <kbd>Enter</kbd>.
