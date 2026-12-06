@@ -487,9 +487,22 @@ class EditingUiTest {
         onNodeWithTag("time $name").performTextInput("dq")
         onNodeWithTag("time $name").performImeAction()
         onNodeWithTag("reasons $name").performClick()
-        onNodeWithTag("reason option Freestyle: did not touch the wall on the turn").performClick()
+        onNodeWithTag("reason option SW 5.2 Did not touch the wall at the turn or finish").performClick()
         onNodeWithTag("reason $name").performImeAction()
-        assertEquals("Freestyle: did not touch the wall on the turn", file.repository.results().single().dqReason)
+        assertEquals("SW 5.2 Did not touch the wall at the turn or finish", file.repository.results().single().dqReason)
+    }
+
+    @Test fun typeARuleNumberForTheReason() = withApp { file, editor ->
+        val e1 = dev.onemeet.core.model.EventId("E1")
+        runOnIdle { editor.seedEvents(listOf(e1), dev.onemeet.core.seeding.SeedingMethod.Standard) }
+        onNodeWithTag("nav Run").performClick()
+        val name = editor.session.swimmerName(editor.session.heats(e1)[0].lanes[0].entry.swimmer)
+        onNodeWithTag("time $name").performClick()
+        onNodeWithTag("time $name").performTextInput("dq")
+        onNodeWithTag("time $name").performImeAction()
+        onNodeWithTag("reason $name").performTextInput("10.2.5")
+        onNodeWithTag("reason $name").performImeAction()
+        assertEquals("SW 10.2.5 Pulled on the lane rope", file.repository.results().single().dqReason)
     }
 
     @Test fun anAthletesDetailsAndSwims() = withApp { _, editor ->

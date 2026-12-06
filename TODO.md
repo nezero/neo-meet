@@ -170,7 +170,7 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [x] Result model: time, status (OK / DQ / DNF / DFS / NS / SCR), cumulative splits, DQ reason
 - [x] Placing: ties share a place, exhibitions unplaced, invalid swims grouped by status
 - [x] **P0** Run screen: current event/heat, lane grid, keyboard quick-entry of times (`5987` → 59.87), NS/DNF/DFS/SCR/DQ with reason, live places
-- [ ] **P0** DQ entry with rule-book codes (USA Swimming, NFHS, NCAA, World Aquatics) and descriptions. Done: DQ with a reason, picked from common descriptions by stroke (`DqReasons`); to do: official numbered code tables per rule book (need the published tables)
+- [ ] **P0** DQ entry with rule-book codes (USA Swimming, NFHS, NCAA, World Aquatics) and descriptions. Done: World Aquatics infraction sheet (13 Mar 2026) with rule numbers in the DQ drop-down, grouped by section, typed rule numbers expand (`DqReasons`, `DqCode`); to do: USA Swimming / NFHS / NCAA code tables and loading a Meet Manager DQ code file per meet (need real files)
 - [ ] **P0** Advance heat / event, results publishing per event, "official" flag. Done: official flag (schema v15) locks results, "Results official, next event", unofficial note on printed results; to do: publishing per event (needs web results / exports)
 - [ ] **P0** Backup times: buttons and watches; choose the official time from pad/buttons/watch per rule book. Done: up to three watch times per swim (Run screen → Watch times), official = middle of three / average of two (schema v10); to do: buttons and pads (with a timing console)
 - [ ] **P0** Timing console interface: Colorado Time Systems (System 6 / Gen7), Daktronics OmniSport, Omega ARES/Quantum, Swiss Timing; serial and network

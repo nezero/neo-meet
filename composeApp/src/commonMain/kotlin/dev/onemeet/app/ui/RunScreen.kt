@@ -262,7 +262,9 @@ private fun LaneRow(
         parsed == ResultInput.Clear -> { editor.deleteResult(entry.id)?.let(onFailure); true }
         else -> {
             val value = parsed as ResultInput.Value
+            // A rule number typed on its own ("7.7") becomes that infraction, code and words.
             val keepReason = reason.takeIf { value.status == ResultStatus.DISQUALIFIED }
+                ?.let { r -> session.event(entry.eventId)?.let { dev.onemeet.core.results.DqReasons.expand(r, it) } ?: r }
             editor.saveResult(entry.id, value.time, value.status, keepReason, watches.filterNotNull())?.let(onFailure)
             true
         }
@@ -329,7 +331,7 @@ private fun LaneRow(
                 value = reason,
                 onValueChange = { reason = it },
                 singleLine = true,
-                placeholder = { Text("DQ reason") },
+                placeholder = { Text("DQ reason or rule") },
                 enabled = !locked,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { if (commit()) onNext() }),
@@ -341,16 +343,29 @@ private fun LaneRow(
                         androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.ArrowDropDown, "Common DQ reasons")
                     }
                     androidx.compose.material3.DropdownMenu(open, { open = false }) {
+                        var section: dev.onemeet.core.results.DqCode.Section? = null
                         session.event(entry.eventId)?.let(dev.onemeet.core.results.DqReasons::forEvent).orEmpty().forEach { r ->
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = { Text(r) },
-                                onClick = {
-                                    open = false
-                                    reason = r
-                                    reasonFocus.requestFocus()
-                                },
-                                modifier = Modifier.testTag("reason option $r"),
-                            )
+                            if (r.section != section) {
+                                section = r.section
+                                Text(
+                                    r.section.title, Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            // Material's menu items stop at 280 dp; these rows are wider so a reason fits on a line or two.
+                            Row(
+                                Modifier.width(560.dp)
+                                    .clickable {
+                                        open = false
+                                        reason = r.text
+                                        reasonFocus.requestFocus()
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                                    .testTag("reason option ${r.text}"),
+                            ) {
+                                Text(r.code, Modifier.width(120.dp).padding(end = 12.dp), fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace)
+                                Text(r.reason, style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
                 },

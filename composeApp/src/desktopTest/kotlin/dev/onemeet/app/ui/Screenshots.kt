@@ -213,12 +213,15 @@ class Screenshots {
                 heats[0].lanes.forEachIndexed { i, l -> editor.saveResult(l.entry.id, SwimTime.parse(times[i]), dev.onemeet.core.results.ResultStatus.OK) }
                 val h2 = heats[1].lanes
                 editor.saveResult(h2[0].entry.id, SwimTime.parse("1:24.61"), dev.onemeet.core.results.ResultStatus.OK)
-                editor.saveResult(h2[1].entry.id, SwimTime.parse("1:22.40"), dev.onemeet.core.results.ResultStatus.DISQUALIFIED, "One-hand touch")
+                editor.saveResult(h2[1].entry.id, SwimTime.parse("1:22.40"), dev.onemeet.core.results.ResultStatus.DISQUALIFIED, "SW 5.2 Did not touch the wall at the turn or finish")
                 editor.saveResult(h2[2].entry.id, SwimTime.parse("1:16.93"), dev.onemeet.core.results.ResultStatus.OK)
                 setContent { App(editor) }
                 onNodeWithTag("nav Run").performClick()
                 onNodeWithTag("time ${editor.session.swimmerName(h2[3].entry.swimmer)}").performTextInput("12304")
                 shot(out, "run")
+                // The DQ reason list, open.
+                onNodeWithTag("reasons ${editor.session.swimmerName(h2[1].entry.swimmer)}").performClick()
+                shot(out, "dq-reasons")
             }
         }
     }
@@ -285,7 +288,7 @@ class Screenshots {
             editor.seedEvents(editor.session.sessions.first().eventIds, dev.onemeet.core.seeding.SeedingMethod.Standard)
             val times = listOf("1:41.22", "1:29.80", "1:31.05", "1:24.61", "1:22.40", "1:16.93", "1:23.04", "1:26.70", "1:30.12")
             editor.session.heats(e1).flatMap { it.lanes }.forEachIndexed { i, l ->
-                if (i == 4) editor.saveResult(l.entry.id, SwimTime.parse(times[i]), dev.onemeet.core.results.ResultStatus.DISQUALIFIED, "One-hand touch")
+                if (i == 4) editor.saveResult(l.entry.id, SwimTime.parse(times[i]), dev.onemeet.core.results.ResultStatus.DISQUALIFIED, "SW 5.2 Did not touch the wall at the turn or finish")
                 else editor.saveResult(l.entry.id, SwimTime.parse(times[i]), dev.onemeet.core.results.ResultStatus.OK)
             }
             for ((name, kind) in listOf("results-page" to dev.onemeet.app.reports.ReportKind.RESULTS, "lane-sheet-page" to dev.onemeet.app.reports.ReportKind.LANE_TIMER_SHEETS)) {

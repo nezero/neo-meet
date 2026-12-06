@@ -118,14 +118,28 @@ class DqReasonsTest {
 
     @Test fun reasonsFitTheEvent() {
         val breast = DqReasons.forEvent(event(dev.onemeet.core.model.Stroke.BREASTSTROKE))
-        assertEquals("Breaststroke: one-hand touch", breast.first())
-        assertTrue(breast.none { it.startsWith("Butterfly") || it.startsWith("Relay") })
-        assertTrue("False start" in breast)
+        assertEquals(DqCode("SW 4.4", "Initiating a start before the signal", DqCode.Section.START), breast.first())
+        assertEquals("SW 7.1", breast[1].code)
+        assertTrue(breast.none { it.section == DqCode.Section.BUTTERFLY || it.relayOnly })
+        assertTrue(breast.any { it.code == "SW 10.2.5" }, "race rules too")
         val im = DqReasons.forEvent(event(dev.onemeet.core.model.Stroke.MEDLEY))
-        assertTrue(im.any { it.startsWith("Butterfly") } && im.first().startsWith("Individual medley"))
+        assertTrue(im.any { it.code == "SW 9.1" } && im.none { it.code == "SW 9.2" })
+        assertTrue(im.any { it.section == DqCode.Section.BUTTERFLY } && im.any { it.section == DqCode.Section.FREESTYLE })
         val medleyRelay = DqReasons.forEvent(event(dev.onemeet.core.model.Stroke.MEDLEY, relay = true))
-        assertEquals("Relay: early take-off", medleyRelay.first())
-        assertTrue(medleyRelay.none { it.startsWith("Individual medley") })
-        assertEquals(DqReasons.forEvent(event(dev.onemeet.core.model.Stroke.FREESTYLE)).size, DqReasons.forEvent(event(dev.onemeet.core.model.Stroke.FREESTYLE)).toSet().size)
+        assertTrue(medleyRelay.any { it.code == "SW 9.2" } && medleyRelay.none { it.code == "SW 9.1" })
+        assertTrue(medleyRelay.any { it.code == "SW 10.4.5" })
+        assertEquals(55, DqReasons.all.size, "every line of the card")
+        assertEquals(DqReasons.all.size, DqReasons.all.map { it.text }.toSet().size)
+    }
+
+    @Test fun aTypedRuleNumberBecomesTheInfraction() {
+        val breast = event(dev.onemeet.core.model.Stroke.BREASTSTROKE)
+        val touch = "SW 7.7 Did not touch at the turn or finish with both hands; separated; simultaneously"
+        assertEquals(touch, DqReasons.expand("7.7", breast))
+        assertEquals(touch, DqReasons.expand(" sw 7.7 ", breast))
+        assertEquals("7.4", DqReasons.expand("7.4", breast), "three infractions share rule 7.4, so it stays as typed")
+        assertEquals("8.5", DqReasons.expand("8.5", breast), "a butterfly rule isn't offered in breaststroke")
+        assertEquals("Late to the blocks", DqReasons.expand("Late to the blocks", breast))
+        assertEquals("SW 10.4.5 Feet lost touch with the starting platform before the preceding team-mate touched the wall", DqReasons.expand("10.4.5", event(dev.onemeet.core.model.Stroke.FREESTYLE, relay = true)))
     }
 }

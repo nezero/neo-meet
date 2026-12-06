@@ -27,7 +27,17 @@ Seed the events first, so their heats and lanes are fixed (see [Seeding: fixing 
 
 Capital letters don't matter. If what you typed isn't a time or a code, the box turns red and nothing is saved.
 
-After a `DQ`, <kbd>Enter</kbd> goes to the **DQ reason** box next to it. Type the reason (for example, "One-hand touch") and press <kbd>Enter</kbd> again to go on. Or click the arrow in the box to pick a common reason for the event's stroke (relay and general reasons are listed too), then press <kbd>Enter</kbd>. You can edit a picked reason before saving.
+After a `DQ`, <kbd>Enter</kbd> goes to the **DQ reason** box next to it. Then:
+
+- **Pick from the list:** click the arrow in the box. Each infraction shows the World Aquatics rule it breaks, such as **SW 7.7**, then what happened. They're grouped as on the officials' card: the start, the event's stroke (every stroke and the medley rules for a medley event), then the race (relay rules for relays only). Click one, then press <kbd>Enter</kbd>.
+- **Type the rule number:** type `7.7` (or `SW 7.7`) and press <kbd>Enter</kbd>. If only one infraction in the event's list has that rule, it's filled in with its words: `SW 7.7 Did not touch at the turn or finish with both hands; separated; simultaneously`. Some rules cover several infractions (rule 7.4 has three), so pick those from the list.
+- **Type your own reason:** anything else is kept as you type it, for example "Late to the blocks".
+
+![The DQ reasons for a freestyle event, with their rule numbers](images/app/dq-reasons.png)
+
+You can edit a picked reason before saving. Printed results show the reason under the swim, rule number included.
+
+The list is the World Aquatics *Swimming Rule Quick Reference Infraction Sheet* (13 March 2026), word for word. Like that card, it doesn't cover every rule, and it follows World Aquatics rules: under USA Swimming, NFHS or NCAA rules, type the reason instead. Other rule books' code lists are planned.
 
 > **Note:** The list holds plain descriptions, not a governing body's numbered DQ codes.
 
