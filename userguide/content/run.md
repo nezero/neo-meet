@@ -8,6 +8,8 @@ On meet day, the **Run** screen is where results go in: pick an event and heat, 
 
 Seed the events first, so their heats and lanes are fixed (see [Seeding: fixing the heats](heat-sheets.md#seeding-fixing-the-heats)). An event that isn't seeded shows a **Seed event** button on the Run screen instead of lanes.
 
+To let spectators follow the heats and results on their phones, choose **File → Go Live…** (see [Live results](live-results.md)).
+
 ## Entering results
 
 1. Click **Run** in the bar on the left. The list shows every event in swimming order with its progress: **Not seeded**, **Ready**, **3 of 9 swum** or **Done**. The first event that isn't finished is selected.

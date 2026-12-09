@@ -14,7 +14,7 @@ Guidance for Claude Code (and humans) working in this repository.
 
 One Meet is a swim meet manager meant to rival Hy-Tek Meet Manager. It should be lightweight, fast,
 intuitive and user friendly. **It is a desktop app first**: it must install and run offline on any
-Windows, macOS or Linux laptop. Mobile is out of scope for now.
+Windows, macOS or Linux laptop. Running a meet on mobile is out of scope for now; phones only *follow* a meet (live results, `docs/live-results.md`).
 
 - Roadmap and status: `TODO.md`. Tick items there when they are done, and add new ones you discover.
 - User-facing overview and the procedure for changing the meet-file schema: `README.md`.
@@ -33,11 +33,12 @@ Windows, macOS or Linux laptop. Mobile is out of scope for now.
 | Module | Targets | Contents |
 |---|---|---|
 | `:core` | JVM, wasm | Pure domain logic: `model/` (incl. `Session`/`Schedule`), `time/`, `seeding/`, `results/`, `scoring/`, `validation/`. No I/O, no UI. |
+| `:live` | JVM, wasm | The live results format (`dev.onemeet.live`): kotlinx-serialization classes for the published JSON documents and `LiveJson`. No dependency on the rest of One Meet, so the backend and phone apps (later phases) can share it. |
 | `:data` | JVM | SQLDelight schema (`src/commonMain/sqldelight`), `MeetRepository` (row ↔ domain mapping + change history), `history/Change` (history record format), `MeetFile` (open/create/copy/rebuild `.onemeet` files, `jvmMain`), `tools/MeetHistoryTool` (CLI). |
 | `:composeApp` | JVM (`desktop`) | `commonMain`: `ui/` (screens, edit dialogs, form components, theme), `edit/` (`MeetEditor`, `MeetStore`, `Forms`), `reports/` (`Report` model, `Reports` builders), `MeetSession`, `SampleMeet`, `BackupSettings`. `desktopMain`: `Main.kt` (window, File/Edit/Window/Help menus), `MeetController`, `RepositoryStore`, `RecentMeets`, `Backups`, `BackupSettingsStore`, `PdfReport`, `UserGuide`. |
 | `:userguide` | JVM | Markdown → static HTML user guide generator. Content in `userguide/content/`, theme in `userguide/theme/`. |
 
-`:core` keeps its wasm target so that a web results viewer can be added later without a rewrite.
+`:core` and `:live` keep their wasm target so that a web results viewer can be added later without a rewrite.
 
 ## Commands
 
@@ -163,6 +164,16 @@ The dev machine sometimes has a display (GNOME on Wayland; X clients run on XWay
 - Report kinds: heat sheet, psych sheet, results (events with results only; session headings without content are dropped), results by team (`MeetSession.swimsOf`, a level-1 heading per team), standards achieved (hardest standard per valid individual swim, level-2 team headings), lane timer sheets (a level-1 heading per lane so each starts a page; `Table.writeIn` gives handwriting room; seeded events only).
 - Fonts: Liberation Sans Regular/Bold (`desktopMain/resources/fonts`, SIL OFL; keep `LICENSE-LiberationSans.txt` with them), metric-compatible with Helvetica, embedded per document as a subset (`PDType0Font`). Characters without a glyph (checked in the font's Unicode cmap) print as "?" (CJK). Paper: Letter in Letter countries, else A4 (`defaultPageSize`).
 - To look at a page, `Screenshots.heatSheetPage` renders page 1 to PNG (`PDFRenderer`).
+
+## Live results (`docs/live-results.md`)
+
+- Phase 1 is built; phases 2–4 (backend, phone apps, push) are in TODO.md §10. Read the design doc before changing any of it.
+- **Format** (`:live` `LiveFormat.kt`): `meet.json`, `events/<key>.json` (key = number + round letters: `12`, `12P`, `12S`, `12F`, `12SO`), `scores.json`, `teams.json`. It's a **published format**: every document has `format` (`LIVE_FORMAT`); adding a property with a default is fine (readers ignore unknown keys), renaming/removing one or changing its meaning needs a new version. `explicitNulls = false`: nulls are left out.
+- **Builder** (`composeApp` commonMain `live/LiveFeed.build(session, published, options)`): pure; same input → same text (the publish time is passed in), so the uploader compares documents by text. Status is derived (`statusOf`: NOT_SEEDED/SEEDED/SWIMMING/DONE/OFFICIAL); only **stored** heats are published (no previews); "now swimming" = the heat after the last heat with a non-scratch result. **Privacy is enforced here and tested** (`nothingPrivateIsPublished`): never birth dates, registration ids, contacts, fees, check-in, watch times; DQ reasons only with `LiveOptions.dqReasons`.
+- **Publishing** (commonMain `live/LivePublisher.kt`): `LiveSink` (write/delete, may block and throw); `LiveUploader` sends only changed documents, `meet.json` last, deletes after it, and remembers each success so a failure part way resumes; `LivePublisher` waits for 1 s of quiet after `MeetEditor.changes` (the store revision), builds and sends on `worker`, retries with `backoff` (2 s … 60 s), and exposes `status` (Compose state).
+- **Desktop** (`LiveDestinations.kt`, `LiveControl.kt`): `FolderSink` (temp file + move; the folder must exist, never created, like the second backup folder), `LiveServer` (JDK `com.sun.net.httpserver`, documents in memory, ETag/304, CORS `*`, read only; needs the `jdk.httpserver` runtime module), `LiveViewer` (the web page, `desktopMain/resources/live/index.html`, plain HTML/JS, published as `index.html` with the documents). `LiveControl` starts/stops one publisher in the application scope; `Main` calls `follow(controller.editor)` so closing/opening a meet or Save As stops it, and stops it before exiting (the HTTP server's dispatcher thread isn't a daemon). Go Live settings are per computer (`PreferencesLiveSettings`, node `dev/onemeet/live`), **never in the meet file**.
+- UI: File → Go Live… / Live Results… (`GoLiveDialog`: form, or status + addresses + Stop once live), palette "Go live…", and `App(liveStatus, onLive)` puts a **Live**/**Offline** item (tag `liveIndicator`) in the navigation rail.
+- Tests: `LiveFormatTest` (`:live`), `LiveFeedTest`, `LiveUploaderTest`/`LivePublisherTest` (commonTest, `kotlinx-coroutines-test`; the publisher runs in `backgroundScope`, which `advanceUntilIdle` doesn't drive, so they advance time explicitly), `LiveDestinationsTest` (real HTTP), `LiveControlTest` (real meet file → server/folder → edit arrives), `GoLiveUiTest`. The viewer is checked by serving a folder and screenshotting it with headless Chrome at phone width (pick a free port: 8765 is taken on the dev machine); the guide's `images/live-viewer-*.png` were made that way.
 
 ## Automatic backups (`composeApp/desktopMain/Backups.kt`)
 

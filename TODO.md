@@ -2,7 +2,7 @@
 
 This is the feature backlog for a lightweight, fast, intuitive alternative to Hy-Tek Meet Manager.
 **One Meet is a desktop app first**: it must install and run on any Windows, macOS or Linux laptop,
-fully offline. Mobile is out of scope for now (see section 13).
+fully offline. Mobile apps are limited to following a meet (live results, section 10); running a meet on mobile is out of scope for now (see section 13).
 It covers the work of running a swim meet end to end: setup, entries, seeding, running the meet,
 scoring, reports and data exchange.
 
@@ -221,8 +221,13 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P0** Hy-Tek `.hy3` entries/results import and results export back to team management software
 - [ ] **P1** Registration file import (athlete roster, ids, birth dates)
 - [ ] **P1** HTML results export compatible with common results-hosting sites
-- [ ] **P1** Live results: publish heat sheets and results to a local web server or static host as the meet runs
-- [ ] **P2** Real-time feed API (JSON/WebSocket) for mobile apps and broadcasts
+- [ ] **P1** Live results (design: `docs/live-results.md`), in phases:
+  - [x] Phase 1: published format (`:live`), `LiveFeed` builder, uploader and publisher (changed documents only, retries), local-network web server and folder destinations, phone web viewer, File → Go Live… and the rail's Live indicator. Not yet tried on a real display, a real phone or a real pool network
+  - [ ] Phase 2: backend service (Ktor; upload token, versions, ETags behind a CDN, change stream, meet search) and the publisher sending to it. Needs a hosting decision
+  - [ ] Phase 3: Android and iOS app (Compose Multiplatform, read only: sessions, events, heats, results, scores, follow swimmers) and a wasm web viewer. Needs `:core`/`:live` iOS targets, the Android SDK and a macOS runner in CI, store accounts and a privacy policy
+  - [ ] Phase 4: follow a swimmer with push notifications (APNs / FCM), meet search by place and date
+  - [ ] QR code of the address in the Live results dialog; "now swimming" from the Run screen's selected heat rather than the last result; estimated starts recalculated from the actual progress
+- [ ] **P2** Real-time feed API (JSON/WebSocket) for mobile apps and broadcasts (live results phase 2 covers apps; broadcasts/scoreboards still to do)
 - [ ] **P2** Lenex (`.lef` / `.lxf`) import/export for international meets
 
 ## 11. Utilities
@@ -244,6 +249,6 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 
 ## 13. Later: other platforms
 `:core` stays multiplatform (JVM + wasm), so these remain possible without a rewrite.
-- [ ] Web (wasm) read-only viewer for live results / heat sheets on spectators' phones
+- [ ] Web (wasm) read-only viewer for live results / heat sheets on spectators' phones (live results phase 3; a plain web viewer ships with phase 1)
 - [ ] Android tablet app for deck-side entry and check-in; needs the Android SDK in CI
 - [ ] iOS / iPadOS app; needs the iOS targets back in `:core` and a macOS CI runner

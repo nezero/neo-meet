@@ -11,7 +11,11 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.MaterialTheme
+import dev.onemeet.app.live.describe
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -88,6 +92,10 @@ fun App(
     recordHistory: ((dev.onemeet.app.ui.HistoryRequest) -> Unit)? = null,
     /** Opens Print or save with a report already chosen (e.g. one event's results); `null` hides those buttons. */
     print: ((dev.onemeet.app.reports.ReportRequest) -> Unit)? = null,
+    /** How live publishing is going (File → Go Live…), or `null` when the meet isn't live: shows "Live" in the rail. */
+    liveStatus: dev.onemeet.app.live.PublishStatus? = null,
+    /** Opens the Go Live dialog (the rail's Live item). */
+    onLive: () -> Unit = {},
 ) = androidx.compose.runtime.CompositionLocalProvider(
     dev.onemeet.app.ui.LocalRecordHistory provides recordHistory,
     dev.onemeet.app.ui.LocalPrint provides print,
@@ -140,6 +148,17 @@ fun App(
                             )
                         }
                         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                        liveStatus?.let { status ->
+                            val failing = status is dev.onemeet.app.live.PublishStatus.Failing
+                            val color = if (failing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                            NavigationRailItem(
+                                selected = false,
+                                onClick = onLive,
+                                icon = { Icon(if (failing) Icons.Filled.Warning else Icons.Filled.Share, contentDescription = status.describe(), tint = color) },
+                                label = { Text(if (failing) "Offline" else "Live", color = color) },
+                                modifier = Modifier.testTag("liveIndicator"),
+                            )
+                        }
                         NavigationRailItem(
                             selected = false,
                             onClick = { openHelp(screen.helpPage) },

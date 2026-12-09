@@ -466,6 +466,24 @@ class Screenshots {
         }
     }
 
+    /** File → Go Live…: the form, and the dialog once live (for the live results page of the guide). */
+    @Test fun goLiveDialogs() {
+        val out = dir ?: return
+        out.mkdirs()
+        runDesktopComposeUiTest(1280, 800) {
+            setContent { OneMeetTheme { GoLiveDialog(dev.onemeet.app.live.LiveSettings(), null, { null }, { null }, {}, {}) } }
+            shot(out, "go-live")
+        }
+        runDesktopComposeUiTest(1280, 800) {
+            val live = dev.onemeet.app.live.LiveState(
+                dev.onemeet.app.live.LiveSettings(), listOf("http://192.168.1.20:8080/"),
+                dev.onemeet.app.live.PublishStatus.UpToDate(kotlinx.datetime.LocalDateTime(2026, 12, 12, 9, 41, 5)),
+            )
+            setContent { OneMeetTheme { GoLiveDialog(dev.onemeet.app.live.LiveSettings(), live, { null }, { null }, {}, {}) } }
+            shot(out, "live-results-dialog")
+        }
+    }
+
     @Test fun welcome() {
         val out = dir ?: return
         out.mkdirs()

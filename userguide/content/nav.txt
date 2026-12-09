@@ -16,6 +16,7 @@ heat-sheets.md
 finals.md | Prelims and finals
 printing.md | Printing and PDFs
 run.md | Running the meet
+live-results.md | Live results
 scores.md | Team scores
 records.md | Records
 standards.md | Time standards

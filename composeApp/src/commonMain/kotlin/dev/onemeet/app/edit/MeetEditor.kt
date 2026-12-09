@@ -141,6 +141,9 @@ class MeetEditor(
         return true
     }
 
+    /** Goes up after every committed change to the meet, from any window (the store's revision). */
+    val changes: kotlinx.coroutines.flow.StateFlow<Long> get() = store.revision
+
     /** Keeps this editor in sync with changes made by others, until the calling coroutine is cancelled. */
     suspend fun followChanges() {
         store.revision.collect { refresh() }

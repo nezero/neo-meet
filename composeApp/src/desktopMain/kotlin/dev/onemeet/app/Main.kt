@@ -81,6 +81,11 @@ private fun app(args: Array<String>, crashLog: CrashLog, lastCrash: String?) = a
         }
     }
 
+    // File → Go Live…: one meet published at a time, stopped when that meet is closed or replaced.
+    val appScope = androidx.compose.runtime.rememberCoroutineScope()
+    val live = remember { LiveControl(PreferencesLiveSettings(), appScope) }
+    LaunchedEffect(controller.editor) { live.follow(controller.editor) }
+
     // Every window shows the one open meet. Window 1 uses the controller's editor; the others get their
     // own, and all of them follow the meet file's changes, so they stay in sync.
     var windows by remember { mutableStateOf(listOf(1)) }
@@ -89,11 +94,13 @@ private fun app(args: Array<String>, crashLog: CrashLog, lastCrash: String?) = a
         key(number) {
             MeetWindow(
                 controller = controller,
+                live = live,
                 number = number,
                 onNewWindow = { windows = windows + ((windows.maxOrNull() ?: 0) + 1) },
                 crashNotice = crashNotice.takeIf { number == windows.first() }?.let { report -> CrashNotice(report, crashLog.file) { crashNotice = null } },
                 onClose = {
                     if (windows.size == 1) {
+                        live.stop()
                         controller.closeMeet()
                         exitApplication()
                     } else {
@@ -110,7 +117,7 @@ private fun app(args: Array<String>, crashLog: CrashLog, lastCrash: String?) = a
  * Errors show in every window, so they're seen wherever the user is working; OK in one closes them all.
  */
 @Composable
-private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () -> Unit, onClose: () -> Unit, crashNotice: CrashNotice? = null) {
+private fun MeetWindow(controller: MeetController, live: LiveControl, number: Int, onNewWindow: () -> Unit, onClose: () -> Unit, crashNotice: CrashNotice? = null) {
     Window(
         onCloseRequest = onClose,
         title = if (number == 1) controller.title else controller.title.replaceFirst(" — ", " ($number) — "),
@@ -148,6 +155,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
         var showingAbout by remember { mutableStateOf(false) }
         var showingHistory by remember { mutableStateOf(false) }
         var startingNext by remember { mutableStateOf(false) }
+        var goingLive by remember { mutableStateOf(false) }
         // On macOS the app menu's "About One Meet" item opens the same dialog.
         androidx.compose.runtime.DisposableEffect(Unit) {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_ABOUT)) {
@@ -194,6 +202,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
             add(dev.onemeet.app.ui.Command("Import entries…", "File", "$mod+I", "hy3 cl2 sdif team manager") { importDialog() })
             add(dev.onemeet.app.ui.Command("Import events…", "File", keywords = "sch hy-tek meet manager timing console event list schedule set up") { importEventsDialog() })
             add(dev.onemeet.app.ui.Command("Print or save…", "File", "$mod+P", "heat sheet psych results lane timer scores report pdf html web page csv spreadsheet export") { printFirst = null; printFormat = dev.onemeet.app.reports.ReportFormat.PDF; printing = true })
+            if (controller.file != null) add(dev.onemeet.app.ui.Command(if (live.state == null) "Go live…" else "Live results…", "File", keywords = "publish web phones spectators parents online wifi results server") { goingLive = true })
             add(dev.onemeet.app.ui.Command("Save as…", "File", "$mod+Shift+S", "rename move") {
                 chooseMeetFile(window, "Save As", save = true, suggestedName = controller.file?.path?.name, folder = meetFolder)?.let(controller::saveAs)
             })
@@ -230,6 +239,7 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                 Item("Import Entries…", shortcut = shortcut(Key.I), enabled = controller.file != null, onClick = ::importDialog)
                 Item("Import Events…", enabled = controller.file != null, onClick = ::importEventsDialog)
                 Item("Print or Save…", shortcut = shortcut(Key.P), enabled = controller.file != null) { printFirst = null; printFormat = dev.onemeet.app.reports.ReportFormat.PDF; printing = true }
+                Item(if (live.state == null) "Go Live…" else "Live Results…", enabled = controller.file != null) { goingLive = true }
                 Separator()
                 Item("Change History…", enabled = controller.file != null) { showingHistory = true }
                 Item("Restore from Backup…", enabled = controller.file != null) { restoring = controller.backupsOfOpenMeet() }
@@ -287,6 +297,8 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     openHelp = { page -> UserGuide.openPage(page)?.let(controller::reportError) },
                     recordHistory = { historyOf = it },
                     print = { request -> printFirst = request; printFormat = dev.onemeet.app.reports.ReportFormat.PDF; printing = true },
+                    liveStatus = live.state?.status,
+                    onLive = { goingLive = true },
                     csvFiles = object : dev.onemeet.app.ui.CsvFiles {
                         override fun pickCsv(extensions: List<String>): Pair<String, String>? {
                             val dialog = FileDialog(window, "Import", FileDialog.LOAD)
@@ -448,6 +460,19 @@ private fun MeetWindow(controller: MeetController, number: Int, onNewWindow: () 
                     if (path != null) controller.createFromTemplate(path, name, start)
                     null
                 }, onClose = { startingNext = false })
+            }
+        }
+
+        if (goingLive && controller.editor != null) {
+            OneMeetTheme {
+                dev.onemeet.app.ui.GoLiveDialog(
+                    settings = live.settings,
+                    live = live.state,
+                    onChooseFolder = { chooseFolder(window, "Choose a Folder for Live Results")?.toString() },
+                    onStart = { settings -> controller.editor?.let { live.start(settings, it) } },
+                    onStop = live::stop,
+                    onClose = { goingLive = false },
+                )
             }
         }
 

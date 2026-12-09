@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="One Meet">
+<title>Live Results</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1b1d21; --muted: #5d6470; --line: #e2e5ea;
+    --accent: #0b63c4; --now: #e8f1fc; --ok: #1d7a3a; --warn: #9a5b00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121417; --card: #1c1f24; --text: #e9ebef; --muted: #a0a7b3; --line: #2d3138;
+            --accent: #6aaefc; --now: #1d2b3d; --ok: #6fd08f; --warn: #f0b45a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 14px 16px 10px; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; }
+  h1 { font-size: 18px; margin: 0; }
+  .sub { color: var(--muted); font-size: 13px; }
+  nav { display: flex; gap: 8px; margin-top: 8px; }
+  nav a { padding: 4px 12px; border-radius: 16px; border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 14px; }
+  nav a.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  main { padding: 12px 16px 40px; max-width: 760px; margin: 0 auto; }
+  .now { background: var(--now); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .now a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  h2 { font-size: 15px; margin: 18px 0 6px; }
+  h3 { font-size: 14px; margin: 14px 0 4px; }
+  a { color: var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
+  .row:first-child { border-top: 0; }
+  .num { width: 2.6em; font-weight: 600; text-align: right; flex: none; }
+  .grow { flex: 1; min-width: 0; }
+  .badge { font-size: 12px; white-space: nowrap; color: var(--muted); }
+  .badge.SWIMMING { color: var(--accent); font-weight: 600; }
+  .badge.DONE { color: var(--warn); }
+  .badge.OFFICIAL { color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 6px 8px; text-align: left; border-top: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; border-top: 0; }
+  td.r, th.r { text-align: right; white-space: nowrap; }
+  .small { font-size: 12px; color: var(--muted); }
+  .note { color: var(--muted); margin: 8px 0; }
+  .err { color: var(--warn); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="meet">Live Results</h1>
+  <div class="sub" id="when"></div>
+  <nav><a href="#/" id="tab-events">Events</a><a href="#/scores" id="tab-scores">Scores</a></nav>
+</header>
+<main id="view"><p class="note">Loading…</p></main>
+<script>
+"use strict";
+// One Meet's live results viewer. It reads the documents published next to it (see the One Meet
+// source, docs/live-results.md) and reads them again every 10 seconds.
+const REFRESH_MS = 10000;
+let meet = null;
+let failed = false;
+
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const STATUS = { NOT_SEEDED: "Not seeded", SEEDED: "Seeded", SWIMMING: "Swimming", DONE: "Done", OFFICIAL: "Official" };
+
+async function load(path) {
+  const response = await fetch(path, { cache: "no-cache" });
+  if (!response.ok) throw new Error(path + ": " + response.status);
+  return response.json();
+}
+
+function route() {
+  const hash = location.hash.replace(/^#\/?/, "");
+  if (hash.startsWith("event/")) return { page: "event", key: decodeURIComponent(hash.slice(6)) };
+  if (hash === "scores") return { page: "scores" };
+  return { page: "events" };
+}
+
+function status(s, summary) {
+  let text = STATUS[s] || s;
+  if (s === "SWIMMING" && summary) text += " · heat " + summary.heatsSwum + " of " + summary.heats;
+  return '<span class="badge ' + esc(s) + '">' + esc(text) + "</span>";
+}
+
+function nowBox() {
+  if (!meet.now) return "";
+  const e = meet.events.find(x => x.key === meet.now.event);
+  return '<div class="now">Now swimming: <a href="#/event/' + encodeURIComponent(meet.now.event) + '">Event ' + esc(e ? e.number : meet.now.event) +
+    " " + esc(e ? e.title : "") + "</a> · " + esc(meet.now.heatLabel) + "</div>";
+}
+
+function eventRow(e) {
+  return '<a class="row" href="#/event/' + encodeURIComponent(e.key) + '"><span class="num">' + esc(e.number) + '</span><span class="grow">' + esc(e.title) +
+    (e.round !== "Timed Finals" ? ' <span class="small">' + esc(e.round) + "</span>" : "") +
+    (e.estimatedStart ? '<br><span class="small">About ' + esc(e.estimatedStart) + "</span>" : "") + "</span>" + status(e.status, e) + "</a>";
+}
+
+function eventsPage() {
+  const byKey = new Map(meet.events.map(e => [e.key, e]));
+  let html = nowBox();
+  const listed = new Set();
+  for (const s of meet.sessions) {
+    const when = [s.day, s.start ? "starts " + s.start : null].filter(Boolean).join(" · ");
+    html += "<h2>" + esc(s.title) + ' <span class="small">' + esc(when) + "</span></h2>";
+    const rows = s.events.map(k => byKey.get(k)).filter(Boolean);
+    rows.forEach(e => listed.add(e.key));
+    html += '<div class="card">' + (rows.map(eventRow).join("") || '<div class="row note">No events</div>') + "</div>";
+  }
+  const rest = meet.events.filter(e => !listed.has(e.key));
+  if (rest.length) html += (meet.sessions.length ? "<h2>Other events</h2>" : "") + '<div class="card">' + rest.map(eventRow).join("") + "</div>";
+  if (!meet.events.length) html += '<p class="note">No events yet.</p>';
+  return html;
+}
+
+function swimmerCells(s) {
+  const legs = s.legs && s.legs.length ? '<br><span class="small">' + esc(s.legs.join(", ")) + "</span>" : "";
+  return "<td>" + esc(s.name) + (s.exhibition ? ' <span class="small">(exhibition)</span>' : "") + legs + "</td>" +
+    '<td class="r">' + esc(s.age == null ? "" : s.age) + "</td><td>" + esc(s.team) + "</td>";
+}
+
+function eventPage(e) {
+  let html = '<p><a href="#/">← Events</a></p><h2>Event ' + esc(e.number) + " " + esc(e.title) + "</h2>" +
+    '<div class="small">' + esc(e.round) + " · " + status(e.status) + (e.estimatedStart ? " · about " + esc(e.estimatedStart) : "") + "</div>";
+  if (e.records.length) html += '<p class="small">' + e.records.map(esc).join("<br>") + "</p>";
+  if (e.results.length) {
+    html += "<h3>Results" + (e.official ? "" : ' <span class="small">(unofficial)</span>') + "</h3>";
+    for (const g of e.results) {
+      if (g.label) html += "<h3>" + esc(g.label) + "</h3>";
+      html += '<div class="card"><table><tr><th class="r">Place</th><th>Name</th><th class="r">Age</th><th>Team</th><th class="r">Time</th></tr>';
+      for (const r of g.results) {
+        const extra = [r.dqReason, ...(r.records || []), r.standard ? "Achieved " + r.standard : null, r.splits && r.splits.length ? "Splits " + r.splits.join(", ") : null].filter(Boolean);
+        html += '<tr><td class="r">' + esc(r.place == null ? "" : r.place) + "</td>" + swimmerCells(r.swimmer) + '<td class="r">' + esc(r.result.time) + "</td></tr>";
+        if (extra.length) html += '<tr><td></td><td colspan="4" class="small">' + extra.map(esc).join(" · ") + "</td></tr>";
+      }
+      html += "</table></div>";
+    }
+  }
+  if (e.heats.length) {
+    html += "<h3>Heats</h3>";
+    for (const h of e.heats) {
+      const now = meet.now && meet.now.event === e.key && meet.now.heat === h.number;
+      html += "<h3>" + esc(h.label) + (now ? ' <span class="badge SWIMMING">Now swimming</span>' : "") + "</h3>";
+      html += '<div class="card"><table><tr><th class="r">Lane</th><th>Name</th><th class="r">Age</th><th>Team</th><th class="r">Time</th></tr>';
+      for (const l of h.lanes) {
+        // The seed goes under the name, so the time fits on a phone.
+        const seeded = Object.assign({}, l.swimmer, { legs: [] });
+        const legs = l.swimmer.legs && l.swimmer.legs.length ? esc(l.swimmer.legs.join(", ")) + "<br>" : "";
+        html += '<tr><td class="r">' + esc(l.lane) + "</td>" + swimmerCells(seeded).replace("</td>", '<br><span class="small">' + legs + "Seed " + esc(l.swimmer.seed) + "</span></td>") +
+          '<td class="r">' + esc(l.result ? l.result.time : "") + "</td></tr>";
+      }
+      html += "</table></div>";
+    }
+  } else if (!e.results.length) {
+    html += '<p class="note">Not seeded yet.</p>';
+  }
+  if (e.notInAHeat.length) html += '<p class="small">Not in a heat: ' + e.notInAHeat.map(s => esc(s.name)).join(", ") + "</p>";
+  return html;
+}
+
+function scoresPage(scores) {
+  if (!scores.tables.length) return '<p class="note">This meet has no team scores.</p>';
+  let html = '<p class="small">' + esc(scores.scoring) + "</p>";
+  for (const t of scores.tables) {
+    html += "<h2>" + esc(t.label) + ' <span class="small">' + esc(t.eventsScored) + " of " + esc(t.events) + " events scored</span></h2>";
+    html += '<div class="card"><table><tr><th class="r">Place</th><th>Team</th><th class="r">Points</th></tr>';
+    for (const s of t.standings) html += '<tr><td class="r">' + esc(s.rank) + "</td><td>" + esc(s.teamName || s.team) + ' <span class="small">' + esc(s.team) + '</span></td><td class="r">' + esc(s.points) + "</td></tr>";
+    html += "</table></div>";
+  }
+  return html;
+}
+
+async function render() {
+  const view = document.getElementById("view");
+  try {
+    meet = await load("meet.json");
+    const r = route();
+    document.getElementById("meet").textContent = meet.name;
+    document.title = meet.name + " · Live Results";
+    const days = meet.startDate === meet.endDate ? meet.startDate : meet.startDate + " – " + meet.endDate;
+    document.getElementById("when").textContent = days + " · " + meet.course + " · updated " + meet.published.slice(11, 16);
+    document.getElementById("tab-events").className = r.page === "scores" ? "" : "on";
+    document.getElementById("tab-scores").className = r.page === "scores" ? "on" : "";
+    document.getElementById("tab-scores").style.display = meet.scored ? "" : "none";
+    let html;
+    if (r.page === "event") {
+      html = meet.events.some(e => e.key === r.key) ? eventPage(await load("events/" + encodeURIComponent(r.key) + ".json")) : '<p class="note">There is no such event.</p><p><a href="#/">← Events</a></p>';
+    } else if (r.page === "scores") {
+      html = scoresPage(await load("scores.json"));
+    } else {
+      html = eventsPage();
+    }
+    view.innerHTML = html;
+    failed = false;
+  } catch (error) {
+    // Keep what's shown; say the page couldn't update.
+    if (!meet) view.innerHTML = '<p class="note">Results aren\'t available yet.</p>';
+    if (!failed) view.insertAdjacentHTML("afterbegin", '<p class="err">Can\'t reach the results right now. Trying again…</p>');
+    failed = true;
+  }
+}
+
+window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
+render();
+setInterval(render, REFRESH_MS);
+</script>
+</body>
+</html>
