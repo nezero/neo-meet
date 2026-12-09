@@ -7,6 +7,9 @@ enum class LiveDestination(val label: String) {
 
     /** A folder: a shared or synced folder, or a web host's folder. */
     FOLDER("A folder"),
+
+    /** A One Meet results server on the internet (`:server`), for spectators anywhere. */
+    INTERNET("The internet"),
 }
 
 /**
@@ -18,6 +21,10 @@ data class LiveSettings(
     val port: Int = DEFAULT_PORT,
     val folder: String? = null,
     val dqReasons: Boolean = false,
+    /** The results server, e.g. `https://live.example.org`. */
+    val server: String? = null,
+    /** The key the results server asks for to publish a new meet, if it has one. */
+    val accessKey: String? = null,
 ) {
     val options: LiveOptions get() = LiveOptions(dqReasons = dqReasons)
 
@@ -33,6 +40,8 @@ data class LiveSettingsForm(
     val port: String,
     val folder: String?,
     val dqReasons: Boolean,
+    val server: String = "",
+    val accessKey: String = "",
 ) {
     /** The settings, or field → message. */
     fun validate(): Pair<LiveSettings?, Map<String, String>> {
@@ -42,15 +51,25 @@ data class LiveSettingsForm(
             errors[PORT_FIELD] = "Use a port from ${LiveSettings.PORTS.first} to ${LiveSettings.PORTS.last}"
         }
         if (destination == LiveDestination.FOLDER && folder.isNullOrBlank()) errors[FOLDER_FIELD] = "Choose a folder"
+        val server = server.trim().trimEnd('/')
+        if (destination == LiveDestination.INTERNET && !Regex("""https?://[^\s/]+(/\S*)?""").matches(server)) {
+            errors[SERVER_FIELD] = "Type the results server's address, like https://live.example.org"
+        }
         if (errors.isNotEmpty()) return null to errors
-        return LiveSettings(destination, port ?: LiveSettings.DEFAULT_PORT, folder?.takeIf { it.isNotBlank() }, dqReasons) to emptyMap()
+        return LiveSettings(
+            destination, port?.takeIf { it in LiveSettings.PORTS } ?: LiveSettings.DEFAULT_PORT, folder?.takeIf { it.isNotBlank() }, dqReasons,
+            server.ifBlank { null }, accessKey.trim().ifBlank { null },
+        ) to emptyMap()
     }
 
     companion object {
         const val PORT_FIELD = "Port"
         const val FOLDER_FIELD = "Folder"
+        const val SERVER_FIELD = "Results server"
+        const val KEY_FIELD = "Access key"
 
-        fun of(settings: LiveSettings) = LiveSettingsForm(settings.destination, "${settings.port}", settings.folder, settings.dqReasons)
+        fun of(settings: LiveSettings) =
+            LiveSettingsForm(settings.destination, "${settings.port}", settings.folder, settings.dqReasons, settings.server.orEmpty(), settings.accessKey.orEmpty())
     }
 }
 
@@ -64,6 +83,30 @@ class InMemoryLiveSettings(private var settings: LiveSettings = LiveSettings()) 
     override fun load() = settings
     override fun save(settings: LiveSettings) {
         this.settings = settings
+    }
+}
+
+/**
+ * A meet registered with a results server: [url] is the spectators' address, [token] lets this computer publish
+ * to it. Kept on this computer per meet file and server, so the address stays the same each time it goes live.
+ */
+data class LiveRegistration(val code: String, val token: String, val url: String)
+
+/** Where [LiveRegistration]s are kept between runs. [meet] names the meet file (its path). */
+interface LiveRegistrations {
+    fun get(meet: String, server: String): LiveRegistration?
+    fun save(meet: String, server: String, registration: LiveRegistration)
+    fun forget(meet: String, server: String)
+}
+
+class InMemoryLiveRegistrations : LiveRegistrations {
+    private val map = mutableMapOf<Pair<String, String>, LiveRegistration>()
+    override fun get(meet: String, server: String) = map[meet to server]
+    override fun save(meet: String, server: String, registration: LiveRegistration) {
+        map[meet to server] = registration
+    }
+    override fun forget(meet: String, server: String) {
+        map.remove(meet to server)
     }
 }
 

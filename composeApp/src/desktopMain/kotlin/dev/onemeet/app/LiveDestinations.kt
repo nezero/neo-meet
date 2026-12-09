@@ -144,3 +144,89 @@ class LiveServer private constructor(private val server: HttpServer) : LiveSink,
         }.getOrDefault(emptyList())
     }
 }
+
+/** Talks to a One Meet results server (`:server`) at [server], e.g. `https://live.example.org`. */
+class ResultsServerClient(
+    server: String,
+    private val accessKey: String? = null,
+    private val http: java.net.http.HttpClient = defaultHttp,
+) {
+    private val base = server.trimEnd('/')
+
+    /** Registers a new live meet; throws [IOException] with a message for the user if it can't. */
+    fun create(name: String, startDate: String, endDate: String): dev.onemeet.app.live.LiveRegistration {
+        val request = java.net.http.HttpRequest.newBuilder(java.net.URI("$base/meets"))
+            .timeout(TIMEOUT)
+            .header("Content-Type", "application/json")
+            .apply { accessKey?.let { header(dev.onemeet.live.LiveApi.KEY_HEADER, it) } }
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(dev.onemeet.live.LiveApi.encode(dev.onemeet.live.CreateMeetRequest(name, startDate, endDate))))
+            .build()
+        val response = send(http, request)
+        when (response.statusCode()) {
+            201 -> return dev.onemeet.live.LiveApi.created(response.body()).let { dev.onemeet.app.live.LiveRegistration(it.code, it.token, it.url) }
+            403 -> throw IOException(if (accessKey == null) "The results server needs an access key. Ask whoever runs it." else "The results server didn't accept the access key.")
+            else -> throw IOException("The results server answered ${response.statusCode()}. Is $base a One Meet results server?")
+        }
+    }
+
+    companion object {
+        val TIMEOUT: java.time.Duration = java.time.Duration.ofSeconds(15)
+        val defaultHttp: java.net.http.HttpClient by lazy {
+            java.net.http.HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(java.net.http.HttpClient.Redirect.NORMAL).build()
+        }
+
+        /** Sends [request], turning network failures into messages people understand. */
+        internal fun send(http: java.net.http.HttpClient, request: java.net.http.HttpRequest): java.net.http.HttpResponse<String> = try {
+            http.send(request, java.net.http.HttpResponse.BodyHandlers.ofString())
+        } catch (e: java.net.http.HttpTimeoutException) {
+            throw IOException("The results server at ${request.uri().host} didn't answer in time", e)
+        } catch (e: java.net.ConnectException) {
+            throw IOException("Can't reach the results server at ${request.uri().host}. Is this computer on the internet?", e)
+        } catch (e: java.nio.channels.UnresolvedAddressException) {
+            throw IOException("Can't find the results server ${request.uri().host}. Is this computer on the internet?", e)
+        } catch (e: IOException) {
+            throw IOException("Can't reach the results server at ${request.uri().host}: ${e.message ?: e::class.simpleName}", e)
+        }
+    }
+}
+
+/**
+ * Publishes to a meet on a results server ([registration]). Each write carries a version that only goes up,
+ * so a slow, retried upload can never replace a newer one on the server.
+ */
+class HttpSink(
+    private val registration: dev.onemeet.app.live.LiveRegistration,
+    private val http: java.net.http.HttpClient = ResultsServerClient.defaultHttp,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : LiveSink {
+    private val base = java.net.URI(registration.url.let { if (it.endsWith("/")) it else "$it/" })
+    private var last = 0L
+
+    @Synchronized
+    private fun nextVersion(): Long = maxOf(clock(), last + 1).also { last = it }
+
+    override fun write(path: String, text: String) {
+        val type = if (path.endsWith(".html")) "text/html; charset=utf-8" else "application/json; charset=utf-8"
+        check(request(path).header("Content-Type", type).PUT(java.net.http.HttpRequest.BodyPublishers.ofString(text)).build())
+    }
+
+    override fun delete(path: String) {
+        check(request(path).DELETE().build())
+    }
+
+    private fun request(path: String) = java.net.http.HttpRequest.newBuilder(base.resolve(path))
+        .timeout(ResultsServerClient.TIMEOUT)
+        .header("Authorization", "Bearer ${registration.token}")
+        .header(dev.onemeet.live.LiveApi.VERSION_HEADER, "${nextVersion()}")
+
+    private fun check(request: java.net.http.HttpRequest) {
+        val status = ResultsServerClient.send(http, request).statusCode()
+        when {
+            status in 200..299 -> Unit
+            status == 409 -> Unit // a newer version is already there: nothing to do
+            status == 401 -> throw IOException("The results server doesn't accept this computer's uploads for this meet. Choose New address")
+            status == 404 -> throw IOException("The results server no longer has this meet (it deletes meets after a while). Choose New address")
+            else -> throw IOException("The results server answered $status")
+        }
+    }
+}

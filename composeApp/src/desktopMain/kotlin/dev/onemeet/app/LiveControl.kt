@@ -4,7 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.onemeet.app.edit.MeetEditor
+import dev.onemeet.app.live.InMemoryLiveRegistrations
 import dev.onemeet.app.live.LiveDestination
+import dev.onemeet.app.live.LiveRegistration
+import dev.onemeet.app.live.LiveRegistrations
 import dev.onemeet.app.live.LivePublisher
 import dev.onemeet.app.live.LiveSettings
 import dev.onemeet.app.live.LiveSettingsStore
@@ -28,6 +31,10 @@ class LiveControl(
     private val store: LiveSettingsStore,
     private val scope: CoroutineScope,
     private val now: () -> LocalDateTime = ::localNow,
+    private val registrations: LiveRegistrations = InMemoryLiveRegistrations(),
+    /** A client for a results server and access key (tests pass one with their own HTTP client). */
+    private val client: (server: String, key: String?) -> ResultsServerClient = { server, key -> ResultsServerClient(server, key) },
+    private val sinkFor: (LiveRegistration) -> LiveSink = { HttpSink(it) },
 ) {
     /** The last choices, for the Go Live form. */
     var settings: LiveSettings by mutableStateOf(runCatching { store.load() }.getOrDefault(LiveSettings()))
@@ -35,13 +42,17 @@ class LiveControl(
 
     private var running: Running? by mutableStateOf(null)
 
-    private class Running(val publisher: LivePublisher, val settings: LiveSettings, val where: List<String>, val editor: MeetEditor, val server: LiveServer?)
+    private class Running(val publisher: LivePublisher, val settings: LiveSettings, val where: List<String>, val editor: MeetEditor, val meetKey: String, val server: LiveServer?)
 
     /** What's being published and how it's going, or `null` when not live. */
     val state: LiveState? get() = running?.let { LiveState(it.settings, it.where, it.publisher.status) }
 
-    /** Starts publishing [editor]'s meet; returns why it couldn't, or `null`. */
-    fun start(settings: LiveSettings, editor: MeetEditor): String? {
+    /**
+     * Starts publishing [editor]'s meet; returns why it couldn't, or `null`. [meetKey] names the meet file, so
+     * the meet keeps its address on a results server each time it goes live. Registering a new meet with a
+     * results server waits for the server (at most [ResultsServerClient.TIMEOUT]).
+     */
+    fun start(settings: LiveSettings, editor: MeetEditor, meetKey: String): String? {
         stop()
         var server: LiveServer? = null
         val where: List<String>
@@ -63,6 +74,18 @@ class LiveControl(
                 where = listOf(folder.toString())
                 FolderSink(folder)
             }
+            LiveDestination.INTERNET -> {
+                val server = settings.server ?: return "Type the results server's address"
+                val registration = registrations.get(meetKey, server) ?: try {
+                    val meet = editor.session.meet
+                    client(server, settings.accessKey).create(meet.name, meet.startDate.toString(), meet.endDate.toString())
+                        .also { registrations.save(meetKey, server, it) }
+                } catch (e: IOException) {
+                    return e.message ?: "Couldn't reach the results server"
+                }
+                where = listOf(registration.url)
+                sinkFor(registration)
+            }
         }
         this.settings = settings
         runCatching { store.save(settings) } // remembering is a convenience; publishing goes ahead
@@ -72,8 +95,19 @@ class LiveControl(
             options = settings.options, extra = LiveViewer.files, now = now, worker = Dispatchers.IO,
         )
         publisher.start()
-        running = Running(publisher, settings, where, editor, server)
+        running = Running(publisher, settings, where, editor, meetKey, server)
         return null
+    }
+
+    /**
+     * Gives the meet a new address on its results server (the old one stops updating), e.g. after the server
+     * deleted the meet. Returns why it couldn't, or `null`.
+     */
+    fun newAddress(): String? {
+        val current = running ?: return null
+        val server = current.settings.server ?: return null
+        registrations.forget(current.meetKey, server)
+        return start(current.settings, current.editor, current.meetKey)
     }
 
     fun stop() {
@@ -92,6 +126,38 @@ class LiveControl(
 /** This computer's date and time. */
 internal fun localNow(): LocalDateTime = LocalDateTime.parse(java.time.LocalDateTime.now().withNano(0).toString())
 
+/** Keeps each meet's results-server registration in the per-user OS preferences (a node per meet file and server). */
+class PreferencesLiveRegistrations(
+    private val root: Preferences = Preferences.userRoot().node("dev/onemeet/live/meets"),
+) : LiveRegistrations {
+    private fun node(meet: String, server: String) = root.node(java.security.MessageDigest.getInstance("SHA-256")
+        .digest("$meet|$server".toByteArray()).take(12).joinToString("") { "%02x".format(it) })
+
+    override fun get(meet: String, server: String): LiveRegistration? {
+        if (!root.nodeExists("")) return null
+        val node = node(meet, server)
+        val code = node.get("code", null) ?: return null
+        val token = node.get("token", null) ?: return null
+        val url = node.get("url", null) ?: return null
+        return LiveRegistration(code, token, url)
+    }
+
+    override fun save(meet: String, server: String, registration: LiveRegistration) {
+        val node = node(meet, server)
+        node.put("meet", meet)
+        node.put("server", server)
+        node.put("code", registration.code)
+        node.put("token", registration.token)
+        node.put("url", registration.url)
+        node.flush()
+    }
+
+    override fun forget(meet: String, server: String) {
+        node(meet, server).removeNode()
+        root.flush()
+    }
+}
+
 /** Stores the Go Live choices in the per-user OS preferences. */
 class PreferencesLiveSettings(
     private val node: Preferences = Preferences.userRoot().node("dev/onemeet/live"),
@@ -103,6 +169,8 @@ class PreferencesLiveSettings(
             port = node.getInt(PORT, defaults.port).takeIf { it in LiveSettings.PORTS } ?: defaults.port,
             folder = node.get(FOLDER, "").ifBlank { null },
             dqReasons = node.getBoolean(DQ_REASONS, defaults.dqReasons),
+            server = node.get(SERVER, "").ifBlank { null },
+            accessKey = node.get(ACCESS_KEY, "").ifBlank { null },
         )
     }
 
@@ -111,6 +179,8 @@ class PreferencesLiveSettings(
         node.putInt(PORT, settings.port)
         node.put(FOLDER, settings.folder ?: "")
         node.putBoolean(DQ_REASONS, settings.dqReasons)
+        node.put(SERVER, settings.server ?: "")
+        node.put(ACCESS_KEY, settings.accessKey ?: "")
         node.flush()
     }
 
@@ -119,5 +189,7 @@ class PreferencesLiveSettings(
         const val PORT = "port"
         const val FOLDER = "folder"
         const val DQ_REASONS = "dqReasons"
+        const val SERVER = "server"
+        const val ACCESS_KEY = "accessKey"
     }
 }

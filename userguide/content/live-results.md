@@ -4,8 +4,14 @@ Spectators, coaches and swimmers can follow the meet on their phones as it runs:
 who's in each heat and lane, results as they're typed, and team scores. One Meet publishes them from the
 laptop running the meet; there's nothing to install on the phones.
 
-> **Note:** Phone apps for iOS and Android, and publishing over the internet, are planned. Today, results
-> go to phones on the same network as the laptop, or into a folder.
+There are three ways to publish:
+
+- **This computer's network**: phones on the pool's Wi-Fi, no internet needed.
+- **The internet**: an address anyone can open anywhere, through a One Meet results server.
+- **A folder**: for your own website or a shared folder.
+
+> **Note:** Phone apps for iOS and Android are planned. Today, people follow the meet in their phone's
+> browser.
 
 ## Going live
 
@@ -43,6 +49,35 @@ address, for example `http://192.168.1.20:8080/`.
 > **Tip:** If a phone can't open the page, check it's on the same Wi-Fi (not mobile data or a guest
 > network that keeps devices apart), and that the laptop's firewall lets One Meet accept connections.
 
+## Publishing on the internet
+
+Choose **The internet**, and type the address of a One Meet results server, such as
+`https://live.example.org`. Whoever runs the server gives you its address, and an **Access key** if it
+needs one to publish a new meet.
+
+![Going live on the internet](images/app/go-live-internet.png)
+
+The first time a meet goes live, the server gives it its own address, such as
+`https://live.example.org/meets/K7WQ3P/`. Share it: on the heat sheet, the club's website or social
+media. Anyone can open it on any phone or computer.
+
+![The meet's address on the results server](images/app/live-internet-dialog.png)
+
+- **The address stays the same** each time the same meet file goes live from this computer, so links
+  you've shared keep working all meet. A copy of the file, a moved or renamed file, or another computer
+  gets a new address.
+- **Updates arrive straight away.** Pages opened from the results server update as soon as a change
+  reaches it, without waiting for the next refresh.
+- **New address…** gives the meet a new address, and the old one stops updating. Use it if the server no
+  longer has the meet (servers delete meets a while after they finish, usually 30 days), or if the
+  address was shared with people who shouldn't have it.
+- The laptop needs an internet connection. If it drops, One Meet keeps the meet running and sends the
+  changes when it's back (see [If publishing fails](#if-publishing-fails)).
+- The server's front page lists the meets that are live today, for people who don't have the link.
+
+> **Note:** Only One Meet on the computer that went live can change a meet's results on the server: it
+> holds a private key for that meet, kept on this computer.
+
 ## Publishing into a folder
 
 Choose **A folder**, then **Choose folder…**. One Meet writes the results page (`index.html`) and its
@@ -59,8 +94,8 @@ so and keeps trying.
 
 ## What spectators see
 
-The page works on any phone, tablet or computer browser, in light or dark mode, and refreshes itself
-every 10 seconds.
+The page works on any phone, tablet or computer browser, in light or dark mode. It refreshes itself every
+10 seconds, or as soon as something changes when it comes from a results server.
 
 - **Events**: every session and event in swimming order, with each event's estimated start time (as on
   the heat sheet) and how it's getting on: Not seeded, Seeded, Swimming (heat 2 of 5), Done or Official.

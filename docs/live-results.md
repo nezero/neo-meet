@@ -91,17 +91,26 @@ A single self-contained page (`index.html`, no libraries) published with the doc
 and re-reads every 10 s (only `meet.json` unless the open event changed). It is the reference reader of
 the format until the apps exist, and stays useful afterwards for spectators without the app.
 
-## Backend (phase 2)
+## Backend (phase 2, built)
 
-A small Ktor service sharing `:live`:
+A small Ktor service (`:server`, Ktor 3 on the CIO engine) sharing `:live`; the API is in `LiveApi.kt`:
 
-- `POST /meets` → meet code + upload token (kept in this computer's preferences, not the meet file).
-- `PUT /meets/{code}/{path}` with the token; a document older than the stored one is refused.
-- `GET /meets/{code}/{path}` with ETags, behind a CDN.
-- `GET /meets/{code}/changes`: server-sent events naming changed documents.
-- `GET /meets?date=…`: find a meet.
+- `POST /meets` → meet code (six letters/digits, no look-alikes) + upload token + the spectators' URL.
+  A server can require an access key for this (`ONEMEET_CREATE_KEY`).
+- `PUT`/`DELETE /meets/{code}/{path}` with `Authorization: Bearer <token>` and `X-OneMeet-Version`; a
+  write older than the stored version is refused with 409 (the desktop treats that as done), an equal
+  one is a harmless repeat. Only the live documents' paths, at most 2 MB each.
+- `GET /meets/{code}/{path}` with ETags; `/meets/{code}/` is the viewer page (One Meet uploads it).
+- `GET /meets/{code}/changes`: server-sent events (`changed`, a `LiveChange`), heartbeat every 20 s.
+- `GET /meets?date=…`: meets swimming that day; `/` lists today's meets for spectators without a link.
 
-Storage: Postgres or object storage; one container (Fly.io / Cloud Run).
+Storage: one SQLite file (tokens as SHA-256 hashes); meets idle for 30 days are deleted. One instance
+(change notifications are in memory). Running it: [results-server.md](results-server.md).
+
+On the desktop, **The internet** destination registers the meet on first use and keeps the registration
+(code, token, URL) in this computer's preferences per meet file and server, so the address survives
+restarts; **New address…** forgets it and registers again (e.g. after the server purged the meet).
+`HttpSink` versions are the clock in milliseconds, forced to rise.
 
 ## Apps (phase 3)
 
@@ -120,14 +129,15 @@ Follow a swimmer with push notifications (APNs / FCM from the backend: "swims in
 
 | Phase | Ships | Checked by |
 |---|---|---|
-| 1 | `:live` format, `LiveFeed` builder, uploader and publisher, folder and local-network destinations, web viewer, File → Go Live… | Builder tests (content and privacy); uploader/publisher tests with a fake destination (changes only, deletes, failure and retry); a real HTTP test against `LiveServer`; UI test of the dialog |
-| 2 | Backend; publisher sends to it | Ktor test-server tests; desktop → backend end-to-end test |
+| 1 (built) | `:live` format, `LiveFeed` builder, uploader and publisher, folder and local-network destinations, web viewer, File → Go Live… | Builder tests (content and privacy); uploader/publisher tests with a fake destination (changes only, deletes, failure and retry); a real HTTP test against `LiveServer`; UI test of the dialog |
+| 2 (built) | Backend; publisher sends to it | Ktor test-server tests; desktop → backend end-to-end test (real server on a port) |
 | 3 | Android and iOS app (read only); wasm viewer | Shared client/view-model tests; Compose UI tests; iOS build on the macOS CI runner |
 | 4 | Follow a swimmer, push notifications, meet search | Server tests with fake push services |
 
 ## Open decisions
 
-1. Who hosts the backend, and who pays (phase 2).
+1. Who hosts the backend, and who pays. The server runs anywhere a container with a disk runs; nothing is
+   deployed yet.
 2. Store accounts: Apple Developer ($99/year, builds need macOS) and Google Play ($25 once); both need a
    privacy policy because the apps show minors' names and ages (phase 3).
 3. Defaults for what's public: ages (on), DQ reasons (off), whether a team can ask to hide its swimmers.

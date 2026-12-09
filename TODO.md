@@ -223,7 +223,8 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 - [ ] **P1** HTML results export compatible with common results-hosting sites
 - [ ] **P1** Live results (design: `docs/live-results.md`), in phases:
   - [x] Phase 1: published format (`:live`), `LiveFeed` builder, uploader and publisher (changed documents only, retries), local-network web server and folder destinations, phone web viewer, File → Go Live… and the rail's Live indicator. Not yet tried on a real display, a real phone or a real pool network
-  - [ ] Phase 2: backend service (Ktor; upload token, versions, ETags behind a CDN, change stream, meet search) and the publisher sending to it. Needs a hosting decision
+  - [x] Phase 2: results server (`:server`, Ktor + SQLite: upload tokens, versions, ETags, change stream, meet list, access key, purge after 30 days; `docs/results-server.md`) and File → Go Live… → The internet (registration kept per meet file, New address…). Not yet deployed anywhere (needs a hosting decision), the Docker image not built (no container runtime on the dev machine)
+  - [ ] Results server: several instances (shared database and message bus), rate limiting, an admin view to remove a meet
   - [ ] Phase 3: Android and iOS app (Compose Multiplatform, read only: sessions, events, heats, results, scores, follow swimmers) and a wasm web viewer. Needs `:core`/`:live` iOS targets, the Android SDK and a macOS runner in CI, store accounts and a privacy policy
   - [ ] Phase 4: follow a swimmer with push notifications (APNs / FCM), meet search by place and date
   - [ ] QR code of the address in the Live results dialog; "now swimming" from the Run screen's selected heat rather than the last result; estimated starts recalculated from the actual progress

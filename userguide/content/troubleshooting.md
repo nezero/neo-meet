@@ -148,3 +148,20 @@ The font One Meet prints with covers Latin (including Central European and Vietn
 ## One Meet opens without my last meet
 
 One Meet reopens the last meet only if the file is still where it was. If it was on a USB stick or network drive, connect it and use **File → Open Recent**.
+
+## Live results: "Can't reach the results server…"
+
+The laptop isn't on the internet, or the results server's address is wrong or the server is down. Check
+the address with whoever runs the server, and open it in a browser on the laptop. While publishing,
+One Meet keeps trying and sends everything once it can; the meet itself isn't affected. See
+[If publishing fails](live-results.md#if-publishing-fails).
+
+## Live results: "The results server no longer has this meet"
+
+Results servers delete meets a while after they finish. Open **File → Live Results…** and choose
+**New address…**: the meet gets a new address, so share that one.
+
+## Live results: "The results server needs an access key"
+
+The server only lets its own clubs publish new meets. Ask whoever runs it for the key and type it into
+**Access key** in **File → Go Live…**.

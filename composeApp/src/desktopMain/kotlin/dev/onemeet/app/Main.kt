@@ -83,7 +83,7 @@ private fun app(args: Array<String>, crashLog: CrashLog, lastCrash: String?) = a
 
     // File → Go Live…: one meet published at a time, stopped when that meet is closed or replaced.
     val appScope = androidx.compose.runtime.rememberCoroutineScope()
-    val live = remember { LiveControl(PreferencesLiveSettings(), appScope) }
+    val live = remember { LiveControl(PreferencesLiveSettings(), appScope, registrations = PreferencesLiveRegistrations()) }
     LaunchedEffect(controller.editor) { live.follow(controller.editor) }
 
     // Every window shows the one open meet. Window 1 uses the controller's editor; the others get their
@@ -469,8 +469,9 @@ private fun MeetWindow(controller: MeetController, live: LiveControl, number: In
                     settings = live.settings,
                     live = live.state,
                     onChooseFolder = { chooseFolder(window, "Choose a Folder for Live Results")?.toString() },
-                    onStart = { settings -> controller.editor?.let { live.start(settings, it) } },
+                    onStart = { settings -> controller.editor?.let { live.start(settings, it, meetKey = controller.file?.path?.absolute()?.toString() ?: "unsaved") } },
                     onStop = live::stop,
+                    onNewAddress = live::newAddress,
                     onClose = { goingLive = false },
                 )
             }

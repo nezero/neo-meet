@@ -29,6 +29,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /** Going live for real: a meet file, its editor, the web server or a folder, and edits arriving. */
+private const val MEET = "/meets/Winter.onemeet"
+
 class LiveControlTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val file = MeetFile.inMemory(SampleMeet.create())
@@ -60,7 +62,7 @@ class LiveControlTest {
 
     @Test fun phonesSeeTheMeetAndItsChanges() {
         val port = freePort()
-        assertNull(live.start(LiveSettings(LiveDestination.NETWORK, port), editor))
+        assertNull(live.start(LiveSettings(LiveDestination.NETWORK, port), editor, MEET))
         assertEquals(port, store.load().port, "the choice is remembered")
         val state = assertNotNull(live.state)
         assertTrue(state.where.all { it.endsWith(":$port/") })
@@ -79,7 +81,7 @@ class LiveControlTest {
     }
 
     @Test fun aFolderGetsTheViewerAndDocuments() {
-        assertNull(live.start(LiveSettings(LiveDestination.FOLDER, folder = dir.toString(), dqReasons = true), editor))
+        assertNull(live.start(LiveSettings(LiveDestination.FOLDER, folder = dir.toString(), dqReasons = true), editor, MEET))
         waitFor("the first publish") { dir.resolve("meet.json").exists() }
         assertTrue(dir.resolve("index.html").exists())
         assertTrue(dir.resolve("events/1.json").exists())
@@ -89,11 +91,11 @@ class LiveControlTest {
 
     @Test fun problemsStartingAreExplained() {
         ServerSocket(0).use { taken ->
-            val message = live.start(LiveSettings(LiveDestination.NETWORK, taken.localPort), editor)
+            val message = live.start(LiveSettings(LiveDestination.NETWORK, taken.localPort), editor, MEET)
             assertEquals("Port ${taken.localPort} is already in use by another program. Try another port, such as 8080.", message)
         }
         val gone = dir.resolve("USB stick")
-        assertEquals("The folder $gone isn't there. Is the drive connected?", live.start(LiveSettings(LiveDestination.FOLDER, folder = gone.toString()), editor))
+        assertEquals("The folder $gone isn't there. Is the drive connected?", live.start(LiveSettings(LiveDestination.FOLDER, folder = gone.toString()), editor, MEET))
         assertNull(live.state)
         assertEquals(LiveSettings(), store.load(), "a failed start isn't remembered")
     }
@@ -110,6 +112,23 @@ class LiveControlTest {
             assertEquals(LiveSettings.DEFAULT_PORT, PreferencesLiveSettings(node).load().port)
         } finally {
             node.removeNode()
+        }
+    }
+
+    @Test fun eachMeetKeepsItsResultsServerAddress() {
+        val root = java.util.prefs.Preferences.userRoot().node("dev/onemeet/test-live-meets-${System.nanoTime()}")
+        try {
+            val prefs = PreferencesLiveRegistrations(root)
+            assertNull(prefs.get("/a.onemeet", "https://live.example.org"))
+            val reg = dev.onemeet.app.live.LiveRegistration("K7WQ3P", "secret-token", "https://live.example.org/meets/K7WQ3P/")
+            prefs.save("/a.onemeet", "https://live.example.org", reg)
+            assertEquals(reg, PreferencesLiveRegistrations(root).get("/a.onemeet", "https://live.example.org"))
+            assertNull(prefs.get("/b.onemeet", "https://live.example.org"), "another meet")
+            assertNull(prefs.get("/a.onemeet", "https://other.example.org"), "another server")
+            prefs.forget("/a.onemeet", "https://live.example.org")
+            assertNull(prefs.get("/a.onemeet", "https://live.example.org"))
+        } finally {
+            root.removeNode()
         }
     }
 }

@@ -68,6 +68,9 @@ kotlin {
         named("desktopTest") {
             dependencies {
                 implementation(libs.compose.ui.test)
+                implementation(projects.server) // live results end to end: One Meet → results server
+                implementation(libs.ktor.server.core)
+                implementation(libs.ktor.server.cio)
             }
         }
     }
@@ -110,7 +113,8 @@ compose.desktop {
             // Bundle only the JDK modules we use, which keeps the installer small.
             // Re-run `./gradlew :composeApp:suggestRuntimeModules` after adding dependencies.
             // java.sql: SQLite JDBC driver. java.prefs: recent meets list. jdk.httpserver: live results on the pool's network.
-            modules("java.instrument", "java.prefs", "java.sql", "jdk.httpserver", "jdk.unsupported")
+            // java.net.http: live results to a results server.
+            modules("java.instrument", "java.net.http", "java.prefs", "java.sql", "jdk.httpserver", "jdk.unsupported")
 
             // Double-clicking a meet file opens it in One Meet.
             fileAssociation(

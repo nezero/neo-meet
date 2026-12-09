@@ -107,4 +107,32 @@ class GoLiveUiTest {
             onNodeWithTag("liveIndicator").assertTextContains("Offline")
         }
     }
+
+    @Test fun goLiveOnTheInternet() = runComposeUiTest {
+        var started: LiveSettings? = null
+        var live by mutableStateOf<LiveState?>(null)
+        var newAddresses = 0
+        setContent {
+            GoLiveDialog(
+                LiveSettings(), live, onChooseFolder = { null },
+                onStart = { s -> started = s; live = LiveState(s, listOf("https://live.example.org/meets/K7WQ3P/"), PublishStatus.Starting); null },
+                onStop = {}, onClose = {},
+                onNewAddress = { newAddresses++; "Can't reach the results server at live.example.org. Is this computer on the internet?" },
+            )
+        }
+        onNodeWithTag("Publish to=The internet").performClick()
+        onNodeWithTag("save").performClick()
+        onNodeWithText("Type the results server's address, like https://live.example.org").assertExists()
+        onNodeWithTag("Results server").performTextInput("https://live.example.org/")
+        onNodeWithTag("Access key").performTextInput("club-secret")
+        onNodeWithTag("save").performClick()
+        assertEquals(LiveSettings(LiveDestination.INTERNET, server = "https://live.example.org", accessKey = "club-secret"), started)
+
+        onNodeWithTag("liveAddress").assertTextEquals("https://live.example.org/meets/K7WQ3P/")
+        onNodeWithTag("liveStatus").assertTextEquals("Publishing…")
+        onNodeWithTag("newLiveAddress").performClick()
+        onNodeWithTag("confirm").performClick()
+        assertEquals(1, newAddresses)
+        onNodeWithTag("formError").assertTextEquals("Can't reach the results server at live.example.org. Is this computer on the internet?")
+    }
 }

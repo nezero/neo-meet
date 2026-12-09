@@ -482,6 +482,20 @@ class Screenshots {
             setContent { OneMeetTheme { GoLiveDialog(dev.onemeet.app.live.LiveSettings(), live, { null }, { null }, {}, {}) } }
             shot(out, "live-results-dialog")
         }
+        runDesktopComposeUiTest(1280, 800) {
+            val internet = dev.onemeet.app.live.LiveSettings(dev.onemeet.app.live.LiveDestination.INTERNET, server = "https://live.example.org")
+            setContent { OneMeetTheme { GoLiveDialog(internet, null, { null }, { null }, {}, {}) } }
+            shot(out, "go-live-internet")
+        }
+        runDesktopComposeUiTest(1280, 800) {
+            val internet = dev.onemeet.app.live.LiveSettings(dev.onemeet.app.live.LiveDestination.INTERNET, server = "https://live.example.org")
+            val live = dev.onemeet.app.live.LiveState(
+                internet, listOf("https://live.example.org/meets/K7WQ3P/"),
+                dev.onemeet.app.live.PublishStatus.UpToDate(kotlinx.datetime.LocalDateTime(2026, 12, 12, 9, 41, 5)),
+            )
+            setContent { OneMeetTheme { GoLiveDialog(internet, live, { null }, { null }, {}, {}) } }
+            shot(out, "live-internet-dialog")
+        }
     }
 
     @Test fun welcome() {

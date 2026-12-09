@@ -42,8 +42,10 @@ fun GoLiveDialog(
     onStart: (LiveSettings) -> String?,
     onStop: () -> Unit,
     onClose: () -> Unit,
+    /** Gives a meet on a results server a new address; returns why it couldn't, or `null`. */
+    onNewAddress: () -> String? = { null },
 ) {
-    if (live != null) LiveNowDialog(live, onStop, onClose) else GoLiveForm(settings, onChooseFolder, onStart, onClose)
+    if (live != null) LiveNowDialog(live, onStop, onClose, onNewAddress) else GoLiveForm(settings, onChooseFolder, onStart, onClose)
 }
 
 @Composable
@@ -74,6 +76,11 @@ private fun GoLiveForm(settings: LiveSettings, onChooseFolder: () -> String?, on
                 errors[LiveSettingsForm.FOLDER_FIELD]?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 Hint("The results page (index.html) and its data files go into this folder, for example a folder a web host serves or one that's shared or synced.")
             }
+            LiveDestination.INTERNET -> {
+                FormField(LiveSettingsForm.SERVER_FIELD, form.server, { form = form.copy(server = it); errors = emptyMap(); problem = null }, errors[LiveSettingsForm.SERVER_FIELD], ::start, hint = "https://live.example.org")
+                FormField(LiveSettingsForm.KEY_FIELD, form.accessKey, { form = form.copy(accessKey = it); problem = null }, null, ::start, hint = "Only if the server asks for one")
+                Hint("A One Meet results server gives the meet an address anyone can open, on any network. The meet file keeps its address each time it goes live from this computer.")
+            }
         }
         ChoiceChips("DQ reasons", listOf(false, true), form.dqReasons, { if (it) "Shown" else "Hidden" }, { form = form.copy(dqReasons = it) })
         Hint(if (form.dqReasons) "Disqualified swims show the rule and reason, as on printed results." else "Disqualified swims show only DQ.")
@@ -81,8 +88,10 @@ private fun GoLiveForm(settings: LiveSettings, onChooseFolder: () -> String?, on
 }
 
 @Composable
-private fun LiveNowDialog(live: LiveState, onStop: () -> Unit, onClose: () -> Unit) {
+private fun LiveNowDialog(live: LiveState, onStop: () -> Unit, onClose: () -> Unit, onNewAddress: () -> String?) {
     OpenDialogs.Track()
+    var confirmingNew by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("Live results") },
@@ -110,6 +119,15 @@ private fun LiveNowDialog(live: LiveState, onStop: () -> Unit, onClose: () -> Un
                         Text("Publishing into:", style = MaterialTheme.typography.titleSmall)
                         SelectionContainer { Text(live.where.joinToString("\n"), Modifier.testTag("liveAddress")) }
                     }
+                    LiveDestination.INTERNET -> {
+                        Text("Share this address:", style = MaterialTheme.typography.titleSmall)
+                        SelectionContainer {
+                            Column { live.where.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("liveAddress")) } }
+                        }
+                        Hint("Anyone can open it on any phone or computer. It stays the same each time this meet file goes live from this computer.")
+                        OutlinedButton(onClick = { confirmingNew = true }, Modifier.testTag("newLiveAddress")) { Text("New address…") }
+                        problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("formError")) }
+                    }
                 }
                 Hint("Every change is sent within a few seconds. Publishing stops when the meet is closed or One Meet quits." + if (live.settings.dqReasons) " DQ reasons are shown." else " DQ reasons are hidden.")
             }
@@ -119,4 +137,13 @@ private fun LiveNowDialog(live: LiveState, onStop: () -> Unit, onClose: () -> Un
             Row { TextButton(onClick = onStop, modifier = Modifier.testTag("stopLive")) { Text("Stop publishing", color = MaterialTheme.colorScheme.error) } }
         },
     )
+    if (confirmingNew) {
+        ConfirmDialog(
+            "Give the meet a new address?",
+            "The meet gets a new address on the results server, and the old one stops updating. Use it if the server no longer has the meet, or the address was shared with people who shouldn't have it.",
+            "New address",
+            onConfirm = { confirmingNew = false; problem = onNewAddress() },
+            onDismiss = { confirmingNew = false },
+        )
+    }
 }

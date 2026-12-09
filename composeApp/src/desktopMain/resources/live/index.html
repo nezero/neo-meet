@@ -202,7 +202,23 @@ async function render() {
 
 window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
 render();
-setInterval(render, REFRESH_MS);
+
+// On a results server, "changes" says when a document changes, so the page updates at once and only checks
+// now and then; elsewhere (the laptop's own server, a folder) it re-reads every 10 seconds.
+let listening = false;
+if (window.EventSource && /\/meets\/[^/]+\/$/.test(location.pathname)) {
+  const changes = new EventSource("changes");
+  let pending = null;
+  changes.addEventListener("changed", () => {
+    clearTimeout(pending);
+    pending = setTimeout(render, 300); // a batch of documents arrives together
+  });
+  changes.onopen = () => { listening = true; };
+  changes.onerror = () => { listening = false; };
+}
+(function tick() {
+  setTimeout(() => { render(); tick(); }, listening ? 6 * REFRESH_MS : REFRESH_MS);
+})();
 </script>
 </body>
 </html>
