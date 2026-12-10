@@ -61,6 +61,12 @@ data class LiveMeet(
     val now: LiveNow? = null,
     /** Whether the meet keeps team scores (then `scores.json` has standings). */
     val scored: Boolean = false,
+    /**
+     * Every other document's path → its fingerprint ([LiveJson.fingerprint] of its text). A reader re-reads
+     * `meet.json` and only the documents whose fingerprint changed, asking for `<path>?v=<fingerprint>` so a
+     * cache in front never hands it an old copy.
+     */
+    val docs: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -250,4 +256,14 @@ object LiveJson {
     fun event(text: String): LiveEvent = json.decodeFromString(LiveEvent.serializer(), text)
     fun scores(text: String): LiveScores = json.decodeFromString(LiveScores.serializer(), text)
     fun teams(text: String): LiveTeams = json.decodeFromString(LiveTeams.serializer(), text)
+
+    /** A short fingerprint of a document's text (64-bit FNV-1a over its UTF-16 code units, 16 hex digits). */
+    fun fingerprint(text: String): String {
+        var hash = -0x340d631b7bdddcdbL // 14695981039346656037
+        for (c in text) {
+            hash = hash xor c.code.toLong()
+            hash *= 0x100000001b3L
+        }
+        return hash.toULong().toString(16).padStart(16, '0')
+    }
 }

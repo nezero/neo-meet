@@ -90,7 +90,13 @@ class InMemoryLiveSettings(private var settings: LiveSettings = LiveSettings()) 
  * A meet registered with a results server: [url] is the spectators' address, [token] lets this computer publish
  * to it. Kept on this computer per meet file and server, so the address stays the same each time it goes live.
  */
-data class LiveRegistration(val code: String, val token: String, val url: String)
+data class LiveRegistration(
+    val code: String,
+    val token: String,
+    val url: String,
+    /** The servers to upload to (e.g. one per hosting provider); empty = the one it was registered with. */
+    val publishTo: List<String> = emptyList(),
+)
 
 /** Where [LiveRegistration]s are kept between runs. [meet] names the meet file (its path). */
 interface LiveRegistrations {
@@ -115,8 +121,24 @@ data class LiveState(
     val settings: LiveSettings,
     /** Web addresses (network) or the folder. */
     val where: List<String>,
+    /** How it's going overall: failing only when every destination is ([combined]). */
     val status: PublishStatus,
+    /** Each results server and how it's going, when the meet goes to more than one. */
+    val servers: List<Pair<String, PublishStatus>> = emptyList(),
 )
+
+/**
+ * The status of publishing to several copies of a results server: up to date (the latest time) when any copy
+ * is, since spectators read whichever one the address points at; failing only when every copy fails.
+ */
+fun combined(statuses: List<PublishStatus>): PublishStatus {
+    val upToDate = statuses.filterIsInstance<PublishStatus.UpToDate>()
+    return when {
+        upToDate.isNotEmpty() -> upToDate.maxBy { it.at }
+        statuses.isNotEmpty() && statuses.all { it is PublishStatus.Failing } -> statuses.first()
+        else -> PublishStatus.Starting
+    }
+}
 
 /** "Up to date (sent 09:41:05)", "Can't publish: …". */
 fun PublishStatus.describe(): String = when (this) {

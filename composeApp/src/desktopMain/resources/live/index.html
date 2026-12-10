@@ -56,16 +56,21 @@
 <script>
 "use strict";
 // One Meet's live results viewer. It reads the documents published next to it (see the One Meet
-// source, docs/live-results.md) and reads them again every 10 seconds.
-const REFRESH_MS = 10000;
+// source, docs/live-results.md). Every 5 seconds it re-reads meet.json; that names every other document's
+// fingerprint, so the page asks for "<path>?v=<fingerprint>": a new address whenever the document changes,
+// which no cache in front can answer with an old copy.
+const REFRESH_MS = 5000;
 let meet = null;
+let meetText = null;
+let shownRoute = null;
 let failed = false;
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const STATUS = { NOT_SEEDED: "Not seeded", SEEDED: "Seeded", SWIMMING: "Swimming", DONE: "Done", OFFICIAL: "Official" };
 
 async function load(path) {
-  const response = await fetch(path, { cache: "no-cache" });
+  const fingerprint = meet && meet.docs ? meet.docs[path] : null;
+  const response = await fetch(fingerprint ? path + "?v=" + fingerprint : path, { cache: fingerprint ? "default" : "no-cache" });
   if (!response.ok) throw new Error(path + ": " + response.status);
   return response.json();
 }
@@ -170,11 +175,17 @@ function scoresPage(scores) {
   return html;
 }
 
-async function render() {
+// Shows the page for the address; does nothing when neither meet.json nor the address changed (unless forced).
+async function render(force) {
   const view = document.getElementById("view");
   try {
-    meet = await load("meet.json");
+    const response = await fetch("meet.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("meet.json: " + response.status);
+    const text = await response.text();
     const r = route();
+    const routeKey = JSON.stringify(r);
+    if (!force && !failed && text === meetText && routeKey === shownRoute) return;
+    meet = JSON.parse(text);
     document.getElementById("meet").textContent = meet.name;
     document.title = meet.name + " · Live Results";
     const days = meet.startDate === meet.endDate ? meet.startDate : meet.startDate + " – " + meet.endDate;
@@ -184,13 +195,15 @@ async function render() {
     document.getElementById("tab-scores").style.display = meet.scored ? "" : "none";
     let html;
     if (r.page === "event") {
-      html = meet.events.some(e => e.key === r.key) ? eventPage(await load("events/" + encodeURIComponent(r.key) + ".json")) : '<p class="note">There is no such event.</p><p><a href="#/">← Events</a></p>';
+      html = meet.events.some(e => e.key === r.key) ? eventPage(await load("events/" + r.key + ".json")) : '<p class="note">There is no such event.</p><p><a href="#/">← Events</a></p>';
     } else if (r.page === "scores") {
       html = scoresPage(await load("scores.json"));
     } else {
       html = eventsPage();
     }
     view.innerHTML = html;
+    meetText = text;
+    shownRoute = routeKey;
     failed = false;
   } catch (error) {
     // Keep what's shown; say the page couldn't update.
@@ -200,24 +213,11 @@ async function render() {
   }
 }
 
-window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
-render();
+window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(true); });
+render(true);
 
-// On a results server, "changes" says when a document changes, so the page updates at once and only checks
-// now and then; elsewhere (the laptop's own server, a folder) it re-reads every 10 seconds.
-let listening = false;
-if (window.EventSource && /\/meets\/[^/]+\/$/.test(location.pathname)) {
-  const changes = new EventSource("changes");
-  let pending = null;
-  changes.addEventListener("changed", () => {
-    clearTimeout(pending);
-    pending = setTimeout(render, 300); // a batch of documents arrives together
-  });
-  changes.onopen = () => { listening = true; };
-  changes.onerror = () => { listening = false; };
-}
 (function tick() {
-  setTimeout(() => { render(); tick(); }, listening ? 6 * REFRESH_MS : REFRESH_MS);
+  setTimeout(() => { render(false).finally(tick); }, REFRESH_MS);
 })();
 </script>
 </body>

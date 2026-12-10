@@ -45,6 +45,19 @@ class LiveFeedTest {
         assertTrue(LivePaths.event("1") in docs && LivePaths.SCORES in docs && LivePaths.TEAMS in docs)
     }
 
+    @Test fun theMeetFingerprintsEveryOtherDocument() {
+        val docs = docs(seeded())
+        val meet = LiveJson.meet(docs.getValue(LivePaths.MEET))
+        assertEquals(docs.keys - LivePaths.MEET, meet.docs.keys)
+        docs.filterKeys { it != LivePaths.MEET }.forEach { (path, text) -> assertEquals(LiveJson.fingerprint(text), meet.docs[path], path) }
+        // A result changes its event's fingerprint and nothing else's (scores and teams aside).
+        val heat = seeded().heat("E1", 1)
+        val after = docs(seeded().let { it.copy(results = it.results + swam(heat).take(1)) })
+        val changed = LiveJson.meet(after.getValue(LivePaths.MEET)).docs.filter { (path, print) -> meet.docs[path] != print }.keys
+        assertTrue(LivePaths.event("1") in changed)
+        assertTrue(LivePaths.event("2") !in changed)
+    }
+
     @Test fun theMeetListsSessionsAndEventsInSwimmingOrder() {
         val meet = LiveJson.meet(docs(sample).getValue(LivePaths.MEET))
         assertEquals("One Meet Winter Invitational", meet.name)

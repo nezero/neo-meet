@@ -489,9 +489,10 @@ class Screenshots {
         }
         runDesktopComposeUiTest(1280, 800) {
             val internet = dev.onemeet.app.live.LiveSettings(dev.onemeet.app.live.LiveDestination.INTERNET, server = "https://live.example.org")
+            val sent = dev.onemeet.app.live.PublishStatus.UpToDate(kotlinx.datetime.LocalDateTime(2026, 12, 12, 9, 41, 5))
             val live = dev.onemeet.app.live.LiveState(
-                internet, listOf("https://live.example.org/meets/K7WQ3P/"),
-                dev.onemeet.app.live.PublishStatus.UpToDate(kotlinx.datetime.LocalDateTime(2026, 12, 12, 9, 41, 5)),
+                internet, listOf("https://live.example.org/meets/K7WQ3P/"), sent,
+                listOf("a.live.example.org" to sent, "b.live.example.org" to sent),
             )
             setContent { OneMeetTheme { GoLiveDialog(internet, live, { null }, { null }, {}, {}) } }
             shot(out, "live-internet-dialog")

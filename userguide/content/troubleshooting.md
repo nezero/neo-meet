@@ -156,10 +156,13 @@ the address with whoever runs the server, and open it in a browser on the laptop
 One Meet keeps trying and sends everything once it can; the meet itself isn't affected. See
 [If publishing fails](live-results.md#if-publishing-fails).
 
-## Live results: "The results server no longer has this meet"
+## Live results: "The results server … doesn't know this meet"
 
-Results servers delete meets a while after they finish. Open **File → Live Results…** and choose
-**New address…**: the meet gets a new address, so share that one.
+The server doesn't accept the meet's address any more (for example, it was set up again with a new secret).
+Open **File → Live Results…** and choose **New address…**: the meet gets a new address, so share that one.
+
+If a server deletes a finished meet (most do after 30 days) and the meet goes live again, One Meet simply
+sends it again under the same address: you don't need to do anything.
 
 ## Live results: "The results server needs an access key"
 

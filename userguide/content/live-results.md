@@ -66,17 +66,28 @@ media. Anyone can open it on any phone or computer.
 - **The address stays the same** each time the same meet file goes live from this computer, so links
   you've shared keep working all meet. A copy of the file, a moved or renamed file, or another computer
   gets a new address.
-- **Updates arrive straight away.** Pages opened from the results server update as soon as a change
-  reaches it, without waiting for the next refresh.
-- **New address…** gives the meet a new address, and the old one stops updating. Use it if the server no
-  longer has the meet (servers delete meets a while after they finish, usually 30 days), or if the
-  address was shared with people who shouldn't have it.
+- **Updates arrive within seconds.** Pages check for changes every 5 seconds.
+- **If the server loses the meet** (servers delete meets a while after they finish, usually 30 days),
+  One Meet sends the whole meet again the next time it changes, under the same address.
+- **New address…** gives the meet a new address, and the old one stops updating. Use it if the address
+  was shared with people who shouldn't have it, or if One Meet says the server doesn't know the meet.
 - The laptop needs an internet connection. If it drops, One Meet keeps the meet running and sends the
   changes when it's back (see [If publishing fails](#if-publishing-fails)).
 - The server's front page lists the meets that are live today, for people who don't have the link.
 
 > **Note:** Only One Meet on the computer that went live can change a meet's results on the server: it
 > holds a private key for that meet, kept on this computer.
+
+### Servers with copies
+
+Some results servers keep copies of every meet with more than one hosting provider, so the results stay
+up if one of them has an outage. You don't set anything up: the server tells One Meet where its copies
+are, and One Meet keeps each one up to date on its own. The Live results dialog then shows how each copy
+is doing.
+
+- If one copy can't be reached, One Meet keeps publishing to the others and catches the missing one up
+  when it's back. The left-hand bar shows **Offline** only when no copy can be reached.
+- Which copy spectators see is up to whoever runs the server; the meet's address stays the same.
 
 ## Publishing into a folder
 
@@ -94,8 +105,8 @@ so and keeps trying.
 
 ## What spectators see
 
-The page works on any phone, tablet or computer browser, in light or dark mode. It refreshes itself every
-10 seconds, or as soon as something changes when it comes from a results server.
+The page works on any phone, tablet or computer browser, in light or dark mode. It checks for changes
+every 5 seconds and only downloads what changed.
 
 - **Events**: every session and event in swimming order, with each event's estimated start time (as on
   the heat sheet) and how it's getting on: Not seeded, Seeded, Swimming (heat 2 of 5), Done or Official.

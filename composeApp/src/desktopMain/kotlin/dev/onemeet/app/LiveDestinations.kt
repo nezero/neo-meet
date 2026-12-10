@@ -163,7 +163,7 @@ class ResultsServerClient(
             .build()
         val response = send(http, request)
         when (response.statusCode()) {
-            201 -> return dev.onemeet.live.LiveApi.created(response.body()).let { dev.onemeet.app.live.LiveRegistration(it.code, it.token, it.url) }
+            201 -> return dev.onemeet.live.LiveApi.created(response.body()).let { dev.onemeet.app.live.LiveRegistration(it.code, it.token, it.url, it.publishTo) }
             403 -> throw IOException(if (accessKey == null) "The results server needs an access key. Ask whoever runs it." else "The results server didn't accept the access key.")
             else -> throw IOException("The results server answered ${response.statusCode()}. Is $base a One Meet results server?")
         }
@@ -191,23 +191,36 @@ class ResultsServerClient(
 }
 
 /**
- * Publishes to a meet on a results server ([registration]). Each write carries a version that only goes up,
- * so a slow, retried upload can never replace a newer one on the server.
+ * Publishes to a meet on a results server ([registration]) at [server] (one of its `publishTo` copies), or at
+ * the meet's own address when `null`. Each write carries a version that only goes up, so a slow, retried
+ * upload can never replace a newer one on the server.
  */
 class HttpSink(
     private val registration: dev.onemeet.app.live.LiveRegistration,
+    server: String? = null,
     private val http: java.net.http.HttpClient = ResultsServerClient.defaultHttp,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : LiveSink {
-    private val base = java.net.URI(registration.url.let { if (it.endsWith("/")) it else "$it/" })
+    private val base = java.net.URI(server?.let { "${it.trimEnd('/')}/meets/${registration.code}/" } ?: registration.url.let { if (it.endsWith("/")) it else "$it/" })
     private var last = 0L
+
+    /** Whether this server has had the meet's meet.json from us; if it then says it has none, it lost the meet. */
+    private var meetSent = false
+
+    /** The server's host, for messages. */
+    val host: String get() = base.host
 
     @Synchronized
     private fun nextVersion(): Long = maxOf(clock(), last + 1).also { last = it }
 
     override fun write(path: String, text: String) {
         val type = if (path.endsWith(".html")) "text/html; charset=utf-8" else "application/json; charset=utf-8"
-        check(request(path).header("Content-Type", type).PUT(java.net.http.HttpRequest.BodyPublishers.ofString(text)).build())
+        val response = check(request(path).header("Content-Type", type).PUT(java.net.http.HttpRequest.BodyPublishers.ofString(text)).build())
+        if (response.headers().firstValue(dev.onemeet.live.LiveApi.NEW_MEET_HEADER).orElse(null) == "true" && meetSent) {
+            meetSent = false
+            throw dev.onemeet.app.live.DestinationEmptied("The results server at ${base.host} lost this meet; sending it again")
+        }
+        if (path == dev.onemeet.live.LivePaths.MEET) meetSent = true
     }
 
     override fun delete(path: String) {
@@ -219,14 +232,16 @@ class HttpSink(
         .header("Authorization", "Bearer ${registration.token}")
         .header(dev.onemeet.live.LiveApi.VERSION_HEADER, "${nextVersion()}")
 
-    private fun check(request: java.net.http.HttpRequest) {
-        val status = ResultsServerClient.send(http, request).statusCode()
+    private fun check(request: java.net.http.HttpRequest): java.net.http.HttpResponse<String> {
+        val response = ResultsServerClient.send(http, request)
+        val status = response.statusCode()
         when {
             status in 200..299 -> Unit
             status == 409 -> Unit // a newer version is already there: nothing to do
-            status == 401 -> throw IOException("The results server doesn't accept this computer's uploads for this meet. Choose New address")
-            status == 404 -> throw IOException("The results server no longer has this meet (it deletes meets after a while). Choose New address")
-            else -> throw IOException("The results server answered $status")
+            status == 401 -> throw IOException("The results server at ${base.host} doesn't accept this computer's uploads for this meet. Choose New address")
+            status == 404 -> throw IOException("The results server at ${base.host} doesn't know this meet. Choose New address")
+            else -> throw IOException("The results server at ${base.host} answered $status")
         }
+        return response
     }
 }

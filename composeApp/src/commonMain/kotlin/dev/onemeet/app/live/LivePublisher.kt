@@ -20,7 +20,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Where live documents go: a folder, the built-in web server, later the backend. Calls may block and throw. */
+/** Where live documents go: a folder, the built-in web server, a results server. Calls may block and throw. */
 interface LiveSink {
     /** Writes (or replaces) the document at [path] ("meet.json", "events/12.json"). */
     fun write(path: String, text: String)
@@ -28,6 +28,12 @@ interface LiveSink {
     /** Removes the document at [path]; nothing happens if it isn't there. */
     fun delete(path: String)
 }
+
+/**
+ * Thrown by a [LiveSink] that finds the destination lost what was sent before (a results server purged the
+ * meet, or is a fresh copy after an outage): the uploader then sends everything again.
+ */
+class DestinationEmptied(message: String) : Exception(message)
 
 /**
  * Sends documents to a [LiveSink], only those that changed since it last sent them, and deletes those that
@@ -44,7 +50,14 @@ class LiveUploader(private val sink: LiveSink) {
      * so a reader who sees a new event in it finds that event's document; deletes come after it, once it no
      * longer names them.
      */
-    fun sync(docs: Map<String, String>): Int {
+    fun sync(docs: Map<String, String>): Int = try {
+        send(docs)
+    } catch (_: DestinationEmptied) {
+        sent.clear()
+        send(docs)
+    }
+
+    private fun send(docs: Map<String, String>): Int {
         val changed = docs.filter { (path, text) -> sent[path] != text }.keys.sortedBy { it == LivePaths.MEET }
         for (path in changed) {
             val text = docs.getValue(path)

@@ -2,14 +2,13 @@ package dev.onemeet.server
 
 import dev.onemeet.live.CreatedMeet
 import dev.onemeet.live.LiveApi
-import dev.onemeet.live.LiveChange
+import dev.onemeet.live.LivePaths
 import dev.onemeet.live.MeetListing
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.application.install
 import io.ktor.server.plugins.origin
 import io.ktor.server.request.header
 import io.ktor.server.request.path
@@ -24,51 +23,37 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.routing
-import io.ktor.server.sse.SSE
-import io.ktor.server.sse.heartbeat
-import io.ktor.server.sse.sse
-import io.ktor.sse.ServerSentEvent
-import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import java.security.SecureRandom
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.seconds
 
 /** How the server is set up (from the environment in [main]). */
 data class ServerConfig(
+    /** Upload tokens are worked out from it: every copy of the server must have the same one. */
+    val secret: String,
     /** The address spectators use, e.g. `https://live.example.org`; `null` = taken from each request. */
     val publicUrl: String? = null,
     /** When set, creating a meet needs this key ([LiveApi.KEY_HEADER]), so only your own clubs can. */
     val createKey: String? = null,
     /** Meets not updated for this many days are deleted. */
     val keepDays: Long = 30,
+    /** Every copy of the server One Meet should upload to ([CreatedMeet.publishTo]); empty = only this one. */
+    val publishTo: List<String> = emptyList(),
 )
-
-/** Who's listening for each meet's changes. In memory: one server instance (several need a shared message bus). */
-class Changes {
-    private val flows = ConcurrentHashMap<String, MutableSharedFlow<LiveChange>>()
-
-    fun of(code: String): SharedFlow<LiveChange> =
-        flows.computeIfAbsent(code) { MutableSharedFlow(extraBufferCapacity = 256, onBufferOverflow = BufferOverflow.DROP_OLDEST) }
-
-    fun announce(code: String, change: LiveChange) {
-        flows[code]?.tryEmit(change)
-    }
-}
 
 /** The largest document accepted. An event of a big meet is a few KB; teams.json for 2,000 swimmers a few hundred. */
 const val MAX_DOCUMENT_BYTES = 2_000_000
 
 /** The results server's routes (see [LiveApi] for the API). */
-fun Application.resultsServer(store: LiveStore, config: ServerConfig = ServerConfig(), changes: Changes = Changes(), clock: () -> Instant = Instant::now) {
-    install(SSE)
+fun Application.resultsServer(store: DocumentStore, config: ServerConfig, clock: () -> Instant = Instant::now, random: java.util.Random = SecureRandom()) {
+    val tokens = Tokens(config.secret)
 
     fun ApplicationCall.base(): String = config.publicUrl?.trimEnd('/') ?: run {
         val o = request.origin
@@ -82,7 +67,7 @@ fun Application.resultsServer(store: LiveStore, config: ServerConfig = ServerCon
     suspend fun RoutingContext.document(): Pair<String, String>? {
         val code = call.parameters["code"].orEmpty()
         val path = call.parameters.getAll("path").orEmpty().joinToString("/")
-        if (store.meet(code) == null) {
+        if (!MeetCodes.isCode(code)) {
             call.respond(HttpStatusCode.NotFound)
             return null
         }
@@ -92,7 +77,7 @@ fun Application.resultsServer(store: LiveStore, config: ServerConfig = ServerCon
     /** Checks the publishing token; replies 401 if it's wrong. */
     suspend fun RoutingContext.authorized(code: String): Boolean {
         val token = call.request.header(HttpHeaders.Authorization)?.removePrefix("Bearer ")?.trim()
-        if (token.isNullOrEmpty() || !store.canPublish(code, token)) {
+        if (token.isNullOrEmpty() || !tokens.allows(code, token)) {
             call.respondText("This computer can't publish to meet $code.", status = HttpStatusCode.Unauthorized)
             return false
         }
@@ -105,7 +90,7 @@ fun Application.resultsServer(store: LiveStore, config: ServerConfig = ServerCon
         // A plain list of today's meets, for spectators who don't have a link.
         get("/") {
             val today = LocalDate.now(ZoneOffset.UTC)
-            val meets = (store.list(today.minusDays(1).toString()) + store.list(today.toString()) + store.list(today.plusDays(1).toString())).distinctBy { it.code }
+            val meets = io { listOf(today.minusDays(1), today, today.plusDays(1)).flatMap { store.list(it.toString()) }.distinctBy { it.code } }
             call.respondText(landingPage(meets.map { it to call.meetUrl(it.code) }), ContentType.Text.Html.withParameter("charset", "utf-8"))
         }
 
@@ -119,44 +104,40 @@ fun Application.resultsServer(store: LiveStore, config: ServerConfig = ServerCon
                 call.respondText("Send a meet name, start date and end date.", status = HttpStatusCode.BadRequest)
                 return@post
             }
-            val (code, token) = store.create(request.name.trim(), request.startDate, request.endDate, clock())
-            call.respondText(LiveApi.encode(CreatedMeet(code, token, call.meetUrl(code))), ContentType.Application.Json, HttpStatusCode.Created)
+            // The meet appears once One Meet uploads its first document; until then the code is only unused.
+            val code = io { generateSequence { MeetCodes.random(random) }.first { !store.exists(it) } }
+            val created = CreatedMeet(code, tokens.of(code), call.meetUrl(code), config.publishTo)
+            call.respondText(LiveApi.encode(created), ContentType.Application.Json, HttpStatusCode.Created)
         }
 
         get("/meets") {
-            val date = call.request.queryParameters["date"]
-            if (date != null && !isDate(date)) {
+            val date = call.request.queryParameters["date"] ?: LocalDate.now(ZoneOffset.UTC).toString()
+            if (!isDate(date)) {
                 call.respondText("Dates look like 2026-12-12.", status = HttpStatusCode.BadRequest)
                 return@get
             }
-            val listings = store.list(date).map { MeetListing(it.code, it.name, it.startDate, it.endDate, call.meetUrl(it.code), it.updated.toString()) }
+            val listings = io { store.list(date) }.map { MeetListing(it.code, it.name, it.startDate, it.endDate, call.meetUrl(it.code), it.updated.toString()) }
             call.response.header(HttpHeaders.AccessControlAllowOrigin, "*")
             call.response.header(HttpHeaders.CacheControl, "public, max-age=30")
             call.respondText(LiveApi.encode(listings), ContentType.Application.Json)
         }
 
-        sse("/meets/{code}/changes") {
-            val code = call.parameters["code"].orEmpty()
-            if (store.meet(code) == null) return@sse
-            heartbeat { period = 20.seconds } // keeps proxies and phones from dropping a quiet connection
-            changes.of(code).collect { send(ServerSentEvent(LiveApi.encode(it), event = LiveApi.CHANGED_EVENT)) }
-        }
-
         get("/meets/{code}/{path...}") {
             val (code, path) = document() ?: return@get
-            if (path.isEmpty() && !call.request.path().endsWith("/")) {
+            if (path.isEmpty() && !call.request.path().endsWith("/") && io { store.exists(code) }) {
                 // The viewer reads its documents relative to its own address, which must end in "/".
                 call.respondRedirect("/meets/$code/", permanent = true)
                 return@get
             }
-            val doc = store.get(code, path.ifEmpty { "index.html" })
+            val doc = io { store.get(code, path.ifEmpty { "index.html" }) }
             if (doc == null) {
                 call.respond(HttpStatusCode.NotFound)
                 return@get
             }
             call.response.header(HttpHeaders.AccessControlAllowOrigin, "*")
-            // Short enough to stay live, long enough for a cache in front to absorb a crowd.
-            call.response.header(HttpHeaders.CacheControl, "public, max-age=5")
+            // Short enough to stay live, long enough for a cache in front to absorb a crowd. Readers ask for
+            // other documents with their fingerprint (?v=…), so only meet.json needs to be fresh.
+            call.response.header(HttpHeaders.CacheControl, if (path == LivePaths.MEET) "public, max-age=2" else "public, max-age=5")
             call.response.header(HttpHeaders.ETag, doc.etag)
             if (call.request.header(HttpHeaders.IfNoneMatch) == doc.etag) {
                 call.respond(HttpStatusCode.NotModified)
@@ -187,9 +168,9 @@ fun Application.resultsServer(store: LiveStore, config: ServerConfig = ServerCon
                 call.respond(HttpStatusCode.PayloadTooLarge)
                 return@put
             }
-            when (val result = store.put(code, path, body, version, clock())) {
+            when (val result = io { store.put(code, path, body, version, clock()) }) {
                 is WriteResult.Stored -> {
-                    changes.announce(code, LiveChange(path, version))
+                    call.response.header(LiveApi.NEW_MEET_HEADER, result.meetWasMissing.toString())
                     call.respond(HttpStatusCode.NoContent)
                 }
                 is WriteResult.Stale -> call.respondText("A newer version (${result.stored}) is already published.", status = HttpStatusCode.Conflict)
@@ -200,8 +181,7 @@ fun Application.resultsServer(store: LiveStore, config: ServerConfig = ServerCon
             val (code, path) = document() ?: return@delete
             if (!authorized(code)) return@delete
             val version = call.request.header(LiveApi.VERSION_HEADER)?.toLongOrNull() ?: Long.MAX_VALUE
-            if (store.delete(code, path, version, clock())) {
-                changes.announce(code, LiveChange(path, version, deleted = true))
+            if (io { store.delete(code, path, version, clock()) }) {
                 call.respond(HttpStatusCode.NoContent)
             } else {
                 call.respond(HttpStatusCode.Conflict)
@@ -212,11 +192,14 @@ fun Application.resultsServer(store: LiveStore, config: ServerConfig = ServerCon
     // Old meets go, so the server doesn't keep swimmers' names for ever.
     launch {
         while (true) {
-            runCatching { store.purge(clock().minus(config.keepDays, ChronoUnit.DAYS)) }
+            runCatching { io { store.purge(clock().minus(config.keepDays, ChronoUnit.DAYS)) } }
             delay(6.hours)
         }
     }
 }
+
+/** Storage calls block (a file, or the network): keep them off the server's own threads. */
+private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
 private fun isDate(text: String) = runCatching { LocalDate.parse(text) }.isSuccess
 

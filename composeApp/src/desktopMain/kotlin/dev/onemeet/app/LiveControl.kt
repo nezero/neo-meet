@@ -13,6 +13,7 @@ import dev.onemeet.app.live.LiveSettings
 import dev.onemeet.app.live.LiveSettingsStore
 import dev.onemeet.app.live.LiveSink
 import dev.onemeet.app.live.LiveState
+import dev.onemeet.app.live.combined
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDateTime
@@ -34,7 +35,8 @@ class LiveControl(
     private val registrations: LiveRegistrations = InMemoryLiveRegistrations(),
     /** A client for a results server and access key (tests pass one with their own HTTP client). */
     private val client: (server: String, key: String?) -> ResultsServerClient = { server, key -> ResultsServerClient(server, key) },
-    private val sinkFor: (LiveRegistration) -> LiveSink = { HttpSink(it) },
+    /** The sink for a meet on one copy of a results server (its address). */
+    private val sinkFor: (LiveRegistration, String) -> LiveSink = { registration, server -> HttpSink(registration, server) },
 ) {
     /** The last choices, for the Go Live form. */
     var settings: LiveSettings by mutableStateOf(runCatching { store.load() }.getOrDefault(LiveSettings()))
@@ -42,10 +44,14 @@ class LiveControl(
 
     private var running: Running? by mutableStateOf(null)
 
-    private class Running(val publisher: LivePublisher, val settings: LiveSettings, val where: List<String>, val editor: MeetEditor, val meetKey: String, val server: LiveServer?)
+    /** [publishers] are one per destination: copies of a results server each get their own, so one failing never holds up another. */
+    private class Running(val publishers: List<Pair<String, LivePublisher>>, val settings: LiveSettings, val where: List<String>, val editor: MeetEditor, val meetKey: String, val server: LiveServer?)
 
     /** What's being published and how it's going, or `null` when not live. */
-    val state: LiveState? get() = running?.let { LiveState(it.settings, it.where, it.publisher.status) }
+    val state: LiveState? get() = running?.let { r ->
+        val statuses = r.publishers.map { (name, publisher) -> name to publisher.status }
+        LiveState(r.settings, r.where, combined(statuses.map { it.second }), if (statuses.size > 1) statuses else emptyList())
+    }
 
     /**
      * Starts publishing [editor]'s meet; returns why it couldn't, or `null`. [meetKey] names the meet file, so
@@ -56,7 +62,7 @@ class LiveControl(
         stop()
         var server: LiveServer? = null
         val where: List<String>
-        val sink: LiveSink = when (settings.destination) {
+        val sinks: List<Pair<String, LiveSink>> = when (settings.destination) {
             LiveDestination.NETWORK -> {
                 server = try {
                     LiveServer.start(settings.port)
@@ -66,13 +72,13 @@ class LiveControl(
                     return "Couldn't start the results web server: ${e.message ?: e::class.simpleName}"
                 }
                 where = server.urls()
-                server
+                listOf("" to server)
             }
             LiveDestination.FOLDER -> {
                 val folder = Path.of(settings.folder ?: return "Choose a folder")
                 if (!Files.isDirectory(folder)) return "The folder $folder isn't there. Is the drive connected?"
                 where = listOf(folder.toString())
-                FolderSink(folder)
+                listOf("" to FolderSink(folder))
             }
             LiveDestination.INTERNET -> {
                 val server = settings.server ?: return "Type the results server's address"
@@ -84,18 +90,20 @@ class LiveControl(
                     return e.message ?: "Couldn't reach the results server"
                 }
                 where = listOf(registration.url)
-                sinkFor(registration)
+                registration.publishTo.ifEmpty { listOf(server) }.map { host(it) to sinkFor(registration, it) }
             }
         }
         this.settings = settings
         runCatching { store.save(settings) } // remembering is a convenience; publishing goes ahead
-        val publisher = LivePublisher(
-            sink, scope, editor.changes,
-            session = { editor.refresh(); editor.session },
-            options = settings.options, extra = LiveViewer.files, now = now, worker = Dispatchers.IO,
-        )
-        publisher.start()
-        running = Running(publisher, settings, where, editor, meetKey, server)
+        val publishers = sinks.map { (name, sink) ->
+            name to LivePublisher(
+                sink, scope, editor.changes,
+                session = { editor.refresh(); editor.session },
+                options = settings.options, extra = LiveViewer.files, now = now, worker = Dispatchers.IO,
+            )
+        }
+        publishers.forEach { it.second.start() }
+        running = Running(publishers, settings, where, editor, meetKey, server)
         return null
     }
 
@@ -113,7 +121,7 @@ class LiveControl(
     fun stop() {
         val current = running ?: return
         running = null
-        current.publisher.stop()
+        current.publishers.forEach { it.second.stop() }
         current.server?.close()
     }
 
@@ -122,6 +130,8 @@ class LiveControl(
         if (running != null && running?.editor !== editor) stop()
     }
 }
+
+private fun host(address: String) = runCatching { java.net.URI(address).host }.getOrNull() ?: address
 
 /** This computer's date and time. */
 internal fun localNow(): LocalDateTime = LocalDateTime.parse(java.time.LocalDateTime.now().withNano(0).toString())
@@ -139,7 +149,8 @@ class PreferencesLiveRegistrations(
         val code = node.get("code", null) ?: return null
         val token = node.get("token", null) ?: return null
         val url = node.get("url", null) ?: return null
-        return LiveRegistration(code, token, url)
+        val publishTo = node.get("publishTo", "").split('\n').filter { it.isNotBlank() }
+        return LiveRegistration(code, token, url, publishTo)
     }
 
     override fun save(meet: String, server: String, registration: LiveRegistration) {
@@ -149,6 +160,7 @@ class PreferencesLiveRegistrations(
         node.put("code", registration.code)
         node.put("token", registration.token)
         node.put("url", registration.url)
+        node.put("publishTo", registration.publishTo.joinToString("\n"))
         node.flush()
     }
 

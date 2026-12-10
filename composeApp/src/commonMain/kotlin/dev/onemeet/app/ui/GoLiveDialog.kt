@@ -31,7 +31,7 @@ import dev.onemeet.app.live.describe
 
 /**
  * File → Go Live…: publish the meet's heats, results and scores as it runs, to phones on this computer's
- * network or into a folder. While the meet is [live] it shows where to find it and how it's going instead.
+ * network, into a folder or to a results server. While the meet is [live] it shows where to find it and how it's going instead.
  * [onStart] returns why it couldn't start (e.g. the port is in use), or `null`.
  */
 @Composable
@@ -106,6 +106,15 @@ private fun LiveNowDialog(live: LiveState, onStop: () -> Unit, onClose: () -> Un
                     Modifier.testTag("liveStatus"),
                     color = if (failing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 )
+                // A meet going to several copies of a results server (one per hosting provider): how each is doing.
+                live.servers.forEach { (host, status) ->
+                    Text(
+                        "$host: ${status.describe()}",
+                        Modifier.testTag("liveServer $host"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (status is PublishStatus.Failing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 when (live.settings.destination) {
                     LiveDestination.NETWORK -> {
                         Text("Open on a phone on the same network:", style = MaterialTheme.typography.titleSmall)

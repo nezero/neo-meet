@@ -53,12 +53,13 @@ object LiveFeed {
         val order = session.eventsInOrder
         val starts = Reports.estimatedStarts(session)
         val now = nowSwimming(session, order)
-        val docs = linkedMapOf<String, String>()
-        docs[LivePaths.MEET] = LiveJson.encode(meet(session, order, starts, now, published))
-        order.forEach { event -> docs[LivePaths.event(keyOf(event))] = LiveJson.encode(event(session, event, starts[event.id], options)) }
-        docs[LivePaths.SCORES] = LiveJson.encode(scores(session))
-        docs[LivePaths.TEAMS] = LiveJson.encode(teams(session, order))
-        return docs
+        val others = linkedMapOf<String, String>()
+        order.forEach { event -> others[LivePaths.event(keyOf(event))] = LiveJson.encode(event(session, event, starts[event.id], options)) }
+        others[LivePaths.SCORES] = LiveJson.encode(scores(session))
+        others[LivePaths.TEAMS] = LiveJson.encode(teams(session, order))
+        // meet.json fingerprints the others, so a reader re-reading it knows which of them changed.
+        val meet = meet(session, order, starts, now, published).copy(docs = others.mapValues { LiveJson.fingerprint(it.value) })
+        return linkedMapOf(LivePaths.MEET to LiveJson.encode(meet)) + others
     }
 
     /** "12" for a timed final, else the number and the round's letters: "12P", "12S", "12F", "12SO". */

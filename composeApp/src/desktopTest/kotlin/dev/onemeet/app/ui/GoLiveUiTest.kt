@@ -20,6 +20,7 @@ import dev.onemeet.app.live.LiveDestination
 import dev.onemeet.app.live.LiveSettings
 import dev.onemeet.app.live.LiveState
 import dev.onemeet.app.live.PublishStatus
+import dev.onemeet.app.live.combined
 import dev.onemeet.data.MeetFile
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
@@ -90,6 +91,23 @@ class GoLiveUiTest {
             )
         }
         onNodeWithTag("liveStatus").assertTextEquals("Can't publish: Network is unreachable. 3 updates are waiting; trying again in 8 s.")
+    }
+
+    @Test fun eachCopyOfAResultsServerShowsHowItsGoing() = runComposeUiTest {
+        val internet = LiveSettings(LiveDestination.INTERNET, server = "https://a.live.example.org")
+        val servers = listOf(
+            "a.live.example.org" to PublishStatus.UpToDate(at),
+            "b.live.example.org" to PublishStatus.Failing("The results server at b.live.example.org answered 503", 2, 16.seconds),
+        )
+        setContent {
+            GoLiveDialog(
+                internet, LiveState(internet, listOf("https://live.example.org/meets/K7WQ3P/"), combined(servers.map { it.second }), servers),
+                onChooseFolder = { null }, onStart = { null }, onStop = {}, onClose = {},
+            )
+        }
+        onNodeWithTag("liveStatus").assertTextEquals("Up to date (sent 09:41:05)")
+        onNodeWithTag("liveServer a.live.example.org").assertTextEquals("a.live.example.org: Up to date (sent 09:41:05)")
+        onNodeWithTag("liveServer b.live.example.org").assertTextContains("b.live.example.org: Can't publish: The results server at b.live.example.org answered 503.", substring = true)
     }
 
     @Test fun theRailShowsWhenTheMeetIsLive() = runComposeUiTest {

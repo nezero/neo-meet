@@ -81,6 +81,29 @@ class LiveUploaderTest {
         assertEquals(2, uploader.sync(docs))
         assertEquals(listOf("events/1.json", "events/2.json", LivePaths.MEET), sink.written)
     }
+
+    @Test fun aDestinationThatLostEverythingIsSentEverythingAgain() {
+        val sink = object : LiveSink {
+            val written = mutableListOf<String>()
+            var lost = false
+            override fun write(path: String, text: String) {
+                written += path
+                if (lost) {
+                    lost = false
+                    throw DestinationEmptied("The results server lost this meet")
+                }
+            }
+            override fun delete(path: String) = Unit
+        }
+        val uploader = LiveUploader(sink)
+        val docs = mapOf(LivePaths.MEET to "m1", "events/1.json" to "e1", "events/2.json" to "e2")
+        uploader.sync(docs)
+        sink.written.clear()
+        sink.lost = true
+        assertEquals(3, uploader.sync(docs + ("events/2.json" to "e2b")))
+        assertEquals(listOf("events/2.json", "events/1.json", "events/2.json", LivePaths.MEET), sink.written, "the changed one, then everything")
+        assertEquals(0, uploader.pending(docs + ("events/2.json" to "e2b")))
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -174,4 +197,19 @@ class LivePublisherTest {
     @Test fun waitsGrowToAMinute() {
         assertEquals(listOf(2, 4, 8, 16, 32, 60, 60).map { it.seconds }, (1..7).map { LivePublisher.backoff(it) })
     }
+}
+
+class CombinedStatusTest {
+    private val nine = LocalDateTime(2026, 12, 12, 9, 0, 0)
+    private val failing = PublishStatus.Failing("Down", 2, 4.seconds)
+
+    @Test fun upToDateWhenAnyCopyIsFailingWhenAllAre() {
+        assertEquals(PublishStatus.Starting, combined(emptyList()))
+        assertEquals(PublishStatus.UpToDate(nine), combined(listOf(failing, PublishStatus.UpToDate(nine))))
+        assertEquals(PublishStatus.UpToDate(nine.copyMinute(5)), combined(listOf(PublishStatus.UpToDate(nine), PublishStatus.UpToDate(nine.copyMinute(5)))))
+        assertEquals(failing, combined(listOf(failing, failing.copy(reason = "Other"))))
+        assertEquals(PublishStatus.Starting, combined(listOf(failing, PublishStatus.Starting)))
+    }
+
+    private fun LocalDateTime.copyMinute(minute: Int) = LocalDateTime(year, month, day, hour, minute, second)
 }
