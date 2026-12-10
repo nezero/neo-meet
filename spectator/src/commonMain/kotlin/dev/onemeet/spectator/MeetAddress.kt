@@ -14,6 +14,7 @@ data class MeetAddress(val base: String) {
 
     companion object {
         private val CODE = Regex("[A-HJKMNP-Za-hjkmnp-z2-9]{6}")
+        private val HOST = Regex("[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]{1,5})?")
 
         /**
          * Reads what someone typed or scanned: a meet's link (with or without `https://`, `index.html` or
@@ -36,7 +37,9 @@ data class MeetAddress(val base: String) {
             val scheme = withScheme.substringBefore("://").lowercase()
             val rest = withScheme.substringAfter("://").substringBefore('#').substringBefore('?')
             val host = rest.substringBefore('/')
-            if (host.isEmpty() || host.startsWith(':')) return null
+            // A real host: a name with a dot (or localhost), or an IP address, and maybe a port.
+            val name = host.substringBefore(':')
+            if (!HOST.matches(host) || (name != "localhost" && '.' !in name)) return null
             var path = rest.removePrefix(host).removeSuffix("index.html").removeSuffix("meet.json")
             if (!path.endsWith("/")) path += "/"
             // A results server's meet: keep the code in capitals so the same meet is always the same address.

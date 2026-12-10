@@ -2,16 +2,22 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 // The spectators' app (docs/live-results.md, phase 3): follow a live meet, its heats, results and scores,
 // and the swimmers you care about. One Compose Multiplatform UI with a client for the live results format.
-// Targets today: JVM (tests, screenshots, a desktop preview) and the browser (wasm). Android and iOS come
-// with phase 3b (they need the Android SDK and a Mac).
+// Targets: JVM (tests, screenshots, a desktop preview), the browser (wasm) and Android (the app is
+// :androidApp). iOS needs a Mac (phase 3b).
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.android.kmp.library)
 }
 
 kotlin {
     jvm()
+    android {
+        namespace = "dev.onemeet.spectator"
+        compileSdk = 37
+        minSdk = 26
+    }
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser {
@@ -36,6 +42,10 @@ kotlin {
             implementation(libs.ktor.client.cio)
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
+        }
+        androidMain.dependencies {
+            implementation(libs.ktor.client.android)
+            implementation(libs.androidx.activity.compose)
         }
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.js)

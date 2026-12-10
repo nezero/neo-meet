@@ -1,7 +1,11 @@
 package dev.onemeet.spectator.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -46,13 +50,18 @@ fun SpectatorApp(
     dark: Boolean = isSystemInDarkTheme(),
 ) {
     var address by remember { mutableStateOf(start) }
+    // A new link while the app is open (shared to it on a phone) opens that meet.
+    LaunchedEffect(start) { if (start != null) address = start }
     SpectatorTheme(dark) {
+        // Phones draw edge to edge: keep content clear of the status bar, cut-outs and navigation bar.
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            val current = address
-            if (current == null) {
-                FindMeetScreen(store, http, defaultServer, onOpen = { address = it })
-            } else {
-                key(current) { FollowMeet(current, store, http, interval, onLeave = { address = null }) }
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                val current = address
+                if (current == null) {
+                    FindMeetScreen(store, http, defaultServer, onOpen = { address = it })
+                } else {
+                    key(current) { FollowMeet(current, store, http, interval, onLeave = { address = null }) }
+                }
             }
         }
     }
@@ -85,6 +94,10 @@ private fun FollowMeet(address: MeetAddress, store: SpectatorStore, http: HttpCl
         followed = if (swimmer in followed) followed - swimmer else followed + swimmer
         store.setFollowed(followed)
     }
+
+    // Back: from an event to the meet, from the meet to finding one.
+    PlatformBackHandler(openEvent != null) { openEvent = null }
+    PlatformBackHandler(openEvent == null, onLeave)
 
     val event = openEvent
     if (event != null) {

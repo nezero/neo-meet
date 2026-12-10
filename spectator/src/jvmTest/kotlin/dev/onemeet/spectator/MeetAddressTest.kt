@@ -33,6 +33,7 @@ class MeetAddressTest {
     }
 
     @Test fun nonsenseIsRefused() {
-        listOf("", "   ", "hello", "two words", "://x", "https://").forEach { assertNull(base(it), it) }
+        listOf("", "   ", "hello", "two words", "://x", "https://", "live:", "meet:", "https://live:/", "a..b", "https://-x.org/", "http://intranet/")
+            .forEach { assertNull(base(it), it) }
     }
 }

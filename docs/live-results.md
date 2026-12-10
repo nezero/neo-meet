@@ -173,10 +173,16 @@ the browser (Kotlin/Wasm):
   viewer page, so the plain page stays what One Meet publishes; the wasm build is the base for a future
   hosted web app.
 
-**3b (to do):** Android and iOS targets and app shells (back button, opening meet links, scanning a QR
-code, platform storage), store listings. Needs the Android SDK (not on the dev machine), a Mac (CI's macOS
-runner) for iOS, store accounts and a privacy policy. `:core` gets its iOS targets back only if the app
-needs it (today it doesn't: the app uses `:live` only).
+**3b, Android (built):** `:spectator` has an Android target (`com.android.kotlin.multiplatform.library`)
+and `:androidApp` is the app (AGP 9 keeps the application in its own module): the shared UI edge to edge,
+the system Back (event → meet → find), recent meets and followed swimmers in the app's preferences, and a
+meet link **shared** to the app opens it. Cleartext HTTP is allowed for laptops at the pool. Checked with
+Robolectric tests of the real activity against a real results server, and lint; not yet on a phone.
+
+**3b, still to do:** iOS (a Mac), scanning a QR code, opening meet links directly (Android app links /
+iOS universal links need the results server's domain), release signing and store listings (store
+accounts and a privacy policy). `:core` gets its iOS targets back only if the app needs it (today it
+doesn't: the app uses `:live` only).
 
 ## Later (phase 4)
 
@@ -191,7 +197,7 @@ Follow a swimmer with push notifications (APNs / FCM from the backend: "swims in
 | 2 (built) | Backend; publisher sends to it | Ktor test-server tests; desktop → backend end-to-end test (real server on a port) |
 | 2b (built) | Object storage, stateless tokens, copies with several providers, polling by fingerprint | One store contract run on SQLite and a fake S3 server that checks signatures; AWS's SigV4 examples; desktop → two servers end-to-end, one stopped and restarted |
 | 3a (built) | `:spectator`: client, follower and Compose UI on JVM and wasm | Client and follower tests against a real results server (including an outage); UI tests of the whole app against it; phone-size screenshots; the wasm build following a meet in Chrome |
-| 3b | Android and iOS app shells and store releases | Android build and UI tests (emulator) in CI; iOS build on the macOS CI runner |
+| 3b (Android built) | Android app shell; iOS app shell and store releases to do | Robolectric tests of the activity against a real results server; lint; R8 keeps the serializers; iOS build on the macOS CI runner (to do) |
 | 4 | Follow a swimmer, push notifications, meet search | Server tests with fake push services |
 
 ## Open decisions
