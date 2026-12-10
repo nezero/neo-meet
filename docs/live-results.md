@@ -150,11 +150,33 @@ milliseconds, forced to rise.
 
 ## Apps (phase 3)
 
-One Compose Multiplatform app for Android and iOS (`:mobileApp`), sharing `:live` and a client
-(`LiveClient`: fetch with ETags, follow the change stream, fall back to polling every 15 s). `:core`
-gets its iOS targets back. Screens: find a meet (code / QR / list), sessions → events with status, an
-event's heats and results, team scores, followed swimmers and teams. A wasm build of the same UI can
-replace the simple web viewer.
+One Compose Multiplatform app (`:spectator`, `dev.onemeet.spectator`), read only, sharing `:live`.
+
+**3a (built):** the shared app, running on the JVM (tests, screenshots, a desktop preview window) and in
+the browser (Kotlin/Wasm):
+
+- `MeetAddress.parse`: whatever people type or scan: a meet's link (with or without `https://`,
+  `index.html`, `#/event/…`), a laptop's address (`192.168.1.20:8080`, plain HTTP on local addresses), or a
+  six-letter code on the app's default results server.
+- `LiveClient` (Ktor client): `meet.json` with its ETag (an unchanged meet is a 304), other documents by
+  fingerprint (`?v=`); failures become `LiveUnavailable` with a sentence for spectators. `MeetDirectory`:
+  a server's meets for a day.
+- `MeetFollower`: re-reads `meet.json` every 5 s and the documents the screen `want`s when their
+  fingerprint changes; keeps what it read through an outage and shows the problem.
+- Screens: find a meet (link or code, recent meets, "Live today" from the default server); a meet's events
+  by session with "Now swimming"; an event's results (by result group, records, splits, points) and heats;
+  team scores; **Following**: search swimmers, follow them (kept on the device, by team code + name, so
+  they stay followed at the next meet), and see each one's heat and lane, "swimming now", place and time.
+- `SpectatorStore`: recent meets and followed swimmers, on the device only (Java preferences on the JVM,
+  `localStorage` in the browser).
+- The wasm build is about 13 MB before compression (Skia alone is 8 MB), against 20 KB for the plain
+  viewer page, so the plain page stays what One Meet publishes; the wasm build is the base for a future
+  hosted web app.
+
+**3b (to do):** Android and iOS targets and app shells (back button, opening meet links, scanning a QR
+code, platform storage), store listings. Needs the Android SDK (not on the dev machine), a Mac (CI's macOS
+runner) for iOS, store accounts and a privacy policy. `:core` gets its iOS targets back only if the app
+needs it (today it doesn't: the app uses `:live` only).
 
 ## Later (phase 4)
 
@@ -168,7 +190,8 @@ Follow a swimmer with push notifications (APNs / FCM from the backend: "swims in
 | 1 (built) | `:live` format, `LiveFeed` builder, uploader and publisher, folder and local-network destinations, web viewer, File → Go Live… | Builder tests (content and privacy); uploader/publisher tests with a fake destination (changes only, deletes, failure and retry); a real HTTP test against `LiveServer`; UI test of the dialog |
 | 2 (built) | Backend; publisher sends to it | Ktor test-server tests; desktop → backend end-to-end test (real server on a port) |
 | 2b (built) | Object storage, stateless tokens, copies with several providers, polling by fingerprint | One store contract run on SQLite and a fake S3 server that checks signatures; AWS's SigV4 examples; desktop → two servers end-to-end, one stopped and restarted |
-| 3 | Android and iOS app (read only); wasm viewer | Shared client/view-model tests; Compose UI tests; iOS build on the macOS CI runner |
+| 3a (built) | `:spectator`: client, follower and Compose UI on JVM and wasm | Client and follower tests against a real results server (including an outage); UI tests of the whole app against it; phone-size screenshots; the wasm build following a meet in Chrome |
+| 3b | Android and iOS app shells and store releases | Android build and UI tests (emulator) in CI; iOS build on the macOS CI runner |
 | 4 | Follow a swimmer, push notifications, meet search | Server tests with fake push services |
 
 ## Open decisions

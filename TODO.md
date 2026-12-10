@@ -227,7 +227,9 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
   - [x] Phase 2b: scaling and surviving a provider's outage. The server keeps documents in SQLite (one machine) or S3-compatible object storage (`S3Store`: R2, B2, AWS, MinIO; any number of instances, a 2 s in-memory read cache); upload tokens are worked out from a shared secret (HMAC), so every copy of the server accepts a meet; a server lists its copies (`ONEMEET_PUBLISH_TO`) and One Meet publishes to each independently; a server that lost a meet is sent everything again; the viewer re-reads meet.json every 5 s and other documents by fingerprint (`?v=`), so a CDN can sit in front (the in-memory change stream is gone). Not yet tried against real object storage (checked with a fake S3 server that verifies signatures, and AWS's signing examples) or deployed
   - [ ] Results server: rate limiting, an admin view to remove a meet, a deployment recipe (e.g. Fly.io / Cloud Run + R2) and CI building the image
   - [ ] Live results: instant updates again (a shared message system such as Redis), if 5 s turns out to be too slow
-  - [ ] Phase 3: Android and iOS app (Compose Multiplatform, read only: sessions, events, heats, results, scores, follow swimmers) and a wasm web viewer. Needs `:core`/`:live` iOS targets, the Android SDK and a macOS runner in CI, store accounts and a privacy policy
+  - [x] Phase 3a: the spectators' app shared code (`:spectator`, Compose Multiplatform on JVM and wasm): find a meet by link or code (recent meets, "Live today"), events by session with "Now swimming", an event's results and heats, team scores, follow swimmers (kept on the device) with their heat, lane and result; `LiveClient` (ETag, fingerprints) and `MeetFollower` (5 s, keeps data through outages). Tested against a real results server; wasm build checked in Chrome. Not yet on a phone
+  - [ ] Phase 3b: Android and iOS targets and app shells (back button, open meet links, scan a QR code, platform storage), store listings. Needs the Android SDK, a macOS runner in CI, store accounts and a privacy policy
+  - [ ] Spectators' app: dates in the phone's format (shown ISO now), team view (all of a team's swims), notifications (phase 4)
   - [ ] Phase 4: follow a swimmer with push notifications (APNs / FCM), meet search by place and date
   - [ ] QR code of the address in the Live results dialog; "now swimming" from the Run screen's selected heat rather than the last result; estimated starts recalculated from the actual progress
 - [ ] **P2** Real-time feed API (JSON/WebSocket) for mobile apps and broadcasts (live results phase 2 covers apps; broadcasts/scoreboards still to do)
@@ -252,6 +254,6 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
 
 ## 13. Later: other platforms
 `:core` stays multiplatform (JVM + wasm), so these remain possible without a rewrite.
-- [ ] Web (wasm) read-only viewer for live results / heat sheets on spectators' phones (live results phase 3; a plain web viewer ships with phase 1)
+- [ ] Web (wasm) read-only viewer for live results / heat sheets on spectators' phones (live results phase 3; a plain web viewer ships with phase 1; the `:spectator` wasm build runs but is ~13 MB, so it isn't published yet)
 - [ ] Android tablet app for deck-side entry and check-in; needs the Android SDK in CI
 - [ ] iOS / iPadOS app; needs the iOS targets back in `:core` and a macOS CI runner
