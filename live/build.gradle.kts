@@ -25,3 +25,12 @@ kotlin {
         }
     }
 }
+
+// -PiosSimulator=<device UDID or name>: run the iOS tests on that (already booted) simulator instead of Kotlin's
+// default, which is a device of the newest runtime; tools/ios-check.sh passes the one it booted.
+providers.gradleProperty("iosSimulator").orNull?.let { chosen ->
+    tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+        device.set(chosen)
+        standalone.set(false)
+    }
+}

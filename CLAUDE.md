@@ -67,6 +67,7 @@ Windows, macOS or Linux laptop. Running a meet on mobile is out of scope for now
 ./gradlew :spectator:demoServer                  # a results server on 127.0.0.1:8090 with the test meet, for trying the apps (-Pport, -PlinkFile)
 cd iosApp && xcodegen && open LiveResults.xcodeproj   # the iOS app (macOS + Xcode + `brew install xcodegen`)
 tools/ios-check.sh [--full] [--keep]             # on a Mac: pull (or clone), iOS simulator tests, build the app, run it on a test meet with screenshots (build/ios-check/)
+./gradlew :spectator:iosSimulatorArm64Test -PiosSimulator=<UDID>   # iOS tests on that booted simulator (default: Kotlin's pick, the newest runtime)
 ./gradlew :userguide:buildUserGuide              # user guide → userguide/build/site (fails on broken links)
 # Re-render the app screenshots used by the guide (headless; absolute path required):
 ./gradlew :composeApp:desktopTest --tests '*Screenshots*' -Pscreenshots=$PWD/userguide/content/images/app

@@ -12,6 +12,7 @@
 #   --full        also run ./gradlew check (every test; needs the Android SDK, see CLAUDE.md)
 #   --no-pull     check the code as it is, without updating it
 #   --keep        leave the simulator and the test meet's server running afterwards, to try the app by hand
+#   IOS_SIMULATOR=<UDID> tools/ios-check.sh   use that simulator (xcrun simctl list devices) instead of the first iPhone
 #
 # Needs: Xcode (the full app, opened once to accept its licence) and a JDK 17+. Homebrew is used to install
 # XcodeGen if it's missing. Results go to <checkout>/build/ios-check/.
@@ -30,7 +31,7 @@ for arg in "$@"; do
     --full) FULL=true ;;
     --no-pull) PULL=false ;;
     --keep) KEEP=true ;;
-    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
     -*) echo "Unknown option $arg (try --help)"; exit 2 ;;
     *) TARGET="$arg" ;;
   esac
@@ -104,14 +105,17 @@ trap cleanup EXIT
 # with "Library not loaded: /usr/lib/libSystem.B.dylib … no dyld cache". Booting a device builds it, and so
 # does this command (quick when the cache is already there).
 xcrun simctl runtime dyld_shared_cache update --all 2>&1 | tail -3 || echo "(couldn't update the simulators' dyld caches; booting should build them)"
-DEVICE=$(xcrun simctl list devices available | grep -E '^[[:space:]]+iPhone' | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | first_line || true)
+# IOS_SIMULATOR=<UDID> picks one; otherwise the first iPhone listed (simctl lists the oldest runtime first,
+# which is the likeliest to be fully set up). The tests and the app both run on it.
+DEVICE="${IOS_SIMULATOR:-}"
+[[ -n "$DEVICE" ]] || DEVICE=$(xcrun simctl list devices available | grep -E '^[[:space:]]+iPhone' | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | first_line || true)
 [[ -n "$DEVICE" ]] || fail "no iPhone simulator. Add one in Xcode → Settings → Components (an iOS platform)"
 xcrun simctl list devices available | grep "$DEVICE" | sed 's/^ */Simulator: /'
 xcrun simctl boot "$DEVICE" 2>/dev/null || true # already booted is fine
 xcrun simctl bootstatus "$DEVICE" -b > /dev/null
 
 step "Kotlin tests on the iOS simulator"
-./gradlew :live:iosSimulatorArm64Test :spectator:iosSimulatorArm64Test || fail "iOS simulator tests (reports: live/build/reports/tests, spectator/build/reports/tests)"
+./gradlew :live:iosSimulatorArm64Test :spectator:iosSimulatorArm64Test -PiosSimulator="$DEVICE" || fail "iOS simulator tests (reports: live/build/reports/tests, spectator/build/reports/tests)"
 
 # --- The app ------------------------------------------------------------------------------------------
 step "Building the app for the simulator"
