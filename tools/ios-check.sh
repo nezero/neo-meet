@@ -134,8 +134,10 @@ LINK=$(cat "$OUT/meet-link.txt")
 echo "Test meet: $LINK"
 
 step "Running the app in the simulator"
-# Simulator.app lives inside Xcode; Launch Services doesn't always know it by name (`open -a Simulator`).
-open "$XCODE_DIR/Applications/Simulator.app" --args -CurrentDeviceUDID "$DEVICE" || echo "(couldn't open the Simulator window; the app still runs in the background)"
+# The Simulator window is only for watching: simctl runs the app without it. Found by bundle id, because where
+# Simulator.app lives depends on the Xcode version.
+open -b com.apple.iphonesimulator --args -CurrentDeviceUDID "$DEVICE" 2>/dev/null \
+  || echo "(no Simulator app found to watch with; the app still runs, and the screenshots still work)"
 xcrun simctl ui "$DEVICE" appearance light
 xcrun simctl uninstall "$DEVICE" "$BUNDLE_ID" 2>/dev/null || true # a fresh start: no recent meets
 xcrun simctl install "$DEVICE" "$APP"
