@@ -179,7 +179,15 @@ the system Back (event → meet → find), recent meets and followed swimmers in
 meet link **shared** to the app opens it. Cleartext HTTP is allowed for laptops at the pool. Checked with
 Robolectric tests of the real activity against a real results server, and lint; not yet on a phone.
 
-**3b, still to do:** iOS (a Mac), scanning a QR code, opening meet links directly (Android app links /
+**QR codes (built):** One Meet's Live results dialog shows a QR code of the address (ZXing encodes it,
+error correction M; drawn dark on light with the quiet zone whatever the theme), and the app's start
+screen has **Scan QR code** where there's a camera (`SpectatorApp(scanner = …)`, a platform composable).
+On Android it's CameraX with ZXing decoding the Y plane, so it needs no Google Play services; the camera
+permission is asked for on the first scan, and devices without a camera can still install the app. A
+scanned text that isn't a meet's link says what it was. The same code opens the plain viewer in any
+phone's camera app.
+
+**3b, still to do:** iOS (a Mac), opening meet links directly (Android app links /
 iOS universal links need the results server's domain), release signing and store listings (store
 accounts and a privacy policy). `:core` gets its iOS targets back only if the app needs it (today it
 doesn't: the app uses `:live` only).

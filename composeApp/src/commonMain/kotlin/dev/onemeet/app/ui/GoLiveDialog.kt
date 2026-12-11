@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -44,8 +45,10 @@ fun GoLiveDialog(
     onClose: () -> Unit,
     /** Gives a meet on a results server a new address; returns why it couldn't, or `null`. */
     onNewAddress: () -> String? = { null },
+    /** The QR code of an address, for phones to scan (the desktop's `qrCodeOf`); `null` shows none. */
+    qrCode: (String) -> QrMatrix? = { null },
 ) {
-    if (live != null) LiveNowDialog(live, onStop, onClose, onNewAddress) else GoLiveForm(settings, onChooseFolder, onStart, onClose)
+    if (live != null) LiveNowDialog(live, onStop, onClose, onNewAddress, qrCode) else GoLiveForm(settings, onChooseFolder, onStart, onClose)
 }
 
 @Composable
@@ -88,7 +91,7 @@ private fun GoLiveForm(settings: LiveSettings, onChooseFolder: () -> String?, on
 }
 
 @Composable
-private fun LiveNowDialog(live: LiveState, onStop: () -> Unit, onClose: () -> Unit, onNewAddress: () -> String?) {
+private fun LiveNowDialog(live: LiveState, onStop: () -> Unit, onClose: () -> Unit, onNewAddress: () -> String?, qrCode: (String) -> QrMatrix?) {
     OpenDialogs.Track()
     var confirmingNew by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -117,10 +120,8 @@ private fun LiveNowDialog(live: LiveState, onStop: () -> Unit, onClose: () -> Un
                 }
                 when (live.settings.destination) {
                     LiveDestination.NETWORK -> {
-                        Text("Open on a phone on the same network:", style = MaterialTheme.typography.titleSmall)
-                        SelectionContainer {
-                            Column { live.where.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("liveAddress")) } }
-                        }
+                        Text("Open on a phone on the same network, or scan the code:", style = MaterialTheme.typography.titleSmall)
+                        Addresses(live.where, qrCode)
                         if (live.where.isEmpty()) Text("This computer isn't on a network.", color = MaterialTheme.colorScheme.error)
                         Hint("If a phone can't open it, check it's on the same Wi-Fi, and that this computer's firewall lets One Meet accept connections.")
                     }
@@ -129,11 +130,9 @@ private fun LiveNowDialog(live: LiveState, onStop: () -> Unit, onClose: () -> Un
                         SelectionContainer { Text(live.where.joinToString("\n"), Modifier.testTag("liveAddress")) }
                     }
                     LiveDestination.INTERNET -> {
-                        Text("Share this address:", style = MaterialTheme.typography.titleSmall)
-                        SelectionContainer {
-                            Column { live.where.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("liveAddress")) } }
-                        }
-                        Hint("Anyone can open it on any phone or computer. It stays the same each time this meet file goes live from this computer.")
+                        Text("Share this address, or let people scan the code:", style = MaterialTheme.typography.titleSmall)
+                        Addresses(live.where, qrCode)
+                        Hint("Anyone can open it on any phone or computer, in the browser or the Live Results app. It stays the same each time this meet file goes live from this computer.")
                         OutlinedButton(onClick = { confirmingNew = true }, Modifier.testTag("newLiveAddress")) { Text("New address…") }
                         problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("formError")) }
                     }
@@ -154,5 +153,25 @@ private fun LiveNowDialog(live: LiveState, onStop: () -> Unit, onClose: () -> Un
             onConfirm = { confirmingNew = false; problem = onNewAddress() },
             onDismiss = { confirmingNew = false },
         )
+    }
+}
+
+/**
+ * The meet's addresses, with a QR code to scan beside them. A computer on two networks (Wi-Fi and a cable)
+ * has two addresses: chips pick the one the code shows.
+ */
+@Composable
+private fun Addresses(where: List<String>, qrCode: (String) -> QrMatrix?) {
+    var shown by remember(where) { mutableStateOf(where.firstOrNull()) }
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelectionContainer {
+                Column { where.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("liveAddress")) } }
+            }
+            if (where.size > 1) ChoiceChips("QR code for", where, shown, { it.substringAfter("://").removeSuffix("/") }, { shown = it })
+        }
+        val address = shown
+        val matrix = address?.let { remember(it) { qrCode(it) } }
+        if (address != null && matrix != null) QrCode(matrix, address, Modifier.testTag("liveQrCode"))
     }
 }

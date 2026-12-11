@@ -38,6 +38,7 @@ enum class MeetTab(val label: String) { EVENTS("Events"), SCORES("Scores"), FOLL
  * The spectators' app: find a meet, then follow it (events, an event's heats and results, team scores,
  * followed swimmers). [defaultServer] is the results server meet codes and "Live today" refer to (`null`:
  * people type or scan a meet's link). [start] opens a meet straight away (a link the app was opened with).
+ * [scanner] reads a meet's QR code with the camera (`null`: no camera, no "Scan QR code").
  */
 @Composable
 fun SpectatorApp(
@@ -48,8 +49,11 @@ fun SpectatorApp(
     interval: Duration = 5.seconds,
     /** Dark mode; the device's setting by default. */
     dark: Boolean = isSystemInDarkTheme(),
+    scanner: QrScanner? = null,
 ) {
     var address by remember { mutableStateOf(start) }
+    var scanning by remember { mutableStateOf(false) }
+    var scanProblem by remember { mutableStateOf<String?>(null) }
     // A new link while the app is open (shared to it on a phone) opens that meet.
     LaunchedEffect(start) { if (start != null) address = start }
     SpectatorTheme(dark) {
@@ -57,8 +61,22 @@ fun SpectatorApp(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 val current = address
-                if (current == null) {
-                    FindMeetScreen(store, http, defaultServer, onOpen = { address = it })
+                if (current == null && scanning && scanner != null) {
+                    PlatformBackHandler(true) { scanning = false }
+                    scanner(
+                        { text ->
+                            scanning = false
+                            val scanned = MeetAddress.parse(text, defaultServer)
+                            if (scanned != null) address = scanned else scanProblem = scanProblemFor(text)
+                        },
+                        { scanning = false },
+                    )
+                } else if (current == null) {
+                    FindMeetScreen(
+                        store, http, defaultServer, onOpen = { address = it },
+                        onScan = scanner?.let { { scanProblem = null; scanning = true } },
+                        scanProblem = scanProblem,
+                    )
                 } else {
                     key(current) { FollowMeet(current, store, http, interval, onLeave = { address = null }) }
                 }
@@ -112,4 +130,10 @@ private fun FollowMeet(address: MeetAddress, store: SpectatorStore, http: HttpCl
             onRefresh = follower::refreshNow,
         )
     }
+}
+
+/** Why a scanned QR code didn't open a meet: it holds something else (a ticket, a web page's text…). */
+internal fun scanProblemFor(text: String): String {
+    val shown = text.trim().let { if (it.length > 60) it.take(57) + "…" else it }
+    return "That QR code isn't a meet's link (it says \"$shown\"). Look for the code on the heat sheet, the noticeboard or the meet's computer."
 }

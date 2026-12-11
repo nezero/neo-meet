@@ -1,5 +1,10 @@
 package dev.onemeet.spectator.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextContains
@@ -62,6 +67,47 @@ class SpectatorAppTest {
 
         onNodeWithTag("back").performClick()
         waitForTag("recent Winter Invitational")
+    }
+
+    /** Stands in for the phone's camera: "scans" whatever [scanned] holds when tapped. */
+    private class FakeScanner {
+        var scanned = ""
+        val scanner: QrScanner = { onResult, onCancel ->
+            Column {
+                Button({ onResult(scanned) }, Modifier.testTag("fakeScan")) { Text("Scan") }
+                Button(onCancel, Modifier.testTag("fakeCancel")) { Text("Cancel") }
+            }
+        }
+    }
+
+    @Test fun scanAMeetsQrCode() = runComposeUiTest {
+        server.publish(meet, TestMeet.docs(swum = false))
+        val camera = FakeScanner()
+        setContent { SpectatorApp(store, server.http, interval = 100.milliseconds, scanner = camera.scanner) }
+
+        // Cancelling comes back to the start.
+        onNodeWithTag("scanQr").performClick()
+        onNodeWithTag("fakeCancel").performClick()
+        onNodeWithTag("meetAddress").assertExists()
+
+        // A QR code that isn't a meet's link says so.
+        camera.scanned = "WIFI:S:PoolGuest;T:WPA;P:lanes8;;"
+        onNodeWithTag("scanQr").performClick()
+        onNodeWithTag("fakeScan").performClick()
+        onNodeWithTag("scanProblem").assertTextContains("That QR code isn't a meet's link (it says \"WIFI:S:PoolGuest", substring = true)
+
+        // The meet's QR code (the address One Meet shows) opens it.
+        camera.scanned = meet.url
+        onNodeWithTag("scanQr").performClick()
+        onNodeWithTag("fakeScan").performClick()
+        waitForText("Winter Invitational")
+        onNodeWithTag("scanProblem").assertDoesNotExist()
+    }
+
+    @Test fun noCameraNoScanButton() = runComposeUiTest {
+        setContent { SpectatorApp(store, server.http) }
+        onNodeWithTag("meetAddress").assertExists()
+        onNodeWithTag("scanQr").assertDoesNotExist()
     }
 
     @Test fun followASwimmer() = runComposeUiTest {

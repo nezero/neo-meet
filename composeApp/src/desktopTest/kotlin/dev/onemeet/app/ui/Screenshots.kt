@@ -479,7 +479,7 @@ class Screenshots {
                 dev.onemeet.app.live.LiveSettings(), listOf("http://192.168.1.20:8080/"),
                 dev.onemeet.app.live.PublishStatus.UpToDate(kotlinx.datetime.LocalDateTime(2026, 12, 12, 9, 41, 5)),
             )
-            setContent { OneMeetTheme { GoLiveDialog(dev.onemeet.app.live.LiveSettings(), live, { null }, { null }, {}, {}) } }
+            setContent { OneMeetTheme { GoLiveDialog(dev.onemeet.app.live.LiveSettings(), live, { null }, { null }, {}, {}, qrCode = { dev.onemeet.app.qrCodeOf(it) }) } }
             shot(out, "live-results-dialog")
         }
         runDesktopComposeUiTest(1280, 800) {
@@ -494,7 +494,7 @@ class Screenshots {
                 internet, listOf("https://live.example.org/meets/K7WQ3P/"), sent,
                 listOf("a.live.example.org" to sent, "b.live.example.org" to sent),
             )
-            setContent { OneMeetTheme { GoLiveDialog(internet, live, { null }, { null }, {}, {}) } }
+            setContent { OneMeetTheme { GoLiveDialog(internet, live, { null }, { null }, {}, {}, qrCode = { dev.onemeet.app.qrCodeOf(it) }) } }
             shot(out, "live-internet-dialog")
         }
     }

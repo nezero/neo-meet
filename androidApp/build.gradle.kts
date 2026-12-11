@@ -52,6 +52,12 @@ dependencies {
     implementation(libs.ktor.client.android)
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    // Scanning a meet's QR code: the camera (CameraX) and decoding (ZXing; no Google Play services needed).
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)

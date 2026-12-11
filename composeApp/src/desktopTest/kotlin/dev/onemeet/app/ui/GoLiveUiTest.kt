@@ -3,7 +3,9 @@ package dev.onemeet.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
@@ -15,6 +17,8 @@ import androidx.compose.ui.test.runComposeUiTest
 import dev.onemeet.app.App
 import dev.onemeet.app.RepositoryStore
 import dev.onemeet.app.SampleMeet
+import dev.onemeet.app.decodeQr
+import dev.onemeet.app.qrCodeOf
 import dev.onemeet.app.edit.MeetEditor
 import dev.onemeet.app.live.LiveDestination
 import dev.onemeet.app.live.LiveSettings
@@ -91,6 +95,23 @@ class GoLiveUiTest {
             )
         }
         onNodeWithTag("liveStatus").assertTextEquals("Can't publish: Network is unreachable. 3 updates are waiting; trying again in 8 s.")
+    }
+
+    @Test fun theAddressHasAQrCodeThatScans() = runComposeUiTest {
+        val settings = LiveSettings()
+        val wifi = "http://192.168.1.20:8080/"
+        val cable = "http://10.0.0.5:8080/"
+        setContent { GoLiveDialog(settings, LiveState(settings, listOf(wifi, cable), PublishStatus.UpToDate(at)), { null }, { null }, {}, {}, qrCode = ::qrCodeOf) }
+        // What's on screen is what a phone reads.
+        assertEquals(wifi, decodeQr(onNodeWithTag("liveQrCode").captureToImage().toAwtImage()))
+        onNodeWithTag("QR code for=10.0.0.5:8080").performClick()
+        assertEquals(cable, decodeQr(onNodeWithTag("liveQrCode").captureToImage().toAwtImage()))
+    }
+
+    @Test fun noQrCodeForAFolder() = runComposeUiTest {
+        val settings = LiveSettings(LiveDestination.FOLDER, folder = "/srv/www/live")
+        setContent { GoLiveDialog(settings, LiveState(settings, listOf("/srv/www/live"), PublishStatus.UpToDate(at)), { null }, { null }, {}, {}, qrCode = ::qrCodeOf) }
+        onNodeWithTag("liveQrCode").assertDoesNotExist()
     }
 
     @Test fun eachCopyOfAResultsServerShowsHowItsGoing() = runComposeUiTest {

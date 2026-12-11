@@ -473,6 +473,7 @@ private fun MeetWindow(controller: MeetController, live: LiveControl, number: In
                     onStop = live::stop,
                     onNewAddress = live::newAddress,
                     onClose = { goingLive = false },
+                    qrCode = ::qrCodeOf,
                 )
             }
         }

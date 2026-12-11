@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Scanning a meet's QR code; asked for the first time someone taps "Scan QR code". -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Devices without a camera can still install the app: they type or share the link instead. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!--
       Cleartext is allowed because a laptop at the pool publishes over plain HTTP on the local network

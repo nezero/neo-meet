@@ -3,6 +3,7 @@ package dev.onemeet.spectator.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -33,9 +35,19 @@ import dev.onemeet.spectator.MeetDirectory
 import dev.onemeet.spectator.SpectatorStore
 import io.ktor.client.HttpClient
 
-/** The start: type or paste a meet's link (or its code), reopen a recent meet, or pick one live today. */
+/**
+ * The start: type or paste a meet's link (or its code), scan its QR code ([onScan], where there's a camera),
+ * reopen a recent meet, or pick one live today. [scanProblem] says why the last scan opened nothing.
+ */
 @Composable
-fun FindMeetScreen(store: SpectatorStore, http: HttpClient, defaultServer: String?, onOpen: (MeetAddress) -> Unit) {
+fun FindMeetScreen(
+    store: SpectatorStore,
+    http: HttpClient,
+    defaultServer: String?,
+    onOpen: (MeetAddress) -> Unit,
+    onScan: (() -> Unit)? = null,
+    scanProblem: String? = null,
+) {
     var typed by remember { mutableStateOf("") }
     var problem by remember { mutableStateOf<String?>(null) }
     var today by remember { mutableStateOf<List<MeetListing>?>(null) }
@@ -66,7 +78,7 @@ fun FindMeetScreen(store: SpectatorStore, http: HttpClient, defaultServer: Strin
             Column(Modifier.padding(top = 24.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Live Results", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Follow a swim meet as it happens: heats, results and team scores. The meet's link is on the heat sheet or the noticeboard.",
+                    "Follow a swim meet as it happens: heats, results and team scores. The meet's link and QR code are on the heat sheet or the noticeboard.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -80,7 +92,11 @@ fun FindMeetScreen(store: SpectatorStore, http: HttpClient, defaultServer: Strin
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { open() }),
                 )
-                Button(::open, Modifier.testTag("openMeet")) { Text("Follow this meet") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(::open, Modifier.testTag("openMeet")) { Text("Follow this meet") }
+                    if (onScan != null) OutlinedButton(onScan, Modifier.testTag("scanQr")) { Text("Scan QR code") }
+                }
+                scanProblem?.let { Text(it, Modifier.testTag("scanProblem"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
             }
         }
         if (recent.isNotEmpty()) {

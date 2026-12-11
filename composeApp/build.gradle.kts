@@ -63,6 +63,7 @@ kotlin {
                 implementation(compose.desktop.currentOs)
                 implementation(libs.kotlinx.coroutines.swing)
                 implementation(libs.pdfbox) // heat sheets and psych sheets as PDF, and printing them
+                implementation(libs.zxing.core) // QR codes of the live results address
             }
         }
         named("desktopTest") {

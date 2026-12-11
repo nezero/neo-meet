@@ -10,11 +10,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.onemeet.spectator.AndroidSpectatorStore
 import dev.onemeet.spectator.MeetAddress
+import dev.onemeet.spectator.ui.QrScanner
 import dev.onemeet.spectator.ui.SpectatorApp
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 
-/** The spectators' app on Android: the shared UI, plus opening a meet link shared to the app. */
+/** The spectators' app on Android: the shared UI, plus opening a meet link shared to the app and scanning QR codes. */
 class MainActivity : ComponentActivity() {
     private val http by lazy { HttpClient(Android) }
     private var shared by mutableStateOf<MeetAddress?>(null)
@@ -24,7 +25,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         shared = meetIn(intent)
         val store = AndroidSpectatorStore(applicationContext)
-        setContent { SpectatorApp(store, http, defaultServer = DEFAULT_SERVER, start = shared) }
+        // Scan a meet's QR code where there's a camera.
+        val scanner: QrScanner? = if (canScan()) { onResult, onCancel -> CameraQrScanner(onResult, onCancel) } else null
+        setContent { SpectatorApp(store, http, defaultServer = DEFAULT_SERVER, start = shared, scanner = scanner) }
     }
 
     override fun onNewIntent(intent: Intent) {

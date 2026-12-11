@@ -1,6 +1,15 @@
 package dev.onemeet.spectator.android
 
+import android.Manifest
+import android.app.Application
 import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import org.robolectric.Shadows.shadowOf
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -81,6 +90,60 @@ class MainActivityTest {
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodes(hasTestTag("meetAddress")).fetchSemanticsNodes().isNotEmpty() }
             assertTrue(compose.onAllNodes(hasText("Pool Party Invite")).fetchSemanticsNodes().isNotEmpty(), "now in Recent")
+        }
+    }
+
+    private fun hasCamera(yes: Boolean) =
+        shadowOf(ApplicationProvider.getApplicationContext<Application>().packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, yes)
+
+    private fun waitForTag(tag: String) = compose.waitUntil(timeoutMillis = 15_000) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test fun noCameraNoScanning() {
+        hasCamera(false)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitForTag("meetAddress")
+            compose.onNodeWithTag("scanQr").assertDoesNotExist()
+        }
+    }
+
+    @Test fun scanningAsksForTheCameraAndSaysWhatToDoWhenRefused() {
+        hasCamera(true)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            waitForTag("scanQr")
+            compose.onNodeWithTag("scanQr").performClick()
+            compose.waitForIdle()
+            scenario.onActivity { activity ->
+                val asked = shadowOf(activity).lastRequestedPermission
+                assertEquals(listOf(Manifest.permission.CAMERA), asked.requestedPermissions.toList())
+                @Suppress("DEPRECATION") // how the system answers; it reaches the activity-result launcher
+                activity.onRequestPermissionsResult(asked.requestCode, asked.requestedPermissions, intArrayOf(PackageManager.PERMISSION_DENIED))
+            }
+            waitForTag("scanMessage")
+            compose.onNodeWithTag("scanMessage").assertTextContains("needs the camera", substring = true)
+            compose.onNodeWithTag("scanAction").assertTextEquals("Open Settings")
+
+            // Cancel, or the Back gesture, returns to finding a meet.
+            compose.onNodeWithTag("cancelScan").performClick()
+            waitForTag("meetAddress")
+            compose.onNodeWithTag("scanQr").performClick()
+            compose.waitForIdle()
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitForTag("meetAddress")
+        }
+    }
+
+    @Test fun withTheCameraAllowedTheScannerOpensAndCloses() {
+        hasCamera(true)
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.CAMERA)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitForTag("scanQr")
+            compose.onNodeWithTag("scanQr").performClick()
+            // Robolectric has no real camera: the preview shows (or a message, if CameraX gives up); closing it unbinds cleanly.
+            compose.waitUntil(timeoutMillis = 15_000) {
+                compose.onAllNodes(hasTestTag("cameraPreview")).fetchSemanticsNodes().isNotEmpty() || compose.onAllNodes(hasTestTag("scanMessage")).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("cancelScan").performClick()
+            waitForTag("meetAddress")
         }
     }
 

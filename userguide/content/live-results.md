@@ -10,8 +10,8 @@ There are three ways to publish:
 - **The internet**: an address anyone can open anywhere, through a One Meet results server.
 - **A folder**: for your own website or a shared folder.
 
-> **Note:** Phone apps for iOS and Android are planned. Today, people follow the meet in their phone's
-> browser.
+> **Note:** A Live Results app for Android and iPhone is planned; it will open a meet by scanning the
+> same QR code. Today, people follow the meet in their phone's browser.
 
 ## Going live
 
@@ -22,8 +22,8 @@ There are three ways to publish:
 
 ![The Go live dialog](images/app/go-live.png)
 
-Once the meet is live, the dialog shows where to find the results and how publishing is going.
-**Live** appears in the left-hand bar of every window. Click it to see the address again or to stop.
+Once the meet is live, the dialog shows where to find the results, with a **QR code** of the address, and
+how publishing is going. **Live** appears in the left-hand bar of every window. Click it to see the address again or to stop.
 
 ![Live results: the address to open and the status](images/app/live-results-dialog.png)
 
@@ -40,7 +40,10 @@ Choose **This computer's network**. One Meet runs a small web server on the lapt
 address, for example `http://192.168.1.20:8080/`.
 
 - Phones must be on the **same Wi-Fi** as the laptop. No internet is needed.
-- People type the address into the phone's browser. Write it on the board or print it on the heat sheet.
+- People scan the QR code with the phone's camera, or type the address into the phone's browser. Turn
+  the laptop's screen towards them, or write the address on the board or the heat sheet.
+- If the laptop is on two networks (Wi-Fi and a cable), it shows both addresses. Choose under
+  **QR code for** which one the code shows: the one on the pool's Wi-Fi.
 - The first time, your computer may ask whether One Meet can accept connections. Allow it on the
   pool's (private) network.
 - **Port** is the number at the end of the address. Change it only if One Meet says 8080 is already in
@@ -59,7 +62,7 @@ needs one to publish a new meet.
 
 The first time a meet goes live, the server gives it its own address, such as
 `https://live.example.org/meets/K7WQ3P/`. Share it: on the heat sheet, the club's website or social
-media. Anyone can open it on any phone or computer.
+media, or show its QR code for people to scan. Anyone can open it on any phone or computer.
 
 ![The meet's address on the results server](images/app/live-internet-dialog.png)
 

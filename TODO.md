@@ -230,10 +230,11 @@ Every feature ships with unit tests in `commonTest`. Pure logic belongs in `:cor
   - [x] Phase 3a: the spectators' app shared code (`:spectator`, Compose Multiplatform on JVM and wasm): find a meet by link or code (recent meets, "Live today"), events by session with "Now swimming", an event's results and heats, team scores, follow swimmers (kept on the device) with their heat, lane and result; `LiveClient` (ETag, fingerprints) and `MeetFollower` (5 s, keeps data through outages). Tested against a real results server; wasm build checked in Chrome. Not yet on a phone
   - [x] Phase 3b, Android: `:androidApp` (shared UI, system Back, share a meet link to the app, edge to edge, phone storage, launcher icon; release build R8-shrunk to 1.4 MB). Checked with Robolectric (the activity following a meet on a real results server, Back) and lint. Not yet run on a real phone or emulator, not signed
   - [ ] Phase 3b, iOS: iOS targets for `:live`/`:spectator` (Ktor Darwin engine, NSUserDefaults store) and an Xcode app shell; needs a Mac (CI's macOS runner)
-  - [ ] Spectators' app: scan a QR code (camera), open meet links directly (app links once the results server's domain is known), release signing and store listings (needs store accounts and a privacy policy), a CI job that builds the APK
+  - [x] QR codes: the Live results dialog shows one of the address (choose which with two networks); the Android app scans it (CameraX + ZXing, no Play services; camera asked for on first use). Checked by decoding the dialog's rendered pixels and synthetic camera frames, and Robolectric (permission refused, cancel); not yet with a real camera
+  - [ ] Spectators' app: open meet links directly (app links once the results server's domain is known), release signing and store listings (needs store accounts and a privacy policy), a CI job that builds the APK
   - [ ] Spectators' app: dates in the phone's format (shown ISO now), team view (all of a team's swims), notifications (phase 4)
   - [ ] Phase 4: follow a swimmer with push notifications (APNs / FCM), meet search by place and date
-  - [ ] QR code of the address in the Live results dialog; "now swimming" from the Run screen's selected heat rather than the last result; estimated starts recalculated from the actual progress
+  - [ ] "now swimming" from the Run screen's selected heat rather than the last result; estimated starts recalculated from the actual progress
 - [ ] **P2** Real-time feed API (JSON/WebSocket) for mobile apps and broadcasts (live results phase 2 covers apps; broadcasts/scoreboards still to do)
 - [ ] **P2** Lenex (`.lef` / `.lxf`) import/export for international meets
 
