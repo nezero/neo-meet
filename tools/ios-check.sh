@@ -89,6 +89,27 @@ if $FULL; then
   ./gradlew check || fail "./gradlew check (reports under */build/reports/tests)"
 fi
 
+step "Starting a simulator"
+SERVER_PID=""
+DEVICE=""
+cleanup() {
+  if ! $KEEP; then
+    [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null || true
+    pkill -f DemoServerKt 2>/dev/null || true
+    [[ -n "$DEVICE" ]] && xcrun simctl shutdown "$DEVICE" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+# A newly installed simulator runtime has no dyld shared cache until it's built; without it test binaries die
+# with "Library not loaded: /usr/lib/libSystem.B.dylib … no dyld cache". Booting a device builds it, and so
+# does this command (quick when the cache is already there).
+xcrun simctl runtime dyld_shared_cache update --all 2>&1 | tail -3 || echo "(couldn't update the simulators' dyld caches; booting should build them)"
+DEVICE=$(xcrun simctl list devices available | grep -E '^[[:space:]]+iPhone' | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | first_line || true)
+[[ -n "$DEVICE" ]] || fail "no iPhone simulator. Add one in Xcode → Settings → Components (an iOS platform)"
+xcrun simctl list devices available | grep "$DEVICE" | sed 's/^ */Simulator: /'
+xcrun simctl boot "$DEVICE" 2>/dev/null || true # already booted is fine
+xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+
 step "Kotlin tests on the iOS simulator"
 ./gradlew :live:iosSimulatorArm64Test :spectator:iosSimulatorArm64Test || fail "iOS simulator tests (reports: live/build/reports/tests, spectator/build/reports/tests)"
 
@@ -107,26 +128,12 @@ step "Starting a results server with a test meet"
 rm -f "$OUT/meet-link.txt"
 ./gradlew :spectator:demoServer -Pport=8090 -PlinkFile="$OUT/meet-link.txt" > "$OUT/demo-server.log" 2>&1 &
 SERVER_PID=$!
-DEVICE=""
-cleanup() {
-  if ! $KEEP; then
-    kill "$SERVER_PID" 2>/dev/null || true
-    pkill -f DemoServerKt 2>/dev/null || true
-    [[ -n "$DEVICE" ]] && xcrun simctl shutdown "$DEVICE" 2>/dev/null || true
-  fi
-}
-trap cleanup EXIT
 for _ in $(seq 1 150); do [[ -s "$OUT/meet-link.txt" ]] && break; kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 2; done
 [[ -s "$OUT/meet-link.txt" ]] || { tail -20 "$OUT/demo-server.log" || true; fail "the test server didn't start"; }
 LINK=$(cat "$OUT/meet-link.txt")
 echo "Test meet: $LINK"
 
 step "Running the app in the simulator"
-DEVICE=$(xcrun simctl list devices available | grep -E '^[[:space:]]+iPhone' | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | first_line || true)
-[[ -n "$DEVICE" ]] || fail "no iPhone simulator. Add one in Xcode → Settings → Components (an iOS platform)"
-xcrun simctl list devices available | grep "$DEVICE" | sed 's/^ */Simulator: /'
-xcrun simctl boot "$DEVICE" 2>/dev/null || true # already booted is fine
-xcrun simctl bootstatus "$DEVICE" -b > /dev/null
 open -a Simulator --args -CurrentDeviceUDID "$DEVICE" || true
 xcrun simctl ui "$DEVICE" appearance light
 xcrun simctl uninstall "$DEVICE" "$BUNDLE_ID" 2>/dev/null || true # a fresh start: no recent meets
