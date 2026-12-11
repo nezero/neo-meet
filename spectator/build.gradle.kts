@@ -2,8 +2,9 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 // The spectators' app (docs/live-results.md, phase 3): follow a live meet, its heats, results and scores,
 // and the swimmers you care about. One Compose Multiplatform UI with a client for the live results format.
-// Targets: JVM (tests, screenshots, a desktop preview), the browser (wasm) and Android (the app is
-// :androidApp). iOS needs a Mac (phase 3b).
+// Targets: JVM (tests, screenshots, a desktop preview), the browser (wasm), Android (the app is
+// :androidApp) and iOS (the framework `Spectator` that iosApp/ wraps; linking it needs a Mac, but the
+// Kotlin compiles anywhere, and `check` compiles it).
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.compose.compiler)
@@ -13,6 +14,12 @@ plugins {
 
 kotlin {
     jvm()
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "Spectator"
+            isStatic = true
+        }
+    }
     android {
         namespace = "dev.onemeet.spectator"
         compileSdk = 37
@@ -47,6 +54,12 @@ kotlin {
             implementation(libs.ktor.client.android)
             implementation(libs.androidx.activity.compose)
         }
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.js)
         }
@@ -61,9 +74,22 @@ kotlin {
     }
 }
 
+// The iOS code can't be linked or run off a Mac, but it compiles anywhere: keep it compiling.
+tasks.named("check") { dependsOn("compileKotlinIosSimulatorArm64", "compileTestKotlinIosSimulatorArm64") }
+
 // `-Pscreenshots=<dir>` makes the Screenshots test write PNGs of the app at phone size into <dir>.
 tasks.withType<Test>().configureEach {
     providers.gradleProperty("screenshots").orNull?.let { systemProperty("onemeet.screenshots", it) }
+}
+
+// A results server with the test meet, for trying the apps by hand and CI's iOS screenshots (DemoServer.kt).
+tasks.register<JavaExec>("demoServer") {
+    description = "Runs a results server on 127.0.0.1 with a sample meet (-Pport=8090, -PlinkFile=<file>)"
+    group = "application"
+    val test = kotlin.jvm().compilations.getByName("test")
+    classpath = files(test.output.allOutputs, test.runtimeDependencyFiles)
+    mainClass = "dev.onemeet.spectator.DemoServerKt"
+    args(listOfNotNull(providers.gradleProperty("port").orNull ?: "8090", providers.gradleProperty("linkFile").orNull))
 }
 
 // A desktop window with the app, for trying it on a computer: ./gradlew :spectator:run (needs a display).

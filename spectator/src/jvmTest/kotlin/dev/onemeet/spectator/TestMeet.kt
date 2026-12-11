@@ -116,9 +116,8 @@ object TestMeet {
 }
 
 /** A real results server on a free port, and a way to publish to it like One Meet does. */
-class TestServer : AutoCloseable {
+class TestServer(private val port: Int = ServerSocket(0).use { it.localPort }) : AutoCloseable {
     private val store = SqliteStore("jdbc:sqlite::memory:")
-    private val port = ServerSocket(0).use { it.localPort }
     private var server: EmbeddedServer<*, *>? = null
     val http = HttpClient(CIO)
     val base = "http://127.0.0.1:$port"

@@ -22,6 +22,10 @@ on:
         description: Run ./gradlew check first
         type: boolean
         default: true
+      ios:
+        description: "iOS app: simulator tests, build and screenshots (macOS runner)"
+        type: boolean
+        default: false
 
 jobs:
   # Turns the platform choice into the package job's matrix.
@@ -91,6 +95,66 @@ jobs:
           name: one-meet-${{ matrix.name }}
           path: composeApp/build/compose/binaries/main/*/*
           if-no-files-found: error
+
+  # The spectators' iOS app (iosApp/ around :spectator's Kotlin framework) can only be linked and run on
+  # macOS: the Kotlin tests on the iOS simulator, the app built for the simulator (unsigned), then run
+  # there on a test meet, with screenshots to look at. Fails if the app doesn't stay running.
+  ios:
+    if: ${{ inputs.ios }}
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Kotlin tests on the iOS simulator
+        run: ./gradlew :live:iosSimulatorArm64Test :spectator:iosSimulatorArm64Test --stacktrace
+      - name: Generate the Xcode project
+        working-directory: iosApp
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build the app for the simulator
+        working-directory: iosApp
+        run: >
+          xcodebuild -project LiveResults.xcodeproj -scheme LiveResults -configuration Debug
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO build
+      - name: Run it in the simulator, following a test meet
+        run: |
+          ./gradlew :spectator:demoServer -Pport=8090 -PlinkFile="$PWD/meet-link.txt" > demo-server.log 2>&1 &
+          for i in $(seq 1 150); do [ -s meet-link.txt ] && break; sleep 2; done
+          LINK=$(cat meet-link.txt)
+          echo "Test meet: $LINK"
+          DEVICE=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" iosApp/build/Build/Products/Debug-iphonesimulator/LiveResults.app
+          mkdir -p screenshots
+          # Simulator apps are processes on the Mac: `kill -0` says whether it's still running.
+          running() { PID=$(echo "$1" | awk '{print $NF}'); kill -0 "$PID" || { echo "The app stopped (crashed?)"; exit 1; }; }
+          OUT=$(xcrun simctl launch "$DEVICE" dev.onemeet.live)
+          sleep 10
+          xcrun simctl io "$DEVICE" screenshot screenshots/find-meet.png
+          running "$OUT"
+          xcrun simctl terminate "$DEVICE" dev.onemeet.live
+          OUT=$(xcrun simctl launch "$DEVICE" dev.onemeet.live -meet "$LINK")
+          sleep 10
+          xcrun simctl io "$DEVICE" screenshot screenshots/meet.png
+          xcrun simctl ui "$DEVICE" appearance dark
+          sleep 3
+          xcrun simctl io "$DEVICE" screenshot screenshots/meet-dark.png
+          running "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: ios-simulator
+          path: |
+            screenshots/
+            demo-server.log
+          if-no-files-found: ignore
 
   # On a v* tag (run the workflow on the tag, or re-enable the tag trigger above), publish a GitHub
   # Release named after the tag with every installer attached. Skipped on branches, and when only
