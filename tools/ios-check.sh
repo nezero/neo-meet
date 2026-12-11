@@ -16,6 +16,11 @@
 # Needs: Xcode (the full app, opened once to accept its licence) and a JDK 17+. Homebrew is used to install
 # XcodeGen if it's missing. Results go to <checkout>/build/ios-check/.
 set -euo pipefail
+# Never stop without saying where (a failing command inside a pipe or $(…) would otherwise end the script silently).
+trap 'printf "\n\033[31mFAILED at line %s: %s\033[0m\n" "$LINENO" "$BASH_COMMAND"' ERR
+# Prints the first line of its input. Unlike `| head -1` it reads everything, so the command before it never
+# gets SIGPIPE, which pipefail turns into a silent exit (java -version writes its lines one by one).
+first_line() { awk 'NR == 1'; }
 
 REPO_URL="git@github.com:nezero/neo-meet.git"
 BUNDLE_ID="dev.onemeet.live"
@@ -25,7 +30,7 @@ for arg in "$@"; do
     --full) FULL=true ;;
     --no-pull) PULL=false ;;
     --keep) KEEP=true ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     -*) echo "Unknown option $arg (try --help)"; exit 2 ;;
     *) TARGET="$arg" ;;
   esac
@@ -39,13 +44,13 @@ step "Checking the tools"
 [[ "$(uname)" == "Darwin" ]] || fail "this script is for macOS"
 XCODE_DIR=$(xcode-select -p 2>/dev/null || true)
 [[ "$XCODE_DIR" == *Xcode*.app* ]] || fail "Xcode isn't selected (found '${XCODE_DIR:-nothing}'). Install Xcode, then: sudo xcode-select -s /Applications/Xcode.app"
-xcodebuild -version | head -1
+xcodebuild -version | first_line
 if [[ -z "${JAVA_HOME:-}" ]]; then
   JAVA_HOME=$(/usr/libexec/java_home -v 17+ 2>/dev/null || true)
   [[ -n "$JAVA_HOME" ]] || fail "no JDK 17 or later. Install one, e.g.: brew install --cask temurin@21"
   export JAVA_HOME
 fi
-"$JAVA_HOME/bin/java" -version 2>&1 | head -1
+"$JAVA_HOME/bin/java" -version 2>&1 | first_line
 if ! command -v xcodegen >/dev/null; then
   command -v brew >/dev/null || fail "XcodeGen is missing and so is Homebrew (https://brew.sh). Install either, then: brew install xcodegen"
   echo "Installing XcodeGen…"
@@ -93,7 +98,7 @@ step "Building the app for the simulator"
 xcodebuild -project iosApp/LiveResults.xcodeproj -scheme LiveResults -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath iosApp/build \
   CODE_SIGNING_ALLOWED=NO build > "$OUT/xcodebuild.log" 2>&1 \
-  || { grep -E "error:|BUILD FAILED" "$OUT/xcodebuild.log" | head -30; fail "xcodebuild (whole log: $OUT/xcodebuild.log)"; }
+  || { grep -m 30 -E "error:|BUILD FAILED" "$OUT/xcodebuild.log" || true; fail "xcodebuild (whole log: $OUT/xcodebuild.log)"; }
 APP="iosApp/build/Build/Products/Debug-iphonesimulator/LiveResults.app"
 echo "Built $APP"
 
@@ -112,12 +117,12 @@ cleanup() {
 }
 trap cleanup EXIT
 for _ in $(seq 1 150); do [[ -s "$OUT/meet-link.txt" ]] && break; kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 2; done
-[[ -s "$OUT/meet-link.txt" ]] || { tail -20 "$OUT/demo-server.log"; fail "the test server didn't start"; }
+[[ -s "$OUT/meet-link.txt" ]] || { tail -20 "$OUT/demo-server.log" || true; fail "the test server didn't start"; }
 LINK=$(cat "$OUT/meet-link.txt")
 echo "Test meet: $LINK"
 
 step "Running the app in the simulator"
-DEVICE=$(xcrun simctl list devices available | grep -E '^\s+iPhone' | grep -m1 -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' || true)
+DEVICE=$(xcrun simctl list devices available | grep -E '^[[:space:]]+iPhone' | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | first_line || true)
 [[ -n "$DEVICE" ]] || fail "no iPhone simulator. Add one in Xcode → Settings → Components (an iOS platform)"
 xcrun simctl list devices available | grep "$DEVICE" | sed 's/^ */Simulator: /'
 xcrun simctl boot "$DEVICE" 2>/dev/null || true # already booted is fine
