@@ -134,7 +134,8 @@ LINK=$(cat "$OUT/meet-link.txt")
 echo "Test meet: $LINK"
 
 step "Running the app in the simulator"
-open -a Simulator --args -CurrentDeviceUDID "$DEVICE" || true
+# Simulator.app lives inside Xcode; Launch Services doesn't always know it by name (`open -a Simulator`).
+open "$XCODE_DIR/Applications/Simulator.app" --args -CurrentDeviceUDID "$DEVICE" || echo "(couldn't open the Simulator window; the app still runs in the background)"
 xcrun simctl ui "$DEVICE" appearance light
 xcrun simctl uninstall "$DEVICE" "$BUNDLE_ID" 2>/dev/null || true # a fresh start: no recent meets
 xcrun simctl install "$DEVICE" "$APP"
